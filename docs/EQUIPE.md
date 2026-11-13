@@ -69,6 +69,11 @@ sua chave; a tela de Configurações só escreve. Chave nova: acrescente em `DEF
 - Os eventos de luta que já existem (`round`, `fight`, `hit`, `block`, `ko`, `koBig`, `timeup`,
   `perfect`, `super`, `domainOpen` e os dos poderes) continuam com os mesmos nomes e dados.
 
+### Impactos (combate emite; efeitos e áudio escutam)
+Os eventos `hit` e `block` passam a levar também `x`, `y` (ponto de contato no mundo, onde a caixa de
+golpe encontrou a de corpo) e `power`: `'light' | 'heavy' | 'special' | 'super' | 'throw'`. Quem
+escuta deve funcionar sem eles (usar o centro do alvo e o campo `heavy` que já existe).
+
 ### Áudio
 `Game.Sound.play(nome)`, `Game.Sound.startMusic(tema)`, `Game.Sound.stopMusic()` continuam
 existindo. O áudio lê os volumes do `Game.Settings` e reage aos eventos `ui`/`screen`/`matchEnd`
