@@ -67,7 +67,7 @@ def main():
               flush=True)
         if why:
             fails.append(n)
-            with open('/tmp/suite_%s.log' % n, 'w') as f:
+            with open(os.path.join(os.environ.get('LUTA_LOGS', '/tmp'), 'suite_%s.log' % n), 'w') as f:
                 f.write(out)
     print('---\n%d de %d passaram em %ds%s' % (len(names) - len(fails), len(names), time.time() - t0,
                                              ('; logs das falhas em /tmp/suite_<nome>.log' if fails else '')))

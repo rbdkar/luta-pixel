@@ -1,6 +1,6 @@
 import os
 import asyncio, sys
-CHAR = sys.argv[1]
+CHAR = sys.argv[1] if len(sys.argv) > 1 else 'hood'
 from playwright.async_api import async_playwright
 URL = os.environ.get('LUTA_URL', 'http://127.0.0.1:8765/index.html')
 async def main():
