@@ -1,0 +1,795 @@
+{
+ "base": {
+  "idle": {
+   "frames": [
+    0,
+    1,
+    2,
+    1
+   ],
+   "durations": [
+    0.32,
+    0.26,
+    0.32,
+    0.26
+   ]
+  },
+  "stance": {
+   "frames": [
+    3,
+    4,
+    5,
+    4
+   ],
+   "durations": [
+    0.22,
+    0.2,
+    0.22,
+    0.2
+   ]
+  },
+  "walk": {
+   "frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "durations": [
+    0.083,
+    0.083,
+    0.083,
+    0.083,
+    0.083,
+    0.083,
+    0.083,
+    0.083
+   ]
+  },
+  "jump": {
+   "frames": [
+    14,
+    15
+   ],
+   "durations": [
+    0.1,
+    0.3
+   ]
+  },
+  "fall": {
+   "frames": [
+    16,
+    17
+   ],
+   "durations": [
+    0.12,
+    0.3
+   ]
+  },
+  "block": {
+   "frames": [
+    18
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "crouch": {
+   "frames": [
+    19
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "hurt": {
+   "frames": [
+    20,
+    21
+   ],
+   "durations": [
+    0.1,
+    0.2
+   ]
+  },
+  "hurtHeavy": {
+   "frames": [
+    22
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "knockFly": {
+   "frames": [
+    23
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "lie": {
+   "frames": [
+    24
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "getup": {
+   "frames": [
+    25,
+    26,
+    27
+   ],
+   "durations": [
+    0.14,
+    0.12,
+    0.1
+   ]
+  },
+  "dizzy": {
+   "frames": [
+    28,
+    29
+   ],
+   "durations": [
+    0.34,
+    0.34
+   ]
+  },
+  "win": {
+   "frames": [
+    30,
+    31,
+    32
+   ],
+   "durations": [
+    0.5,
+    0.25,
+    0.5
+   ]
+  },
+  "jab": {
+   "frames": [
+    33,
+    34,
+    35,
+    36
+   ],
+   "durations": [
+    0.06,
+    0.06,
+    0.05,
+    0.09
+   ],
+   "hitbox": {
+    "frame": 1,
+    "lastFrame": 2,
+    "x": 2,
+    "y": -24,
+    "w": 25,
+    "h": 10
+   }
+  },
+  "cross": {
+   "frames": [
+    37,
+    38,
+    39,
+    40,
+    41
+   ],
+   "durations": [
+    0.04,
+    0.03,
+    0.06,
+    0.05,
+    0.1
+   ],
+   "hitbox": {
+    "frame": 2,
+    "lastFrame": 3,
+    "x": 2,
+    "y": -24,
+    "w": 25,
+    "h": 16
+   }
+  },
+  "kick": {
+   "frames": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+   ],
+   "durations": [
+    0.04,
+    0.03,
+    0.05,
+    0.07,
+    0.1,
+    0.1
+   ],
+   "hitbox": {
+    "frame": 2,
+    "lastFrame": 3,
+    "x": 2,
+    "y": -27,
+    "w": 26,
+    "h": 23
+   }
+  },
+  "airKick": {
+   "frames": [
+    48,
+    49,
+    50
+   ],
+   "durations": [
+    0.12,
+    0.1,
+    0.12
+   ],
+   "hitbox": {
+    "frame": 1,
+    "lastFrame": 2,
+    "x": 2,
+    "y": -30,
+    "w": 25,
+    "h": 30
+   }
+  },
+  "grab": {
+   "frames": [
+    51,
+    52,
+    53
+   ],
+   "durations": [
+    0.08,
+    0.12,
+    0.18
+   ]
+  },
+  "sweep": {
+   "frames": [
+    54,
+    55,
+    56,
+    57,
+    58
+   ],
+   "durations": [
+    0.04,
+    0.03,
+    0.07,
+    0.07,
+    0.14
+   ],
+   "hitbox": {
+    "frame": 2,
+    "lastFrame": 3,
+    "x": 2,
+    "y": -18,
+    "w": 28,
+    "h": 18
+   }
+  },
+  "rootCast": {
+   "frames": [
+    59,
+    60,
+    61,
+    62,
+    27
+   ],
+   "durations": [
+    0.05,
+    0.03,
+    0.14,
+    0.12,
+    0.08
+   ],
+   "release": 2
+  },
+  "armorCast": {
+   "frames": [
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
+   ],
+   "durations": [
+    0.04,
+    0.04,
+    0.04,
+    0.04,
+    0.04,
+    0.04,
+    0.04,
+    0.08
+   ]
+  },
+  "superPose": {
+   "frames": [
+    71,
+    72
+   ],
+   "durations": [
+    0.2,
+    0.2
+   ]
+  },
+  "oakDash": {
+   "frames": [
+    73,
+    74
+   ],
+   "durations": [
+    0.08,
+    0.08
+   ]
+  },
+  "oakHit1": {
+   "frames": [
+    34
+   ],
+   "durations": [
+    0.06
+   ]
+  },
+  "oakHit2": {
+   "frames": [
+    39
+   ],
+   "durations": [
+    0.06
+   ]
+  },
+  "oakHit3": {
+   "frames": [
+    45
+   ],
+   "durations": [
+    0.07
+   ]
+  },
+  "oakPlant": {
+   "frames": [
+    61,
+    62
+   ],
+   "durations": [
+    0.14,
+    0.12
+   ]
+  },
+  "domain": {
+   "frames": [
+    71,
+    72
+   ],
+   "durations": [
+    0.2,
+    0.2
+   ]
+  },
+  "intro": {
+   "frames": [
+    75,
+    76,
+    77,
+    78,
+    60,
+    27
+   ],
+   "durations": [
+    0.12,
+    0.1,
+    0.1,
+    0.1,
+    0.3,
+    0.2
+   ]
+  }
+ },
+ "armor": {
+  "idle": {
+   "frames": [
+    0,
+    1,
+    2,
+    1
+   ],
+   "durations": [
+    0.34,
+    0.26,
+    0.34,
+    0.26
+   ]
+  },
+  "stance": {
+   "frames": [
+    3,
+    4,
+    5,
+    4
+   ],
+   "durations": [
+    0.22,
+    0.2,
+    0.22,
+    0.2
+   ]
+  },
+  "walk": {
+   "frames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "durations": [
+    0.091,
+    0.091,
+    0.091,
+    0.091,
+    0.091,
+    0.091,
+    0.091,
+    0.091
+   ]
+  },
+  "jump": {
+   "frames": [
+    14,
+    15
+   ],
+   "durations": [
+    0.1,
+    0.3
+   ]
+  },
+  "fall": {
+   "frames": [
+    16,
+    17
+   ],
+   "durations": [
+    0.12,
+    0.3
+   ]
+  },
+  "block": {
+   "frames": [
+    18
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "crouch": {
+   "frames": [
+    19
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "hurt": {
+   "frames": [
+    20,
+    21
+   ],
+   "durations": [
+    0.1,
+    0.2
+   ]
+  },
+  "hurtHeavy": {
+   "frames": [
+    22
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "knockFly": {
+   "frames": [
+    23
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "lie": {
+   "frames": [
+    24
+   ],
+   "durations": [
+    1.0
+   ]
+  },
+  "getup": {
+   "frames": [
+    25,
+    26,
+    27
+   ],
+   "durations": [
+    0.14,
+    0.12,
+    0.1
+   ]
+  },
+  "dizzy": {
+   "frames": [
+    28,
+    29
+   ],
+   "durations": [
+    0.34,
+    0.34
+   ]
+  },
+  "win": {
+   "frames": [
+    30,
+    31,
+    32
+   ],
+   "durations": [
+    0.5,
+    0.25,
+    0.5
+   ]
+  },
+  "jab": {
+   "frames": [
+    33,
+    34,
+    35,
+    36
+   ],
+   "durations": [
+    0.06,
+    0.06,
+    0.05,
+    0.09
+   ],
+   "hitbox": {
+    "frame": 1,
+    "lastFrame": 2,
+    "x": 4,
+    "y": -30,
+    "w": 18,
+    "h": 16
+   }
+  },
+  "cross": {
+   "frames": [
+    37,
+    38,
+    39,
+    40,
+    41
+   ],
+   "durations": [
+    0.04,
+    0.03,
+    0.06,
+    0.05,
+    0.1
+   ],
+   "hitbox": {
+    "frame": 2,
+    "lastFrame": 3,
+    "x": 4,
+    "y": -33,
+    "w": 18,
+    "h": 24
+   }
+  },
+  "kick": {
+   "frames": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+   ],
+   "durations": [
+    0.04,
+    0.03,
+    0.05,
+    0.07,
+    0.1,
+    0.1
+   ],
+   "hitbox": {
+    "frame": 2,
+    "lastFrame": 3,
+    "x": 4,
+    "y": -32,
+    "w": 18,
+    "h": 28
+   }
+  },
+  "airKick": {
+   "frames": [
+    48,
+    49,
+    50
+   ],
+   "durations": [
+    0.12,
+    0.1,
+    0.12
+   ],
+   "hitbox": {
+    "frame": 1,
+    "lastFrame": 2,
+    "x": 4,
+    "y": -36,
+    "w": 17,
+    "h": 36
+   }
+  },
+  "grab": {
+   "frames": [
+    51,
+    52,
+    53
+   ],
+   "durations": [
+    0.08,
+    0.12,
+    0.18
+   ]
+  },
+  "sweep": {
+   "frames": [
+    54,
+    55,
+    56,
+    57,
+    58
+   ],
+   "durations": [
+    0.04,
+    0.03,
+    0.07,
+    0.07,
+    0.14
+   ],
+   "hitbox": {
+    "frame": 2,
+    "lastFrame": 3,
+    "x": 4,
+    "y": -21,
+    "w": 20,
+    "h": 21
+   }
+  },
+  "rootCast": {
+   "frames": [
+    59,
+    60,
+    61,
+    62,
+    27
+   ],
+   "durations": [
+    0.05,
+    0.03,
+    0.14,
+    0.12,
+    0.08
+   ],
+   "release": 2
+  },
+  "armorCast": {
+   "frames": [
+    63,
+    64
+   ],
+   "durations": [
+    0.14,
+    0.12
+   ]
+  },
+  "superPose": {
+   "frames": [
+    65,
+    66
+   ],
+   "durations": [
+    0.2,
+    0.2
+   ]
+  },
+  "oakDash": {
+   "frames": [
+    67,
+    68
+   ],
+   "durations": [
+    0.08,
+    0.08
+   ]
+  },
+  "oakHit1": {
+   "frames": [
+    34
+   ],
+   "durations": [
+    0.06
+   ]
+  },
+  "oakHit2": {
+   "frames": [
+    39
+   ],
+   "durations": [
+    0.06
+   ]
+  },
+  "oakHit3": {
+   "frames": [
+    45
+   ],
+   "durations": [
+    0.07
+   ]
+  },
+  "oakPlant": {
+   "frames": [
+    61,
+    62
+   ],
+   "durations": [
+    0.14,
+    0.12
+   ]
+  },
+  "domain": {
+   "frames": [
+    65,
+    66
+   ],
+   "durations": [
+    0.2,
+    0.2
+   ]
+  },
+  "intro": {
+   "frames": [
+    30,
+    31,
+    32
+   ],
+   "durations": [
+    0.5,
+    0.25,
+    0.5
+   ]
+  }
+ },
+ "cols": 10
+}
