@@ -22,13 +22,15 @@ PX = XX + 0.5
 PY = YY + 0.5
 
 
-def set_size(w, h):
-    """Muda o tamanho do quadro (lutadores maiores, como o Corvo)."""
-    global W, H, YY, XX, PX, PY
+def set_size(w, h, scale=1.0):
+    """Muda o tamanho do quadro (lutadores maiores, como o Corvo). scale: pixels de arte por unidade
+    do jogo — com scale > 1 as formas (dadas em unidades do jogo) saem com mais pixels."""
+    global W, H, YY, XX, PX, PY, SCALE
     W, H = w, h
+    SCALE = scale
     YY, XX = np.mgrid[0:H, 0:W]
-    PX = XX + 0.5
-    PY = YY + 0.5
+    PX = (XX + 0.5) / scale
+    PY = (YY + 0.5) / scale
 
 
 def d(a):

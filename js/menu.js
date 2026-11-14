@@ -171,6 +171,13 @@ Game.Menu = class Menu {
     for (const c of this.cards) {
       c.canvas.style.width = (44 * k) / dpr + 'px';
       c.canvas.style.height = (46 * k) / dpr + 'px';
+      // o canvas tem os pixels físicos da tela: as folhas mais detalhadas (densidade > 1) aparecem
+      // com todo o detalhe, como na luta
+      if (c.k !== k) {
+        c.k = k;
+        c.canvas.width = 44 * k;
+        c.canvas.height = 46 * k;
+      }
     }
   }
 
@@ -341,9 +348,13 @@ Game.Menu = class Menu {
       c.anim.play(role);
       c.anim.update(dt);
       const ctx = c.ctx;
+      const k = c.k || 1;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, c.canvas.width, c.canvas.height);
-      const x = Math.round(c.canvas.width / 2 - c.def.anchor.x);
-      const y = c.canvas.height - c.def.anchor.y;
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      const x = Math.round(22 - c.def.anchor.x);
+      const y = 46 - c.def.anchor.y;
       c.sheet.draw(ctx, c.anim.frame, x, y, false);
     }
   }

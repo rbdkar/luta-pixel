@@ -310,3 +310,10 @@ kbd {
   .wipe { display: none; }
   .big-btn.is-current, .chip.is-current, .is-focus { animation: none; }
 }
+
+/* As fontes pixeladas vêm recortadas (só os caracteres usados) e o recorte perdeu o glifo da
+   ligadura "fi": com a ligadura ligada, "final" aparecia como "Anal" e "Desafios" como "DesaAos". */
+*, *::before, *::after {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "clig" 0;
+}

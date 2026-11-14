@@ -22,8 +22,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import rig
 from rig import capsule, ellipse, poly, add, d, shift, dilate, hexc
 
-rig.set_size(96, 64)
-W, H = 96, 64
+SC = float(os.environ.get('LUTA_ART_SCALE', '1'))  # pixels de arte por unidade do jogo (1 = folhas atuais)
+W, H = int(round(96 * SC)), int(round(64 * SC))
+rig.set_size(W, H, SC)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -73,7 +74,7 @@ class Canvas:
             self.occ |= mask
 
     def px(self, x, y, color, occupy=True):
-        x, y = int(math.floor(x)), int(math.floor(y))
+        x, y = int(math.floor(x * SC)), int(math.floor(y * SC))
         if 0 <= x < W and 0 <= y < H:
             self.img[y, x] = hexc(color)
             if occupy:

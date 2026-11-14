@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ademoir'))
-from ad_rig2 import (Canvas, W, H, capsule, ellipse, poly, add, d, shift, dilate, hexc, lerp, unit,
+from ad_rig2 import (Canvas, W, H, SC, capsule, ellipse, poly, add, d, shift, dilate, hexc, lerp, unit,
                      skeleton, pose)
 
 C = {
@@ -198,7 +198,7 @@ def render_dama(p):
     c.img[hem] = hexc(C['cuff'])
     # estampa: um tabuleirinho 4×4 no peito
     pc = add(lerp(s['chest'], hip, 0.30), fwd, 0.4)
-    x0, y0 = int(round(pc[0])) - 1, int(round(pc[1])) - 2
+    x0, y0 = int(round(pc[0] * SC)) - 1, int(round(pc[1] * SC)) - 2
     for j in range(4):
         for i in range(4):
             X, Y = x0 + i, y0 + j
@@ -241,8 +241,8 @@ def _rotate_frame(img, k, dx=0, lift=0):
     crop = r[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     out = np.zeros((H, W, 4), np.uint8)
     h, w = crop.shape[:2]
-    x0 = int(round(48 - w / 2 + dx))
-    y0 = 64 - h - lift
+    x0 = int(round(W / 2 - w / 2 + dx * SC))
+    y0 = H - h - int(round(lift * SC))
     out[max(0, y0):y0 + h, max(0, x0):x0 + w] = crop[max(0, -y0):, max(0, -x0):][:min(h, H - max(0, y0)), :min(w, W - max(0, x0))]
     return out
 

@@ -25,6 +25,7 @@ Game.assets = {
     ademoirArmor2: 'assets/sprites/ademoir_armor2.png',
     ademoirArmor3: 'assets/sprites/ademoir_armor3.png',
     dama: 'assets/sprites/dama.png',
+    damaR: 'assets/sprites/dama_r125.png', // repaginada (25% a mais de resolução, js/sprites-r125.js)
     // Tiles 16×16
     grassA: 'assets/tiles/grass_a.png',
     grassB: 'assets/tiles/grass_b.png',

@@ -136,15 +136,26 @@ Game.FightHud = class FightHud {
     return i + 1 + 'P';
   }
 
-  /** Recorta o rosto do quadro do sprite (sem ler pixels: funciona até em file://). */
+  /** Recorta o rosto do quadro do sprite (sem ler pixels: funciona até em file://). O recorte é
+   * copiado pixel a pixel da arte: nas folhas mais detalhadas (densidade > 1) o canvas fica maior,
+   * e o CSS mostra no mesmo tamanho, só que com mais detalhe. */
   static drawFace(canvas, sheet, portrait, flip) {
     const p = portrait || { frame: 0, x: 0, y: 0, size: 18 };
-    canvas.width = p.size;
-    canvas.height = p.size;
+    const d = sheet.density || 1;
+    const { sx, sy } = sheet.src(p.frame);
+    const n = Math.round(p.size * d);
+    canvas.width = n;
+    canvas.height = n;
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, p.size, p.size);
-    sheet.drawPart(ctx, p.frame, p.x, p.y, p.size, p.size, 0, 0, flip);
+    ctx.clearRect(0, 0, n, n);
+    ctx.save();
+    if (flip) {
+      ctx.translate(n, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(sheet.image, sx + Math.round(p.x * d), sy + Math.round(p.y * d), n, n, 0, 0, n, n);
+    ctx.restore();
   }
 
   update(p1, p2, time, wins, force = false) {
