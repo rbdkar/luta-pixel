@@ -11,6 +11,7 @@ Game.assets = {
     player: 'assets/sprites/player.png',
     npc: 'assets/sprites/npc.png',
     hood: 'assets/sprites/hood.png',
+    hoodR: 'assets/sprites/hood_r125.png', // repaginado (js/sprites-r125.js)
     brasa: 'assets/sprites/brasa.png',
     gelida: 'assets/sprites/gelida.png',
     trovao: 'assets/sprites/trovao.png',

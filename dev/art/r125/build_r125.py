@@ -25,6 +25,9 @@ COLS = 10
 CHARS = {
     # sprite: módulo do desenho novo, construtor original (ordem dos quadros), chave da imagem
     'dama': dict(module='dama125', builder='dm_build', image='damaR', png='dama_r125.png'),
+    # o Encapuzado não tinha rig: o módulo novo dá a pose de cada quadro da folha original
+    'hood': dict(module='hood125', builder=None, image='hoodR', png='hood_r125.png',
+                 extra={'frameWidth': 40, 'anchor': {'x': 20, 'y': 36}}, portrait=True),
 }
 
 
@@ -55,16 +58,24 @@ def frame_poses(key, A):
 def build(key, preview=False):
     cfg = CHARS[key]
     mod = importlib.import_module(cfg['module'])
-    A = mod.anims()
-    poses, frames_of = frame_poses(key, A)
     od = old_def(key)
-    bad = [n for n, a in od['animations'].items() if frames_of.get(n) != a['frames']]
-    if bad:
-        raise SystemExit('a numeração dos quadros não bate com a do jogo em: ' + ', '.join(bad))
-    cells = [mod.render(p)[0] for p in poses]
+    if cfg['builder']:
+        poses, frames_of = frame_poses(key, mod.anims())
+        bad = [n for n, a in od['animations'].items() if frames_of.get(n) != a['frames']]
+        if bad:
+            raise SystemExit('a numeração dos quadros não bate com a do jogo em: ' + ', '.join(bad))
+    else:
+        poses = mod.frame_poses()
+        used = max(f for a in od['animations'].values() for f in a['frames']) + 1
+        if len(poses) != used:
+            raise SystemExit('%d poses, a folha do jogo usa %d quadros' % (len(poses), used))
+    rendered = [mod.render(p) for p in poses]
+    cells = [r[0] for r in rendered]
     h, w = cells[0].shape[:2]
     sc = mod.DENSITY
-    assert (w, h) == (round(od['frameWidth'] * sc), round(od['frameHeight'] * sc)), (w, h)
+    fw = cfg.get('extra', {}).get('frameWidth', od['frameWidth'])
+    fh = cfg.get('extra', {}).get('frameHeight', od['frameHeight'])
+    assert (w, h) == (round(fw * sc), round(fh * sc)), (w, h)
     rows = (len(cells) + COLS - 1) // COLS
     sheet = np.zeros((rows * h, COLS * w, 4), np.uint8)
     for i, c in enumerate(cells):
@@ -79,11 +90,20 @@ def build(key, preview=False):
         return len(cells)
     out = os.path.join(ROOT, 'assets', 'sprites', cfg['png'])
     Image.fromarray(sheet, 'RGBA').save(out, optimize=True)
-    write_js(key, {'image': cfg['image'], 'density': sc})
+    fields = {'image': cfg['image'], 'density': sc}
+    fields.update(cfg.get('extra', {}))
+    portrait = None
+    if cfg.get('portrait'):
+        # retrato de 20 px do jogo (25 de arte) centrado na cabeça do quadro 0
+        hx, hy = rendered[0][1]['headC']
+        size = 20
+        portrait = {'frame': 0, 'x': int(max(0, min(fw - size, round(hx - size / 2)))),
+                    'y': int(max(0, min(fh - size, round(hy - size / 2 + 1.5)))), 'size': size}
+    write_js(key, fields, portrait)
     return len(cells), out
 
 
-def write_js(key, fields):
+def write_js(key, fields, portrait=None):
     path = os.path.join(ROOT, 'js', 'sprites-r125.js')
     head = ("/*\n"
             " * Lutadores repaginados: o mesmo desenho e as mesmas poses, com 25% a mais de resolução\n"
@@ -91,14 +111,19 @@ def write_js(key, fields):
             " * GERADO por dev/art/r125/build_r125.py — não edite à mão.\n"
             " *\n"
             " * A folha nova usa os mesmos índices de quadro da original, então animações, tempos, caixas\n"
-            " * de golpe e retratos de sprites.js/characters.js continuam valendo; aqui só se troca a imagem.\n"
+            " * de golpe e retratos de sprites.js/characters.js continuam valendo; aqui só se troca a imagem\n"
+            " * (e, se o quadro mudou de tamanho, o quadro, a âncora e o retrato). Carregado depois de characters.js.\n"
             " * Para voltar ao desenho antigo de um lutador, apague o bloco dele.\n"
             " */\n"
             "window.Game = window.Game || {};\n"
             "Game.REPAGINADOS = Game.REPAGINADOS || {};\n")
     body = open(path).read() if os.path.exists(path) else head
-    block = ('// --- %s ---\nGame.REPAGINADOS.%s = %s;\nObject.assign(Game.sprites.%s, Game.REPAGINADOS.%s);\n'
-             '// --- fim %s ---\n') % (key, key, json.dumps(fields), key, key, key)
+    block = '// --- %s ---\nGame.REPAGINADOS.%s = %s;\nObject.assign(Game.sprites.%s, Game.REPAGINADOS.%s);\n' % (
+        key, key, json.dumps(fields), key, key)
+    if portrait:
+        block += ('for (const ch of Object.values(Game.characters)) if (ch.sprite === %r) ch.portrait = %s;\n'
+                  % (key, json.dumps(portrait)))
+    block += '// --- fim %s ---\n' % key
     pat = re.compile(r'// --- %s ---\n.*?// --- fim %s ---\n' % (key, key), re.S)
     body = pat.sub(lambda m: block, body) if pat.search(body) else body + block
     open(path, 'w').write(body)
