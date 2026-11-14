@@ -27,7 +27,11 @@ Game.Fight = class Fight {
     this.ui = opts.ui;
     this.cfg = Game.config.fight;
     this.training = !!opts.training;
-    this.roundsToWin = opts.rounds || this.cfg.roundsToWin;
+    // rounds e tempo vêm das Configurações (0 = sem tempo: o relógio mostra ∞)
+    const set = (key, fallback) => (Game.Settings && Game.Settings.get(key) !== undefined ? Game.Settings.get(key) : fallback);
+    this.roundsToWin = opts.rounds || set('roundsToWin', this.cfg.roundsToWin);
+    this.roundTime = Number(set('roundTime', this.cfg.roundTime)) || 0;
+    this.noClock = this.training || this.roundTime <= 0;
     this.p1 = new Game.Fighter(0, 0, opts.p1, { mode: 'fight', team: 1, facing: 1, controller: opts.p1Controller || null });
     this.p2 = new Game.Fighter(0, 0, opts.p2, {
       mode: 'fight', team: 2, facing: -1, shadow: !!opts.p2Shadow,
@@ -51,7 +55,7 @@ Game.Fight = class Fight {
     this.chaos = opts.chaos ? new Game.Chaos(this) : null;
     this.stats = { maxCombo: 0, perfects: 0, rounds: [] };
     this.hud.setup(this.p1, this.p2, this.roundsToWin);
-    this.hud.setInfinite(this.training);
+    this.hud.setInfinite(this.noClock);
     this.hud.setTeams(opts.teamView || null);
     this.unsubs = [
       Game.events.on('ko', (d) => this.onKo(d)),
@@ -123,7 +127,7 @@ Game.Fight = class Fight {
     if (this.round === 1 && this.opts.p2Hp) this.p2.hp = Math.max(1, Math.round(this.opts.p2Hp));
     if (this.chaos) this.chaos.reset();
     for (const f of this.fighters) if (f.controller && f.controller.reset) f.controller.reset();
-    this.time = this.cfg.roundTime;
+    this.time = this.noClock ? this.cfg.roundTime : this.roundTime;
     this.lastTick = Math.ceil(this.time);
     this.state = 'ready';
     this.stateTime = 0;
@@ -140,7 +144,7 @@ Game.Fight = class Fight {
     const need = this.roundsToWin;
     const final = need > 1 && this.wins[0] === need - 1 && this.wins[1] === need - 1;
     const text = this.training ? 'TREINO' : need === 1 ? 'LUTA ' + (this.opts.fightNumber || 1) : final ? 'ROUND FINAL' : 'ROUND ' + this.round;
-    this.ui.announce(text, 1.2);
+    this.ui.announce(text, 1.2, 'round');
     Game.events.emit('round');
   }
 
@@ -199,7 +203,7 @@ Game.Fight = class Fight {
         // o relógio (e a regra do Caos) para na pose do super, no embate de domínios e no tempo parado
         const frozen = this.scene.cinematic || (this.scene.domain && this.scene.domain.clash) || this.scene.timeStop;
         if (this.chaos && !frozen) this.chaos.update(dt);
-        if (this.training) break; // treino: sem relógio
+        if (this.noClock) break; // treino ou luta sem tempo: sem relógio
         if (!frozen) this.time = Math.max(0, this.time - dt);
         const whole = Math.ceil(this.time);
         if (whole !== this.lastTick) {
@@ -210,7 +214,7 @@ Game.Fight = class Fight {
           this.state = 'timeup';
           this.stateTime = 0;
           this.scene.locked = true;
-          this.ui.announce('TEMPO!', 1.4);
+          this.ui.announce('TEMPO!', 1.4, 'time');
           Game.events.emit('timeup');
         }
         break;
@@ -259,7 +263,7 @@ Game.Fight = class Fight {
     if (!w) text = 'EMPATE';
     else if (w === this.p1) text = perfect ? 'PERFEITO!' : 'VOCÊ VENCEU O ROUND';
     else text = (perfect ? 'PERFEITO: ' : '') + w.displayName + ' VENCE';
-    this.ui.announce(text, 2, w === this.p1 ? 'win' : w ? 'lose' : null);
+    this.ui.announce(text, 2, perfect && w === this.p1 ? 'perfect' : w === this.p1 ? 'win' : w ? 'lose' : null);
     if (perfect) Game.events.emit('perfect');
     this.hud.update(this.p1, this.p2, this.time, this.wins, true);
   }

@@ -1,0 +1,312 @@
+/* Base visual do Luta Pixel: paleta, tipografia, palco e as peças que se repetem
+   (botões, fichas, painéis, teclas, cortina de transição).
+
+   Duas unidades de medida, para tudo crescer e encolher junto com a tela:
+     --u  1% da altura do palco 16:9 (definida pelo renderer.js) → HUD e avisos da luta
+     --v  1% da altura de um quadro 16:9 que cabe na janela → telas (título, menus...)
+   No celular em pé as telas empilham e --v passa a seguir a largura.
+
+   Paleta (fliperama à noite):
+     noite  #0d0b1e  fundo            tinta  #1b1740  painéis
+     ouro   #ffc931  seleção/títulos  osso   #f4ecd8  texto
+     rubro  #ff4d3d  jogador 1, dano  ciano  #35d6ff  jogador 2 */
+:root {
+  --noite: #0d0b1e;
+  --tinta: #1b1740;
+  --tinta-2: #2a2460;
+  --ouro: #ffc931;
+  --ouro-2: #d9820f;
+  --osso: #f4ecd8;
+  --osso-2: #a9a3c2;
+  --rubro: #ff4d3d;
+  --ciano: #35d6ff;
+  --edge: #05040d;
+
+  --font-display: "Jersey 10", "Pixelify Sans", Impact, "Arial Narrow Bold", sans-serif;
+  --font-ui: "Pixelify Sans", "Jersey 10", ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+
+  --u: 4px;
+  --v: min(1vh, 0.5625vw);
+
+  /* nomes de antes da reconstrução, ainda usados em css/style.css */
+  --bg: var(--noite);
+  --ink: var(--osso);
+  --panel: rgba(13, 11, 30, 0.9);
+  --key: #f4ecd8;
+  --key-shade: #a39b88;
+  --grass: #82dc52;
+  --energy: #a46cff;
+  --energy-light: #e2c4ff;
+  --hp: var(--ouro);
+  --hp-dark: var(--ouro-2);
+  --lag: var(--rubro);
+  --stun: #8fd3ff;
+  --gold: var(--ouro);
+  color-scheme: dark;
+}
+
+@supports (height: 1dvh) {
+  :root { --v: min(1dvh, 0.5625vw); }
+}
+
+@media (orientation: portrait) {
+  :root { --v: min(1.06vw, 0.62vh); }
+}
+
+[hidden] { display: none !important; }
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--noite);
+  color: var(--osso);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+button {
+  font-family: var(--font-ui);
+  color: inherit;
+}
+
+canvas { image-rendering: pixelated; }
+
+/* Tamanho definido pelo renderer.js (maior 16:9 que cabe na janela) */
+.stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  outline: none;
+}
+
+@keyframes blink { 50% { opacity: 0.25; } }
+@keyframes blink-off { 50% { opacity: 0; } }
+
+/* ======================= Telas ======================= */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: max(11px, calc(var(--v) * 3));
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* quadro 16:9 onde a tela é composta (em pé: a janela toda) */
+.frame {
+  position: relative;
+  width: calc(var(--v) * 177.78);
+  height: calc(var(--v) * 100);
+  box-sizing: border-box;
+}
+
+@media (orientation: portrait) {
+  .screen { overflow-y: auto; }
+  .frame {
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+  }
+}
+
+/* Fundo animado das telas de menu (desenhado em js/screens.js) */
+.bgfx {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Título de tela: faixa inclinada com o nome da tela */
+.screen-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: calc(var(--v) * 9);
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  color: var(--ouro);
+  text-shadow: calc(var(--v) * 0.6) calc(var(--v) * 0.6) 0 var(--edge);
+}
+
+/* ======================= Peças ======================= */
+/* contorno de pixel com os cantos cortados (4 sombras em cruz) */
+.px,
+.big-btn,
+.chip,
+.panel {
+  --p: max(2px, calc(var(--v) * 0.5));
+  box-shadow: calc(var(--p) * -1) 0 0 0 var(--edge), var(--p) 0 0 0 var(--edge), 0 calc(var(--p) * -1) 0 0 var(--edge), 0 var(--p) 0 0 var(--edge);
+}
+
+.big-btn {
+  position: relative;
+  margin: 0;
+  padding: calc(var(--v) * 1.1) calc(var(--v) * 4) calc(var(--v) * 1.9);
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--ouro) 0 82%, var(--ouro-2) 82%);
+  color: #1a1206;
+  font-family: var(--font-display);
+  font-size: max(15px, calc(var(--v) * 5.2));
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.big-btn-alt {
+  background: linear-gradient(var(--tinta-2) 0 82%, #171338 82%);
+  color: var(--osso);
+}
+
+.big-btn:active { transform: translateY(var(--p)); }
+
+.chip {
+  margin: 0;
+  padding: calc(var(--v) * 0.7) calc(var(--v) * 1.8) calc(var(--v) * 1);
+  border: 0;
+  border-radius: 0;
+  background: var(--tinta);
+  color: var(--osso);
+  font-size: max(11px, calc(var(--v) * 2.8));
+  line-height: 1.1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.chip.is-selected,
+.chip[aria-pressed="true"] {
+  background: var(--osso);
+  color: var(--noite);
+}
+
+/* foco do teclado/controle: moldura de ouro piscando em passos (sem suavizar) */
+.big-btn:focus-visible,
+.chip:focus-visible,
+.big-btn.is-current,
+.chip.is-current,
+.is-focus {
+  outline: max(2px, calc(var(--v) * 0.5)) solid var(--ouro);
+  outline-offset: max(2px, calc(var(--v) * 0.5));
+  animation: focus-pulse 0.7s steps(2) infinite;
+}
+
+.big-btn:focus:not(:focus-visible),
+.chip:focus:not(:focus-visible) { outline: none; }
+
+@keyframes focus-pulse { 50% { outline-color: #fff6c9; } }
+
+.panel {
+  box-sizing: border-box;
+  padding: calc(var(--v) * 3) calc(var(--v) * 4);
+  background: rgba(13, 11, 30, 0.94);
+  border: max(2px, calc(var(--v) * 0.5)) solid var(--tinta-2);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.35em 0.12em;
+  box-sizing: border-box;
+  background: linear-gradient(var(--key) 0 80%, var(--key-shade) 80%);
+  color: #171306;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.86em;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 0 0 max(1px, calc(var(--v) * 0.25)) var(--edge);
+}
+
+.row-label {
+  color: var(--osso-2);
+  font-size: 0.9em;
+}
+
+/* Rodapé de teclas das telas */
+.keys-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--v) * 0.8) calc(var(--v) * 3);
+  align-items: center;
+  margin: 0;
+  color: var(--osso-2);
+  font-size: max(10px, calc(var(--v) * 2.4));
+}
+
+.keys-bar span { white-space: nowrap; }
+.touch-mode .keys-bar { display: none; }
+
+/* botão "voltar" das telas (toque e mouse) */
+.back-btn {
+  padding: calc(var(--v) * 0.8) calc(var(--v) * 2) calc(var(--v) * 1.2);
+  border: 0;
+  background: var(--tinta);
+  color: var(--osso);
+  font-size: max(11px, calc(var(--v) * 2.8));
+  cursor: pointer;
+  --p: max(2px, calc(var(--v) * 0.5));
+  box-shadow: calc(var(--p) * -1) 0 0 0 var(--edge), var(--p) 0 0 0 var(--edge), 0 calc(var(--p) * -1) 0 0 var(--edge), 0 var(--p) 0 0 var(--edge);
+}
+
+/* ======================= Cortina de pixel (transição entre telas) ======================= */
+.wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  pointer-events: none;
+}
+
+.wipe i {
+  flex: 1;
+  background: var(--edge);
+  transform-origin: 50% 100%;
+  animation: wipe-open 0.34s steps(7) both;
+  animation-delay: calc(var(--i) * 22ms);
+}
+
+.wipe i:nth-child(odd) { transform-origin: 50% 0; }
+
+@keyframes wipe-open {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wipe { display: none; }
+  .big-btn.is-current, .chip.is-current, .is-focus { animation: none; }
+}
