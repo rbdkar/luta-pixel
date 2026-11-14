@@ -9,42 +9,54 @@ Game.SpriteSheet = class SpriteSheet {
   constructor(def, image = null) {
     this.def = def;
     this.image = image || Game.assets.get(def.image);
-    this.columns = Math.max(1, Math.floor(this.image.width / def.frameWidth));
+    // densidade: pixels de arte por pixel do jogo (folhas detalhadas = 2,5). Tamanhos, âncora e
+    // caixas do def ficam sempre em pixels do jogo; só o recorte na imagem é multiplicado.
+    this.density = def.density || 1;
+    this.columns = Math.max(1, Math.floor(this.image.width / (def.frameWidth * this.density)));
+  }
+
+  /** Retângulo do quadro na imagem (em pixels da arte). */
+  src(frame) {
+    const d = this.density;
+    const sw = this.def.frameWidth * d;
+    const sh = this.def.frameHeight * d;
+    return { sx: (frame % this.columns) * sw, sy: Math.floor(frame / this.columns) * sh, sw, sh };
+  }
+
+  /** Desenha o quadro de uma imagem da folha (normal, branca ou pintada) em (x, y) do jogo. */
+  blit(ctx, img, frame, x, y, flipX) {
+    const { sx, sy, sw, sh } = this.src(frame);
+    const fw = this.def.frameWidth;
+    const fh = this.def.frameHeight;
+    if (flipX) {
+      ctx.save();
+      ctx.translate(x + fw, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, fw, fh);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, fw, fh);
+    }
   }
 
   /** Desenha só um pedaço do quadro (retratos do HUD). */
   drawPart(ctx, frame, sx, sy, sw, sh, dx, dy, flipX) {
-    const fw = this.def.frameWidth;
-    const fh = this.def.frameHeight;
-    const ox = (frame % this.columns) * fw;
-    const oy = Math.floor(frame / this.columns) * fh;
+    const d = this.density;
+    const { sx: ox, sy: oy } = this.src(frame);
     ctx.save();
     if (flipX) {
       ctx.translate(dx + sw, dy);
       ctx.scale(-1, 1);
-      ctx.drawImage(this.image, ox + sx, oy + sy, sw, sh, 0, 0, sw, sh);
+      ctx.drawImage(this.image, ox + sx * d, oy + sy * d, sw * d, sh * d, 0, 0, sw, sh);
     } else {
-      ctx.drawImage(this.image, ox + sx, oy + sy, sw, sh, dx, dy, sw, sh);
+      ctx.drawImage(this.image, ox + sx * d, oy + sy * d, sw * d, sh * d, dx, dy, sw, sh);
     }
     ctx.restore();
   }
 
   /** flash = true desenha a silhueta branca do quadro (piscada ao levar um golpe). */
   draw(ctx, frame, x, y, flipX, flash = false) {
-    const fw = this.def.frameWidth;
-    const fh = this.def.frameHeight;
-    const sx = (frame % this.columns) * fw;
-    const sy = Math.floor(frame / this.columns) * fh;
-    const img = flash ? this.flashImage : this.image;
-    if (flipX) {
-      ctx.save();
-      ctx.translate(x + fw, y);
-      ctx.scale(-1, 1);
-      ctx.drawImage(img, sx, sy, fw, fh, 0, 0, fw, fh);
-      ctx.restore();
-    } else {
-      ctx.drawImage(img, sx, sy, fw, fh, x, y, fw, fh);
-    }
+    this.blit(ctx, flash ? this.flashImage : this.image, frame, x, y, flipX);
   }
 
   /** Silhueta da folha numa cor (contorno da aura). Uma por cor, criada quando usada. */
@@ -111,8 +123,8 @@ Game.shadowImage = function (spriteKey) {
   const glow = tinted('#b47cff', 1);
   const out = make();
   const ctx = out.getContext('2d');
-  const fw = def.frameWidth;
-  const fh = def.frameHeight;
+  const fw = def.frameWidth * (def.density || 1);
+  const fh = def.frameHeight * (def.density || 1);
   // contorno: silhueta roxa deslocada 1 px para cada lado, presa à célula de cada quadro
   for (let sx = 0; sx < img.width; sx += fw) {
     for (let sy = 0; sy < img.height; sy += fh) {

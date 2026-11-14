@@ -36,20 +36,9 @@ Game.rectsOverlap = function (a, b) {
 
 /** Desenha um quadro do sprite pintado de uma cor (fantasmas, rastros). */
 Game.drawTintedFrame = function (ctx, sheet, color, frame, x, y, flip, alpha = 1) {
-  const tint = sheet.tinted(color);
-  const fw = sheet.def.frameWidth;
-  const fh = sheet.def.frameHeight;
-  const sx = (frame % sheet.columns) * fw;
-  const sy = Math.floor(frame / sheet.columns) * fh;
   ctx.save();
   ctx.globalAlpha = alpha;
-  if (flip) {
-    ctx.translate(Math.round(x) + fw, Math.round(y));
-    ctx.scale(-1, 1);
-    ctx.drawImage(tint, sx, sy, fw, fh, 0, 0, fw, fh);
-  } else {
-    ctx.drawImage(tint, sx, sy, fw, fh, Math.round(x), Math.round(y), fw, fh);
-  }
+  sheet.blit(ctx, sheet.tinted(color), frame, Math.round(x), Math.round(y), flip);
   ctx.restore();
 };
 

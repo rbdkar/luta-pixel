@@ -2290,27 +2290,13 @@ Game.Fighter = class Fighter extends Game.Entity {
     const strong = this.aura > 0;
     if (!strong && Math.floor(this.clock * 8) % 3 !== 0) return;
     const tint = this.sheet.tinted(color);
-    const fw = this.sheet.def.frameWidth;
-    const fh = this.sheet.def.frameHeight;
     const frame = this.anim.frame;
-    const sx = (frame % this.sheet.columns) * fw;
-    const sy = Math.floor(frame / this.sheet.columns) * fh;
     const flip = this.facing < 0;
     const offs = strong && Math.floor(this.clock * 20) % 2 ? [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]]
       : [[1, 0], [-1, 0], [0, 1], [0, -1]];
     ctx.save();
     ctx.globalAlpha = strong ? 0.95 : 0.6;
-    for (const [dx, dy] of offs) {
-      if (flip) {
-        ctx.save();
-        ctx.translate(x + dx + fw, y + dy);
-        ctx.scale(-1, 1);
-        ctx.drawImage(tint, sx, sy, fw, fh, 0, 0, fw, fh);
-        ctx.restore();
-      } else {
-        ctx.drawImage(tint, sx, sy, fw, fh, x + dx, y + dy, fw, fh);
-      }
-    }
+    for (const [dx, dy] of offs) this.sheet.blit(ctx, tint, frame, x + dx, y + dy, flip);
     ctx.restore();
   }
 
