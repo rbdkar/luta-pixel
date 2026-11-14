@@ -60,6 +60,7 @@ Game.TileMap = class TileMap {
     for (let r = 0; r < this.height; r++) {
       for (let c = 0; c < this.width; c++) this.refreshCell(c, r);
     }
+    Game.TileMap.latest = this; // os efeitos da cena leem daqui a largura da arena
   }
 
   typeAt(col, row) {

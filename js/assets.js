@@ -60,6 +60,13 @@ Game.assets = {
     desertMid: 'assets/backgrounds/desert_mid.png',
     observFar: 'assets/backgrounds/observ_far.png',
     observMid: 'assets/backgrounds/observ_mid.png',
+    // Efeitos: faíscas de impacto e poeira (tiras de quadros; medidas em Game.FX, js/effects.js)
+    fxSparkLight: 'assets/fx/spark_light.png', fxSparkHeavy: 'assets/fx/spark_heavy.png',
+    fxSparkSpecial: 'assets/fx/spark_special.png', fxSparkSuper: 'assets/fx/spark_super.png',
+    fxSparkBlock: 'assets/fx/spark_block.png', fxSparkCounter: 'assets/fx/spark_counter.png',
+    fxSparkKo: 'assets/fx/spark_ko.png',
+    fxDustLand: 'assets/fx/dust_land.png', fxDustDash: 'assets/fx/dust_dash.png',
+    fxDustFall: 'assets/fx/dust_fall.png', fxDustWall: 'assets/fx/dust_wall.png',
     // Cenários das Expansões de Domínio (fundo, meio e chão de cada um)
     domHoodFar: 'assets/domains/hood_far.png', domHoodMid: 'assets/domains/hood_mid.png', domHoodFloor: 'assets/domains/hood_floor.png',
     domKidFar: 'assets/domains/kid_far.png', domKidMid: 'assets/domains/kid_mid.png', domKidFloor: 'assets/domains/kid_floor.png',
