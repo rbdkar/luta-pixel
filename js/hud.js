@@ -41,6 +41,7 @@ Game.FightHud = class FightHud {
         lag: el.querySelector('.hud-lag'),
         bar: el.querySelector('.hud-bar'),
         name: el.querySelector('.hud-name'),
+        who: el.querySelector('.hud-who'),
         pips: el.querySelector('.hud-pips'),
         stun: el.querySelector('.hud-stun i'),
         stunBox: el.querySelector('.hud-stun'),
@@ -51,7 +52,7 @@ Game.FightHud = class FightHud {
         team: el.querySelector('.hud-team'),
         hits: stage.querySelector('.hits[data-side="' + n + '"]'),
         hp: 1, lagValue: 1, lagHold: 0, stunValue: -1, last: {},
-        hitsTimer: 0,
+        hitsTimer: 0, flashT: 0,
       };
     });
   }
@@ -113,6 +114,7 @@ Game.FightHud = class FightHud {
     [p1, p2].forEach((f, i) => {
       const s = this.sides[i];
       s.name.textContent = f.displayName;
+      s.who.textContent = Game.FightHud.whoLabel(f, i);
       s.el.style.setProperty('--accent', f.shadow ? '#b47cff' : f.char.color);
       Game.FightHud.drawFace(s.face, f.sheet, f.char.portrait, i === 1);
       s.pips.innerHTML = '';
@@ -124,6 +126,14 @@ Game.FightHud = class FightHud {
       s.hits.hidden = true;
     });
     this.lastTime = null;
+  }
+
+  /** Etiqueta do lado: 1P / 2P quando é gente, CPU ou BONECO quando não é. */
+  static whoLabel(f, i) {
+    const c = f.controller;
+    if (Game.CpuController && c instanceof Game.CpuController) return 'CPU';
+    if (Game.DummyController && c instanceof Game.DummyController) return 'BONECO';
+    return i + 1 + 'P';
   }
 
   /** Recorta o rosto do quadro do sprite (sem ler pixels: funciona até em file://). */
@@ -141,7 +151,11 @@ Game.FightHud = class FightHud {
     [p1, p2].forEach((f, i) => {
       const s = this.sides[i];
       const hp = Math.max(0, f.hp / f.maxHp);
-      if (hp < s.hp) s.lagHold = 0.45; // segura o vermelho um instante antes de baixar
+      if (hp < s.hp && !force) {
+        s.lagHold = 0.45; // segura o rastro um instante antes de baixar
+        s.flashT = 0.09;  // e ele pisca branco no golpe
+        s.bar.classList.add('is-hit');
+      }
       if (hp > s.hp || force) s.lagValue = Math.max(hp, force ? hp : s.lagValue);
       s.hp = hp;
       if (force || s.last.hp !== hp) {
@@ -184,6 +198,7 @@ Game.FightHud = class FightHud {
     if (force || t !== this.lastTime) {
       this.time.textContent = this.infinite ? '∞' : String(t).padStart(2, '0');
       this.timerBox.classList.toggle('is-low', !this.infinite && t <= 10);
+      this.timerBox.classList.toggle('is-infinite', !!this.infinite);
       this.lastTime = t;
     }
   }
@@ -191,6 +206,10 @@ Game.FightHud = class FightHud {
   /** Animações em tempo real: barra vermelha de dano e contadores de combo. */
   frame(dt) {
     for (const s of this.sides) {
+      if (s.flashT > 0) {
+        s.flashT -= dt;
+        if (s.flashT <= 0) s.bar.classList.remove('is-hit');
+      }
       if (s.lagValue > s.hp) {
         if (s.lagHold > 0) s.lagHold -= dt;
         else s.lagValue = Math.max(s.hp, s.lagValue - dt * 0.55);
@@ -206,7 +225,7 @@ Game.FightHud = class FightHud {
     }
   }
 
-  /** Treino: relógio infinito. */
+  /** Relógio infinito (∞): treino, ou quando a configuração "tempo do round" é 0. */
   setInfinite(on) {
     this.infinite = on;
     this.lastTime = null;
@@ -285,7 +304,8 @@ Game.FightHud = class FightHud {
     const s = this.sides[team - 1];
     if (!s) return;
     s.hits.querySelector('b').textContent = n;
-    s.hits.querySelector('span').textContent = 'golpes';
+    s.hits.querySelector('span').textContent = 'ACERTOS';
+    s.hits.classList.toggle('is-big', n >= 5);
     this.pop(s);
   }
 
@@ -295,6 +315,7 @@ Game.FightHud = class FightHud {
     if (!s) return;
     s.hits.querySelector('b').textContent = '';
     s.hits.querySelector('span').textContent = text;
+    s.hits.classList.remove('is-big');
     this.pop(s);
   }
 

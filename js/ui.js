@@ -182,13 +182,19 @@ Game.UI = class UI {
     }
   }
 
-  /** Aviso grande no meio da tela. variant: 'ko', 'fight', 'win', 'lose' mudam a cor. */
+  /**
+   * Aviso grande no meio da tela, com uma faixa atravessando o palco.
+   * variant: 'round', 'fight', 'ko', 'time', 'perfect', 'win', 'lose' mudam cor e entrada.
+   */
   announce(text, seconds = 1.1, variant = null) {
     const el = this.els.announce;
-    el.textContent = text;
-    el.className = 'announce' + (variant ? ' announce-' + variant : '');
+    const b = document.createElement('b');
+    b.textContent = text;
+    el.className = 'announce' + (variant ? ' announce-' + variant : '') + (text.length > 12 ? ' is-long' : '');
+    el.hidden = true;
+    el.replaceChildren(b);
+    void el.offsetWidth; // reinicia as animações CSS
     el.hidden = false;
-    this.restartAnimation(el);
     clearTimeout(this.timers.announce);
     this.timers.announce = setTimeout(() => { el.hidden = true; }, seconds * 1000);
   }
