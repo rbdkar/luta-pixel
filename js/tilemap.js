@@ -61,6 +61,9 @@ Game.TileMap = class TileMap {
       for (let c = 0; c < this.width; c++) this.refreshCell(c, r);
     }
     Game.TileMap.latest = this; // os efeitos da cena leem daqui a largura da arena
+    // Arena com cenário desenhado (Game.stageArt): os blocos valem só para a colisão
+    const artKey = (look && look.art) || level.art;
+    this.art = level.fight && artKey && Game.stageArt && Game.stageArt[artKey] ? new Game.StageArt(Game.stageArt[artKey], this) : null;
   }
 
   typeAt(col, row) {
@@ -114,6 +117,7 @@ Game.TileMap = class TileMap {
   }
 
   update(dt) {
+    if (this.art) this.art.update(dt);
     for (const [i, t] of this.shakes) {
       if (t - dt <= 0) this.shakes.delete(i);
       else this.shakes.set(i, t - dt);
@@ -213,6 +217,10 @@ Game.TileMap = class TileMap {
 
   /** Desenha só a parte visível. rect = área visível em pixels do jogo. */
   draw(ctx, rect) {
+    if (this.art) {
+      this.art.draw(ctx, rect);
+      return;
+    }
     if (!this.cache) this.buildCache();
     const ts = this.tileSize;
     const x0 = Math.max(0, Math.floor(rect.x) - 1);

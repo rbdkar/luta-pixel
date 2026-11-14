@@ -71,6 +71,10 @@ async def arenas(out, keys):
             path = os.path.join(out, 'arena_%s.png' % k)
             await pg.screenshot(path=path)
             paths.append(path)
+            if os.environ.get('CANTO'):
+                # canto esquerdo da arena, com um lutador no alto do pulo
+                await pg.evaluate("() => { S.place(6, 70); S.run(20); S.tap('jump'); S.run(16); }")
+                await pg.screenshot(path=os.path.join(out, 'canto_%s.png' % k))
         if len(paths) > 1:
             sheet(paths, os.path.join(out, 'arenas_folha.png'))
         print('errors:', errors)
