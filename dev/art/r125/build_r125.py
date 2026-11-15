@@ -236,7 +236,36 @@ def recolor_brasa():
     return len(cache), 'brasa_r125.png'
 
 
+def build_redraw(key, preview=False):
+    """Óculos (npc) e Soldador (welder) redesenhados do zero: uma pose por quadro da folha original."""
+    modname = {'npc': 'oculos125', 'welder': 'soldador125'}[key]
+    mod = importlib.import_module(modname)
+    od = old_def(key)
+    poses = mod.frame_poses()
+    used = max(f for a in od['animations'].values() for f in a['frames']) + 1
+    if len(poses) != used:
+        raise SystemExit('%s: %d poses, a folha do jogo usa %d quadros' % (key, len(poses), used))
+    rendered = [mod.render(p) for p in poses]
+    cells = [r[0] for r in rendered]
+    png = key + '_r125.png'
+    if preview:
+        save_sheet(cells, '/tmp/%s_r125_sheet.png' % key)
+        return len(cells)
+    save_sheet(cells, os.path.join(ROOT, 'assets', 'sprites', png))
+    add_asset(key, png)
+    fields = {'image': key + 'R', 'density': mod.DENSITY, 'frameWidth': mod.GW, 'frameHeight': mod.GH,
+              'anchor': {'x': od['anchor']['x'] + 1, 'y': od['anchor']['y'] + 1}}
+    hx, hy = rendered[0][1]['headC']
+    size = 20
+    portrait = {'frame': 0, 'x': int(max(0, min(mod.GW - size, round(hx - size / 2)))),
+                'y': int(max(0, min(mod.GH - size, round(hy - size / 2 - 1.5)))), 'size': size}
+    write_js(key, fields, portrait)
+    return len(cells), png
+
+
 def build(key, preview=False):
+    if key in ('npc', 'welder'):
+        return build_redraw(key, preview)
     if key in GEN:
         return build_gen(key, preview)
     if key in AMP:
