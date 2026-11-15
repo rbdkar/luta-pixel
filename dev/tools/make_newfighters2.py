@@ -11,6 +11,7 @@ import sys
 import numpy as np
 from PIL import Image
 
+import rig
 from rig import W, H, render, pose, capsule, ellipse, poly, add, d
 from make_fighters import grounded, preview, OUT
 from fighter_poses import fx_aura
@@ -298,7 +299,7 @@ def pavio_design():
         c.part(ellipse((h[0] - 1.6, h[1] + 0.6), 3.6, 4.0), C['hair'], band=True)
         c.part(ellipse((h[0] + 1.2, h[1] + 1.4), 3.8, 3.9), C['skin'], light_rim=False)
         # capacete de mineiro amarelo com lanterna
-        dome = ellipse((h[0] + 0.2, h[1] - 1.6), 5.0, 3.6) & (np.indices((H, W))[0] + 0.5 <= h[1] - 0.4)
+        dome = ellipse((h[0] + 0.2, h[1] - 1.6), 5.0, 3.6) & (rig.PY <= h[1] - 0.4)
         brim = capsule((h[0] - 4.8, h[1] - 0.6), (h[0] + 5.6, h[1] - 0.8), 0.75)
         c.part(dome | brim, C['helmet'], band=True)
         c.flat(capsule((h[0] - 1.0, h[1] - 4.6), (h[0] + 0.6, h[1] - 4.8), 0.5), '#fff6b8')

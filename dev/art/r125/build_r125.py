@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 ROOT = os.environ.get('LUTA_ROOT', os.path.abspath(os.path.join(HERE, '..', '..', '..')))
 COLS = 10
+GEN = ('gelida', 'trovao', 'ampulheta', 'orbita', 'marionete', 'pavio')
 
 CHARS = {
     # sprite: módulo do desenho novo, construtor original (ordem dos quadros), chave da imagem
@@ -111,7 +112,57 @@ def build_ademoir(cfg, mod):
     return len(base), len(tables['armor'])
 
 
+def old_portraits(sprite):
+    js = ("global.window = global; global.Game = {}; require(%r); require(%r); "
+          "const o = {}; for (const [k, c] of Object.entries(Game.characters)) if (c.sprite === %r) o[k] = c.portrait; "
+          "process.stdout.write(JSON.stringify(o))") % (os.path.join(ROOT, 'js', 'sprites.js'), os.path.join(ROOT, 'js', 'characters.js'), sprite)
+    return json.loads(subprocess.check_output(['node', '-e', js]))
+
+
+def add_asset(key, png):
+    """Põe a folha nova no assets.js, na mesma linha da antiga."""
+    path = os.path.join(ROOT, 'js', 'assets.js')
+    s = open(path).read()
+    rk = key + 'R'
+    if re.search(r"\b%s: '" % rk, s):
+        return
+    m = re.search(r"(\n    %s: '[^']+',)" % key, s)
+    if not m:
+        raise SystemExit('não achei %s no assets.js' % key)
+    s = s.replace(m.group(1), m.group(1) + " %s: 'assets/sprites/%s'," % (rk, png), 1)
+    open(path, 'w').write(s)
+
+
+def build_gen(key, preview=False):
+    """Lutadores do rig genérico (gen125): mesmas poses e numeração, quadro de 40×36, desenho 1 px à direita."""
+    import gen125 as G
+    od = old_def(key)
+    cells, index, _old = G.render_all(key)
+    bad = [n for n, a in od['animations'].items() if n in index and index[n] != a['frames']
+           and not set(a['frames']) <= set(range(len(cells)))]
+    used = max(f for a in od['animations'].values() for f in a['frames']) + 1
+    if len(cells) != used or bad:
+        raise SystemExit('%s: %d quadros (o jogo usa %d), problemas em %s' % (key, len(cells), used, bad))
+    png = key + '_r125.png'
+    if preview:
+        save_sheet(cells, '/tmp/%s_r125_sheet.png' % key)
+        return len(cells)
+    save_sheet(cells, os.path.join(ROOT, 'assets', 'sprites', png))
+    add_asset(key, png)
+    fields = {'image': key + 'R', 'density': G.DENSITY, 'frameWidth': G.GW,
+              'anchor': {'x': od['anchor']['x'] + G.OX, 'y': od['anchor']['y']}}
+    ports = old_portraits(key)
+    portrait = None
+    if ports:
+        p0 = list(ports.values())[0]
+        portrait = dict(p0, x=p0['x'] + int(G.OX))
+    write_js(key, fields, portrait)
+    return len(cells), png
+
+
 def build(key, preview=False):
+    if key in GEN:
+        return build_gen(key, preview)
     cfg = CHARS[key]
     if key == 'ademoir':
         return build_ademoir(cfg, importlib.import_module(cfg['module']))
@@ -188,5 +239,6 @@ def write_js(key, fields, portrait=None):
 
 
 if __name__ == '__main__':
-    k = sys.argv[1]
-    print(build(k, preview=len(sys.argv) > 2 and sys.argv[2] == 'prev'))
+    keys = GEN if sys.argv[1] == 'gen' else sys.argv[1].split(',')
+    for k in keys:
+        print(k, build(k, preview=len(sys.argv) > 2 and sys.argv[2] == 'prev'))
