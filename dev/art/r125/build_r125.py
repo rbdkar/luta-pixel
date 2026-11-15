@@ -22,6 +22,8 @@ sys.path.insert(0, HERE)
 ROOT = os.environ.get('LUTA_ROOT', os.path.abspath(os.path.join(HERE, '..', '..', '..')))
 COLS = 10
 GEN = ('gelida', 'trovao', 'ampulheta', 'orbita', 'marionete', 'pavio')
+# arte convertida, ampliada com cuidado (amplia125): sprite -> acolchoamento (esq, cima, dir, baixo) em px do jogo
+AMP = {'npc': (1, 1, 1, 0), 'welder': (1, 1, 1, 0), 'corvo': (0, 0, 0, 0)}
 
 CHARS = {
     # sprite: módulo do desenho novo, construtor original (ordem dos quadros), chave da imagem
@@ -160,9 +162,87 @@ def build_gen(key, preview=False):
     return len(cells), png
 
 
+def build_amp(key, preview=False):
+    """Óculos (npc), Soldador (welder) e Corvo: cada quadro da folha original ampliado 1,25×."""
+    import amplia125 as A
+    od = old_def(key)
+    fw, fh = od['frameWidth'], od['frameHeight']
+    l, t, r, b = AMP[key]
+    src = np.array(Image.open(os.path.join(ROOT, 'assets', 'sprites', os.path.basename(asset_path(od['image'])))).convert('RGBA'))
+    cols, rows = src.shape[1] // fw, src.shape[0] // fh
+    used = max(f for a in od['animations'].values() for f in a['frames']) + 1
+    cells = []
+    for i in range(used):
+        cell = src[(i // cols) * fh:(i // cols + 1) * fh, (i % cols) * fw:(i % cols + 1) * fw]
+        cells.append(A.amplia(cell, pad=(l, t, r, b)) if cell[..., 3].any() else
+                     np.zeros((round((fh + t + b) * 1.25), round((fw + l + r) * 1.25), 4), np.uint8))
+    png = key + '_r125.png'
+    if preview:
+        save_sheet(cells, '/tmp/%s_r125_sheet.png' % key)
+        return len(cells)
+    save_sheet(cells, os.path.join(ROOT, 'assets', 'sprites', png))
+    add_asset(od['image'], png)
+    fields = {'image': od['image'] + 'R', 'density': 1.25}
+    if l or t or r or b:
+        fields.update(frameWidth=fw + l + r, frameHeight=fh + t + b,
+                      anchor={'x': od['anchor']['x'] + l, 'y': od['anchor']['y'] + t})
+    ports = old_portraits(key)
+    portrait = None
+    if ports and (l or t):
+        p0 = list(ports.values())[0]
+        portrait = dict(p0, x=p0['x'] + l, y=p0['y'] + t)
+    write_js(key, fields, portrait)
+    return len(cells), png
+
+
+def asset_path(img_key):
+    s = open(os.path.join(ROOT, 'js', 'assets.js')).read()
+    return re.search(r"\b%s: '([^']+)'" % img_key, s).group(1)
+
+
+def recolor_brasa():
+    """A Brasa é o Encapuzado recolorido (make_brasa.py): o mesmo recolorir sobre a folha nova dele."""
+    import colorsys
+    cache = {}
+
+    def rc(r, g, b):
+        h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+        if s < 0.33 and l > 0.25:
+            nh, ns, nl = 18 / 360, min(0.42, s + 0.12), l
+        elif l >= 0.45 and s >= 0.5:
+            t = min(1, (l - 0.45) / 0.35)
+            nh, ns, nl = (12 + 36 * t) / 360, 1.0, min(0.86, l + 0.04)
+        elif l < 0.13:
+            nh, ns, nl = 358 / 360, s * 0.8, l
+        else:
+            nh, ns, nl = 356 / 360, min(0.85, s + 0.08), l * 1.04
+        rr, gg, bb = colorsys.hls_to_rgb(nh, nl, ns)
+        return int(round(rr * 255)), int(round(gg * 255)), int(round(bb * 255))
+    im = np.array(Image.open(os.path.join(ROOT, 'assets', 'sprites', 'hood_r125.png')).convert('RGBA'))
+    out = im.copy()
+    op = im[..., 3] > 0
+    for y, x in zip(*np.nonzero(op)):
+        k = tuple(int(v) for v in im[y, x, :3])
+        if k not in cache:
+            cache[k] = rc(*k)
+        out[y, x, :3] = cache[k]
+    Image.fromarray(out).save(os.path.join(ROOT, 'assets', 'sprites', 'brasa_r125.png'), optimize=True)
+    add_asset('brasa', 'brasa_r125.png')
+    hood = re.search(r"Game\.REPAGINADOS\.hood = (\{.*?\});", open(os.path.join(ROOT, 'js', 'sprites-r125.js')).read()).group(1)
+    fields = json.loads(hood)
+    fields['image'] = 'brasaR'
+    port = re.search(r"if \(ch\.sprite === 'hood'\) ch\.portrait = (\{.*?\});", open(os.path.join(ROOT, 'js', 'sprites-r125.js')).read()).group(1)
+    write_js('brasa', fields, json.loads(port))
+    return len(cache), 'brasa_r125.png'
+
+
 def build(key, preview=False):
     if key in GEN:
         return build_gen(key, preview)
+    if key in AMP:
+        return build_amp(key, preview)
+    if key == 'brasa':
+        return recolor_brasa()
     cfg = CHARS[key]
     if key == 'ademoir':
         return build_ademoir(cfg, importlib.import_module(cfg['module']))
@@ -239,6 +319,6 @@ def write_js(key, fields, portrait=None):
 
 
 if __name__ == '__main__':
-    keys = GEN if sys.argv[1] == 'gen' else sys.argv[1].split(',')
+    keys = GEN if sys.argv[1] == 'gen' else tuple(AMP) if sys.argv[1] == 'amp' else sys.argv[1].split(',')
     for k in keys:
         print(k, build(k, preview=len(sys.argv) > 2 and sys.argv[2] == 'prev'))

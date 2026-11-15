@@ -53,3 +53,22 @@ Game.REPAGINADOS.pavio = {"image": "pavioR", "density": 1.25, "frameWidth": 40, 
 Object.assign(Game.sprites.pavio, Game.REPAGINADOS.pavio);
 for (const ch of Object.values(Game.characters)) if (ch.sprite === 'pavio') ch.portrait = {"frame": 0, "x": 14, "y": 2, "size": 18};
 // --- fim pavio ---
+// --- brasa ---
+Game.REPAGINADOS.brasa = {"image": "brasaR", "density": 1.25, "frameWidth": 40, "anchor": {"x": 20, "y": 36}};
+Object.assign(Game.sprites.brasa, Game.REPAGINADOS.brasa);
+for (const ch of Object.values(Game.characters)) if (ch.sprite === 'brasa') ch.portrait = {"frame": 0, "x": 11, "y": 2, "size": 20};
+// --- fim brasa ---
+// --- npc ---
+Game.REPAGINADOS.npc = {"image": "npcR", "density": 1.25, "frameWidth": 52, "frameHeight": 44, "anchor": {"x": 26, "y": 44}};
+Object.assign(Game.sprites.npc, Game.REPAGINADOS.npc);
+for (const ch of Object.values(Game.characters)) if (ch.sprite === 'npc') ch.portrait = {"frame": 0, "x": 20, "y": 7, "size": 18};
+// --- fim npc ---
+// --- welder ---
+Game.REPAGINADOS.welder = {"image": "welderR", "density": 1.25, "frameWidth": 52, "frameHeight": 44, "anchor": {"x": 26, "y": 44}};
+Object.assign(Game.sprites.welder, Game.REPAGINADOS.welder);
+for (const ch of Object.values(Game.characters)) if (ch.sprite === 'welder') ch.portrait = {"frame": 0, "x": 20, "y": 7, "size": 18};
+// --- fim welder ---
+// --- corvo ---
+Game.REPAGINADOS.corvo = {"image": "corvoR", "density": 1.25};
+Object.assign(Game.sprites.corvo, Game.REPAGINADOS.corvo);
+// --- fim corvo ---
