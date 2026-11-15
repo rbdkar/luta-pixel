@@ -16,7 +16,7 @@ async def main():
         await pg.goto(URL)
         await pg.wait_for_timeout(900)
         await pg.evaluate(HARNESS)
-        print('setup', await pg.evaluate("() => T.setup('dama', 'kid')"))
+        print('setup', await pg.evaluate("() => T.setup('dama', 'trovao')"))
         r = await pg.evaluate("""() => { const f = Game.current.app.fight; const sc = Game.current.app.scene; const out = {};
           window.EV = []; for (const n of ['pawnPlace', 'pawnStep', 'pawnLeap', 'pawnCapture', 'pawnBreak', 'pawnPromote', 'queenRush',
               'knightJump', 'knightLand', 'toss', 'check', 'matePiece', 'checkmate', 'zugzwang', 'sureHit', 'block'])

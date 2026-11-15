@@ -267,7 +267,7 @@ Game.config = {
     hit: { damage: 9, knockback: 120, heavy: true, special: true },
   },
 
-  // Investida do Garoto
+  // Investida (especial 'dash'; nenhum lutador do elenco usa no momento)
   dash: {
     speed: 280,
     cooldown: 0.45,

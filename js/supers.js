@@ -5,7 +5,7 @@
  * tontura e continuam acertando quem já está voando (malabarismo).
  *
  *   beam     Encapuzado  RAIO SOMBRIO     raio de energia que atravessa a tela
- *   rush     Garoto      RAJADA DE SOCOS  avança; se encostar, solta uma sequência de socos
+ *   rush     (nenhum)    RAJADA DE SOCOS  avança; se encostar, solta uma sequência de socos (era do Garoto)
  *   volley   Óculos      CHUVA DE LIVROS  5 livros seguidos, alternando alto e baixo
  *   inferno  Brasa       INFERNO          sobe girando em chamas, carregando o adversário
  *   blizzard Gélida      NEVASCA          onda de neve que prende, acerta várias vezes e congela

@@ -8,7 +8,6 @@ window.Game = window.Game || {};
 Game.assets = {
   images: {
     // Personagem
-    player: 'assets/sprites/player.png',
     npc: 'assets/sprites/npc.png',
     hood: 'assets/sprites/hood.png',
     hoodR: 'assets/sprites/hood_r125.png', // repaginado (js/sprites-r125.js)
@@ -74,7 +73,6 @@ Game.assets = {
     fxDustFall: 'assets/fx/dust_fall.png', fxDustWall: 'assets/fx/dust_wall.png',
     // Cenários das Expansões de Domínio (fundo, meio e chão de cada um)
     domHoodFar: 'assets/domains/hood_far.png', domHoodMid: 'assets/domains/hood_mid.png', domHoodFloor: 'assets/domains/hood_floor.png',
-    domKidFar: 'assets/domains/kid_far.png', domKidMid: 'assets/domains/kid_mid.png', domKidFloor: 'assets/domains/kid_floor.png',
     domGlassesFar: 'assets/domains/glasses_far.png', domGlassesMid: 'assets/domains/glasses_mid.png', domGlassesFloor: 'assets/domains/glasses_floor.png',
     domBrasaFar: 'assets/domains/brasa_far.png', domBrasaMid: 'assets/domains/brasa_mid.png', domBrasaFloor: 'assets/domains/brasa_floor.png',
     domGelidaFar: 'assets/domains/gelida_far.png', domGelidaMid: 'assets/domains/gelida_mid.png', domGelidaFloor: 'assets/domains/gelida_floor.png',

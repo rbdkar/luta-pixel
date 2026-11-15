@@ -48,7 +48,7 @@ async def main():
         st = lambda: pg.evaluate("() => T.state()")
 
         # 1) defesa: P2 (garoto) soca, P1 segura para trás (esquerda)
-        await pg.evaluate("() => T.setup('hood','kid')")
+        await pg.evaluate("() => T.setup('hood','trovao')")
         await pg.evaluate("() => { T.place(8, 30); T.inp('left', true); T.run(2); }")
         await pg.evaluate("() => { T.ctl.presses.punch = true; T.run(20); T.ctl.presses.punch = true; T.run(30); }")
         print('1 block:', await ev(), await st())
@@ -59,7 +59,7 @@ async def main():
         print('2 hit:', await ev(), await st())
 
         # 3) agachado: bola pequena passa por cima
-        await pg.evaluate("() => T.setup('kid','hood')")
+        await pg.evaluate("() => T.setup('trovao','hood')")
         await pg.evaluate("() => { T.place(150, 260); T.inp('down', true); T.run(5); T.ctl.presses.special = true; T.run(90); }")
         print('3 crouch vs small ball:', await ev(), await st())
         await pg.evaluate("() => T.inp('down', false)")
@@ -68,7 +68,7 @@ async def main():
         print('3b standing vs small ball:', await ev(), await st())
 
         # 4) comando ↓ ↘ → + soco (P1 encapuzado virado para a direita)
-        await pg.evaluate("() => T.setup('hood','kid')")
+        await pg.evaluate("() => T.setup('hood','trovao')")
         await pg.evaluate("""() => { T.place(150, 300);
           T.inp('down', true); T.run(3); T.inp('right', true); T.run(3); T.inp('down', false); T.run(3);
           Game.current.input.setVirtual('punch', true); T.run(2); Game.current.input.setVirtual('punch', false); T.inp('right', false); T.run(60); }""")
@@ -82,7 +82,7 @@ async def main():
         print('5 dash:', await ev(), 'moved', s5['p1']['x'] - x0)
 
         # 6) golpe aéreo não se defende agachado
-        await pg.evaluate("() => T.setup('hood','kid')")
+        await pg.evaluate("() => T.setup('hood','trovao')")
         await pg.evaluate("""() => { T.ev.length = 0; T.place(462, 504);
           T.ctl.held.right = true; T.ctl.held.down = true; // P2 (à direita) agachado defendendo (para trás = direita)
           T.inp('right', true); Game.current.input.setVirtual('jump', true); T.run(2); Game.current.input.setVirtual('jump', false); T.inp('right', false);
@@ -90,7 +90,7 @@ async def main():
         print('6 overhead vs crouch-block:', await ev(), await st())
 
         # 7) em pé defende o golpe aéreo
-        await pg.evaluate("() => T.setup('hood','kid')")
+        await pg.evaluate("() => T.setup('hood','trovao')")
         await pg.evaluate("""() => { T.ev.length = 0; T.place(462, 504);
           T.ctl.held.right = true;
           T.inp('right', true); Game.current.input.setVirtual('jump', true); T.run(2); Game.current.input.setVirtual('jump', false); T.inp('right', false);
@@ -104,12 +104,12 @@ async def main():
         print('8 combo:', await ev(), await st())
 
         # 9) fim do tempo
-        await pg.evaluate("() => T.setup('kid','glasses')")
+        await pg.evaluate("() => T.setup('trovao','glasses')")
         await pg.evaluate("() => { T.place(200, 220); Game.current.input.setVirtual('punch', true); T.run(2); Game.current.input.setVirtual('punch', false); T.run(30); Game.current.app.fight.time = 0.3; T.ev.length=0; T.run(200); }")
         print('9 timeup:', await ev(), await st())
 
         # 10) canto: quem bate é empurrado
-        await pg.evaluate("() => T.setup('kid','glasses')")
+        await pg.evaluate("() => T.setup('trovao','glasses')")
         await pg.evaluate("() => { T.place(30, 8); T.run(1); }")
         s0 = await st()
         await pg.evaluate("() => { T.ev.length = 0; Game.current.input.setVirtual('punch', true); T.run(2); Game.current.input.setVirtual('punch', false); T.run(30); }")

@@ -46,29 +46,6 @@ Game.characters = {
     portrait: { frame: 0, x: 10, y: 1, size: 18 },
     quotes: ['A energia não mente.', 'Volte quando souber se defender.', 'Silêncio. É assim que se vence.'],
   },
-  kid: {
-    name: 'Garoto',
-    short: 'GAROTO',
-    tip: 'Combo soco, soco, chute · K faz uma investida que derruba',
-    blurb: 'Rápido no soco: combo soco → direto → chute, investida que derruba e rajada de socos como super.',
-    sprite: 'player',
-    color: '#ebe5d5',
-    anims: {
-      idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
-      hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
-    },
-    combo: ['jab', 'cross', 'kick'],
-    airAttack: 'airKick',
-    special: 'dash',
-    specialName: 'Investida',
-    super: 'rush',
-    superName: 'RAJADA DE SOCOS',
-    domain: 'RINGUE SEM FIM',
-    intro: null,
-    guardTime: 0,
-    portrait: { frame: 0, x: 11, y: 5, size: 18 },
-    quotes: ['Rápido demais pra você!', 'Nem suei.', 'Treina mais um pouco, beleza?'],
-  },
   glasses: {
     name: 'Óculos',
     short: 'ÓCULOS',
@@ -379,7 +356,7 @@ Game.characters = {
 };
 
 // Ordem na tela de seleção e na troca (Q, só na fase livre).
-Game.characterOrder = ['hood', 'kid', 'glasses', 'welder', 'brasa', 'gelida', 'trovao', 'corvo', 'ampulheta', 'orbita', 'marionete', 'pavio', 'ademoir', 'dama'];
+Game.characterOrder = ['hood', 'glasses', 'welder', 'brasa', 'gelida', 'trovao', 'corvo', 'ampulheta', 'orbita', 'marionete', 'pavio', 'ademoir', 'dama'];
 
 // A versão sombria (chefe do arcade) tem frases próprias
 Game.shadowQuotes = ['Eu sou o que você esconde.', 'Cada golpe seu, eu já conhecia.', 'Ninguém foge da própria sombra.'];

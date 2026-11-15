@@ -33,11 +33,6 @@ Game.DOMAINS = {
     layers: ['domHoodFar', 'domHoodMid', 'domHoodFloor'], fx: 'motes', sure: 'abyss', echo: 'abyss',
     perk: 'bola de energia já sai carregada e dá para lançar várias',
   },
-  kid: {
-    name: 'RINGUE SEM FIM', color: '#ff5d4a', light: '#ffd7d0', dark: '#140a10',
-    layers: ['domKidFar', 'domKidMid', 'domKidFloor'], fx: 'spotlights', sure: 'fist', echo: 'fist',
-    perk: 'cada soco acerta duas vezes; investida mais rápida, atravessa projéteis',
-  },
   glasses: {
     name: 'BIBLIOTECA INFINITA', color: '#e8c15a', light: '#fff3c4', dark: '#170d06',
     layers: ['domGlassesFar', 'domGlassesMid', 'domGlassesFloor'], fx: 'pages', sure: 'book', echo: 'book',
@@ -339,7 +334,7 @@ Game.Domain = class Domain {
     }
     const kind = this.def.echo;
     if (!kind) return;
-    const damage = owner.charKey === 'kid' ? Math.max(2, Math.round(hit.damage * 0.5)) : 2;
+    const damage = 2;
     scene.add(new Game.Strike(owner, kind, target.cx, {
       warn: kind === 'fist' || kind === 'peck' || kind === 'snap' ? 0.07 : kind === 'sparks' || kind === 'tick' || kind === 'pebble' || kind === 'blast' || kind === 'thorn' || kind === 'pawnPop' ? 0.1 : 0.15,
       track: target, small: true,

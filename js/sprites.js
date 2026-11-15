@@ -18,66 +18,6 @@
 window.Game = window.Game || {};
 
 Game.sprites = {
-  // ---------------- Garoto ----------------
-  player: {
-    image: 'player',
-    frameWidth: 40,
-    frameHeight: 32,
-    anchor: { x: 20, y: 32 },
-    // 0–15 folha original · 16 respiração · 17–19 jab · 20–22 direto
-    // 23–24 apanhando (tronco para trás) · 25 caído · 26 agachado · 27 guarda respirando
-    // 28 chute (preparação) · 29 chute esticado · 30 rasteira · 31 chute aéreo (pernas redesenhadas)
-    animations: {
-      idle: { frames: [0, 16], fps: 1.6 },
-      stance: { frames: [17, 27], fps: 2.2 },
-      walk: { frames: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], fps: 13 },
-      jump: { frames: [4], fps: 1 },
-      fall: { frames: [8], fps: 1 },
-      block: { frames: [17], fps: 1 },
-      crouch: { frames: [26], fps: 1 },
-      hurt: { frames: [23], fps: 1 },
-      hurtHeavy: { frames: [24], fps: 1 },
-      knockFly: { frames: [24], fps: 1 },
-      lie: { frames: [25], fps: 1 },
-      getup: { frames: [26, 0], durations: [0.22, 0.12], loop: false },
-      dizzy: { frames: [23, 24], fps: 3 },
-      win: { frames: [18, 17], durations: [0.5, 0.35] },
-      jab: {
-        frames: [17, 18, 19], durations: [0.05, 0.09, 0.1], loop: false,
-        hit: { frame: 1, x: 2, y: -18, w: 18, h: 13, damage: 5, knockback: 70 },
-      },
-      cross: {
-        frames: [20, 21, 22], durations: [0.06, 0.1, 0.11], loop: false, lunge: 70,
-        hit: { frame: 1, x: 2, y: -18, w: 20, h: 13, damage: 8, knockback: 120, heavy: true },
-      },
-      airJab: {
-        frames: [18, 19], durations: [0.14, 0.2], loop: false,
-        hit: { frame: 0, lastFrame: 1, sweep: true, x: 0, y: -22, w: 19, h: 22, damage: 6, knockback: 90 },
-      },
-      kick: {
-        frames: [28, 29, 29, 28], durations: [0.06, 0.08, 0.1, 0.12], loop: false, lunge: 100,
-        hit: { frame: 1, x: 2, y: -16, w: 19, h: 12, damage: 10, knockback: 160, heavy: true, launch: true },
-      },
-      airKick: {
-        frames: [28, 31], durations: [0.1, 0.24], loop: false,
-        hit: { frame: 0, lastFrame: 1, sweep: true, x: 0, y: -20, w: 19, h: 20, damage: 7, knockback: 110, heavy: true },
-      },
-      sweep: {
-        frames: [26, 30, 30, 26], durations: [0.07, 0.07, 0.1, 0.16], loop: false,
-        hit: { frame: 1, x: 0, y: -9, w: 21, h: 9, damage: 8, knockback: 110, heavy: true, launch: true, trip: true, low: true },
-      },
-      dash: {
-        frames: [20, 21, 22], durations: [0.05, 0.2, 0.24], loop: false,
-        dash: { frame: 1 },
-        hit: { frame: 1, sweep: true, x: 0, y: -20, w: 21, h: 17, damage: 13, knockback: 170, heavy: true, launch: true, special: true },
-      },
-      grab: { frames: [20, 21], durations: [0.08, 0.3], loop: false },
-      flurry: { frames: [18, 19, 21, 22], fps: 22 },
-      superPose: { frames: [17], fps: 1 },
-      domain: { frames: [17], fps: 1 },
-    },
-  },
-
   // ---------------- Encapuzado ----------------
   hood: {
     image: 'hood',

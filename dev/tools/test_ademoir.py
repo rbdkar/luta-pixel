@@ -12,7 +12,7 @@ async def main():
         pg.on('console', lambda m: errors.append('console: ' + m.text) if m.type == 'error' else None)
         await pg.goto(URL); await pg.wait_for_timeout(900)
         await pg.evaluate(HARNESS)
-        print('setup', await pg.evaluate("() => T.setup('ademoir', 'kid')"))
+        print('setup', await pg.evaluate("() => T.setup('ademoir', 'trovao')"))
         r = await pg.evaluate("""() => { const f = Game.current.app.fight; const sc = Game.current.app.scene; const out = {};
           window.EV = []; for (const n of ['rootBurst', 'rootCurve', 'rootWhip', 'armorUp', 'armorHit', 'armorBreak', 'armorFade', 'oakPlant', 'forestGrow', 'sureHit'])
             Game.events.on(n, (d = {}) => EV.push(n + (d.curve ? d.curve : '') + (d.stage ? d.stage : '') + (d.result ? ':' + d.result : '') + (d.left !== undefined ? ':' + Math.round(d.left * 100) / 100 : '')));
@@ -43,7 +43,7 @@ async def main():
           T.ctl.held.right = false; T.ctl.held.down = false;
           out.so_agachado = [hp - f.p2.hp, EV.slice()];
           T.run(150);
-          // Armadura: vira a forma (sem cajado); o Garoto bate: recua normal, mas toma 25% a menos e a casca racha
+          // Armadura: vira a forma (sem cajado); o Trovão bate: recua normal, mas toma 25% a menos e a casca racha
           f.p1.hp = 100; f.p2.hp = 100; f.p1.specialCooldown = 0; T.place(200, 222); T.run(2); EV.length = 0;
           T.inp('down', true); T.run(1); T.inp('special', true); T.run(1); T.inp('special', false); T.inp('down', false); T.run(30);
           out.armadura = [!!f.p1.armor, f.p1.armor && f.p1.armor.hp, f.p1.armor && Math.round(f.p1.armor.t * 10) / 10];
@@ -62,7 +62,7 @@ async def main():
           out.quebra = [!!f.p1.armor, f.p1.armorCd > 0];
           out.armaduraEv = EV.slice();
           T.run(200);
-          // sem armadura, o mesmo golpe do Garoto tira mais
+          // sem armadura, o mesmo golpe do Trovão tira mais
           f.p1.armor = null; f.p1.hp = 100; f.p2.placeAt(f.p1.cx + 14 - f.p2.w / 2 + 8, sc.floorY); T.run(2); hp = f.p1.hp;
           T.ctl.presses.punch = true; T.run(30);
           out.sem_armadura = hp - f.p1.hp;

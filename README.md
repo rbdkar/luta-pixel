@@ -146,7 +146,6 @@ O jogo pausa sozinho se você trocar de aba ou de janela no meio da luta.
 | | Combo | Especial | Super |
 |-|-------|----------|-------|
 | **Encapuzado** | jab → gancho de energia → chute que derruba | bola de energia (segure para a grande, que derruba) | **Raio Sombrio**: raio que atravessa a arena, vários acertos |
-| **Garoto** | jab → direto → chute que derruba | investida que derruba (defendida, deixa ele aberto) | **Rajada de Socos**: avança e, se encostar, solta 7 socos |
 | **Óculos** | jab → direto de longo alcance → chute que derruba | livro voador | **Chuva de Livros**: 5 livros seguidos, alternando alto e baixo |
 | **Brasa** | jab → direto → chute flamejante | **Chama ascendente**: gancho que sobe, invencível no começo (ótimo contra pulos; se errar, fica aberto ao cair) | **Inferno**: sobe girando em chamas carregando o adversário |
 | **Gélida** | jab → soco de gelo → chute que derruba | **Pico de gelo**: a mão no chão faz o gelo brotar embaixo do adversário (aviso no chão, depois congela). No ar, soco faz o **Mergulho glacial**, um chute na diagonal até o chão | **Nevasca**: uma parede de neve que avança, prende, acerta 6 vezes e congela no fim |
@@ -185,7 +184,6 @@ Dentro do domínio, quem expandiu:
 | Lutador | Domínio | O que muda | Acerto garantido |
 |-|-|-|-|
 | Encapuzado | **Abismo Violeta**: o vazio roxo com uma fenda de energia no céu | a bola de energia já sai grande e dá para lançar várias; ecos são espinhos roxos | espinho do abismo brotando do chão |
-| Garoto | **Ringue Sem Fim**: um ringue que não acaba, com plateia, telão e holofotes | cada soco acerta duas vezes (punho fantasma); a investida fica mais rápida e atravessa projéteis | punho fantasma gigante |
 | Óculos | **Biblioteca Infinita**: estantes sem fim, velas e páginas voando | arremessa três livros de uma vez; cada acerto derruba um livro na cabeça | enciclopédia caindo do alto |
 | Brasa | **Fornalha Eterna**: vulcões, mar de lava e colunas de basalto | todo golpe queima; o gancho ascendente deixa um pilar de fogo | pilar de chamas |
 | Gélida | **Inverno Absoluto**: noite de aurora, lua enorme e agulhas de gelo | três picos de gelo por vez, congelamento mais longo e o mergulho congela | estalactite que congela |
@@ -293,7 +291,7 @@ js/ui.js                avisos, dicas, selo e combo da fase livre, info do trein
 js/menu.js              menu, tela VS e painéis (resultado, pausa)
 js/app.js               telas, modos, recordes e laço principal
 js/main.js              carrega as imagens e inicia
-assets/sprites/         player.png (Garoto), hood.png (Encapuzado), brasa.png (Brasa), npc.png (Óculos),
+assets/sprites/         hood.png (Encapuzado), brasa.png (Brasa), npc.png (Óculos),
                         gelida.png (Gélida), trovao.png (Trovão), welder.png (Soldador),
                         corvo.png (Corvo), ampulheta.png (Ampulheta), orbita.png (Órbita),
                         marionete.png (Marionete), pavio.png (Pavio), ademoir.png (Ademoir;
@@ -344,8 +342,7 @@ Armadura de Carvalho (tempo, resistência, defesa e força da forma) e a Fúria 
 
 ## Sobre as imagens
 
-- **Garoto** (`player.png`): os 16 quadros da folha original e, desenhados a partir dele:
-  respiração, jab, direto, apanhando, caído, agachado e guarda respirando (27).
+- **Garoto**: saiu do jogo; a arte dele está guardada em `dev/arquivo/garoto/`.
 - **Encapuzado** (`hood.png`): folhas de andar e de luta na mesma escala e paleta; apanhando,
   caído e agachado feitos a partir dos próprios quadros.
 - **Brasa** (`brasa.png`): a folha do Encapuzado recolorida quadro a quadro — o roxo vira

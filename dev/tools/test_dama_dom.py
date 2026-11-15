@@ -11,7 +11,7 @@ async def main():
         pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(900)
         await pg.evaluate(HARNESS)
-        print('setup', await pg.evaluate("() => T.setup('dama', 'kid')"))
+        print('setup', await pg.evaluate("() => T.setup('dama', 'trovao')"))
         r = await pg.evaluate("""() => { const f = Game.current.app.fight; const sc = Game.current.app.scene; const out = {};
           window.EV = []; for (const n of ['pawnPlace', 'pawnLeap', 'pawnCapture', 'pawnBreak', 'pawnPromote', 'queenRush', 'knightJump', 'knightLand', 'zugzwang', 'sureHit'])
             Game.events.on(n, (d = {}) => EV.push(n + (d.result !== undefined ? ':' + d.result : '')));
