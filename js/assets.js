@@ -8,13 +8,13 @@ window.Game = window.Game || {};
 Game.assets = {
   images: {
     // Personagem
-    npc: 'assets/sprites/npc.png', npcR: 'assets/sprites/npc_r125.png',
+    npc: 'assets/sprites/npc.png',
     hood: 'assets/sprites/hood.png',
     hoodR: 'assets/sprites/hood_r125.png', // repaginado (js/sprites-r125.js)
     brasa: 'assets/sprites/brasa.png', brasaR: 'assets/sprites/brasa_r125.png',
     gelida: 'assets/sprites/gelida.png', gelidaR: 'assets/sprites/gelida_r125.png',
     trovao: 'assets/sprites/trovao.png', trovaoR: 'assets/sprites/trovao_r125.png',
-    welder: 'assets/sprites/welder.png', welderR: 'assets/sprites/welder_r125.png',
+    welder: 'assets/sprites/welder.png',
     corvo: 'assets/sprites/corvo.png', corvoR: 'assets/sprites/corvo_r125.png',
     ampulheta: 'assets/sprites/ampulheta.png', ampulhetaR: 'assets/sprites/ampulheta_r125.png',
     orbita: 'assets/sprites/orbita.png', orbitaR: 'assets/sprites/orbita_r125.png',
