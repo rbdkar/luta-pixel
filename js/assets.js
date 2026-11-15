@@ -21,10 +21,10 @@ Game.assets = {
     orbita: 'assets/sprites/orbita.png',
     marionete: 'assets/sprites/marionete.png',
     pavio: 'assets/sprites/pavio.png',
-    ademoir: 'assets/sprites/ademoir.png',
-    ademoirArmor1: 'assets/sprites/ademoir_armor1.png',
-    ademoirArmor2: 'assets/sprites/ademoir_armor2.png',
-    ademoirArmor3: 'assets/sprites/ademoir_armor3.png',
+    ademoir: 'assets/sprites/ademoir.png', ademoirR: 'assets/sprites/ademoir_r125.png',
+    ademoirArmor1: 'assets/sprites/ademoir_armor1.png', ademoirArmor1R: 'assets/sprites/ademoir_armor1_r125.png',
+    ademoirArmor2: 'assets/sprites/ademoir_armor2.png', ademoirArmor2R: 'assets/sprites/ademoir_armor2_r125.png',
+    ademoirArmor3: 'assets/sprites/ademoir_armor3.png', ademoirArmor3R: 'assets/sprites/ademoir_armor3_r125.png',
     dama: 'assets/sprites/dama.png',
     damaR: 'assets/sprites/dama_r125.png', // repaginada (25% a mais de resolução, js/sprites-r125.js)
     // Tiles 16×16

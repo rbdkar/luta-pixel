@@ -19,3 +19,7 @@ Game.REPAGINADOS.hood = {"image": "hoodR", "density": 1.25, "frameWidth": 40, "a
 Object.assign(Game.sprites.hood, Game.REPAGINADOS.hood);
 for (const ch of Object.values(Game.characters)) if (ch.sprite === 'hood') ch.portrait = {"frame": 0, "x": 11, "y": 2, "size": 20};
 // --- fim hood ---
+// --- ademoir ---
+Game.REPAGINADOS.ademoir = {"image": "ademoirR", "armorImages": ["ademoirArmor1R", "ademoirArmor2R", "ademoirArmor3R"], "density": 1.25};
+Object.assign(Game.sprites.ademoir, Game.REPAGINADOS.ademoir);
+// --- fim ademoir ---

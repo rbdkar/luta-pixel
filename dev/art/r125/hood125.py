@@ -32,11 +32,11 @@ from rig125 import Canvas, Mat, P, LIGHT  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 L = dict(torso=7.4, neck=0.5, shoulder=2.4, upper=4.4, fore=4.1, hipw=2.8, thigh=5.9, shin=5.8, foot=3.0)
-T = dict(upper=1.85, fore=1.65, thigh=2.0, shin=1.7, hand=1.2, chest=3.45, hip=3.0)
+T = dict(upper=2.0, fore=1.8, thigh=2.05, shin=1.75, hand=1.2, chest=3.8, hip=3.25)
 SHOE_R = 1.1
 FLOOR = 35.3
 
-HOODIE = Mat(['#6d36a6', '#5b288b', '#4c2178', '#3a1760', '#291044'], '#12081c')
+HOODIE = Mat(['#6a2fa0', '#57268a', '#462075', '#331660', '#230d44'], '#0b0311')
 HOODIE_B = Mat(['#552a85', '#46216f', '#3a1a5e', '#2c1248', '#1e0b33'], '#0d0615')
 PANTS = Mat(['#41225c', '#2e1644', '#221034', '#180b26', '#0e0617'], '#05020a')
 PANTS_B = Mat(['#2e1644', '#221034', '#1a0c28', '#12081c', '#0a0410'], '#040108')
@@ -136,15 +136,19 @@ def pocket_center(s):
     return add(add(s['hip'], s['fwd'], 2.5), s['up'], 1.9)
 
 
-def torso(c, s, p):
+def torso_mask(s):
     up, fwd = s['up'], s['fwd']
     down = (-up[0], -up[1])
     hip, chest = s['hip'], s['chest']
     cl, cr = add(chest, fwd, -T['chest']), add(chest, fwd, T['chest'] - 0.3)
     hl = add(add(hip, fwd, -T['hip'] - 0.5), down, 2.1)
     hr = add(add(hip, fwd, T['hip'] + 0.5), down, 2.1)
-    m = poly([add(cl, up, 0.8), add(cr, up, 0.8), hr, hl]) | capsule(chest, hip, T['chest'] - 0.6)
-    c.part(m, HOODIE, cast=1, bias=-0.14)
+    return poly([add(cl, up, 0.8), add(cr, up, 0.8), hr, hl]) | capsule(chest, hip, T['chest'] - 0.6)
+
+
+def torso_details(c, s, m):
+    up, fwd = s['up'], s['fwd']
+    hip = s['hip']
     # barra canelada
     hem = m & ~shift(m, 0, -2)
     c.flat(hem, COL['rib'], occupy=False)
@@ -161,51 +165,53 @@ def torso(c, s, p):
     for t in np.linspace(0, 1, 6):
         x, y = P(*add(p0, fwd, -2.6 * t))
         c.put(x, y, HOODIE.hex[3], m)
-    return m
 
 
-def hood(c, s, p):
-    """Capuz: a cúpula, o caimento nas costas, a boca escura com a borda iluminada, o queixo e o olho."""
+def hood_mask(s, p):
+    """Capuz como o da arte original: largo, com a aba passando da testa e o caimento arredondado
+    atrás, emendando nos ombros (capuz e moletom são uma peça só)."""
     up, fwd = s['up'], s['fwd']
     down = (-up[0], -up[1])
-    hc = add(add(s['neck'], up, 4.5), fwd, 0.5)
+    hc = add(add(s['neck'], up, 4.3), fwd, 0.3)
     hc = (hc[0] + p['head'][0], hc[1] + p['head'][1])
     s['headC'] = hc
-    dome = ellipse(add(hc, fwd, -0.5), 5.6, 5.3)
-    peak = ellipse(add(add(hc, up, 4.5), fwd, -1.7), 2.0, 1.5)
-    back = poly([add(add(hc, fwd, -5.7), up, 0.5), add(add(hc, fwd, -5.8), down, 2.8),
-                 add(add(s['neck'], fwd, -3.2), down, 1.6), add(add(s['neck'], fwd, 1.8), down, 1.2),
-                 add(add(hc, fwd, 3.4), down, 3.2)])
-    mass = dome | peak | back
-    c.part(mass, HOODIE, cast=1)
-    # boca do capuz: o rosto fica na sombra
-    oc = add(add(hc, fwd, 2.8), down, 0.8)
-    mouth = ellipse(oc, 3.0, 3.6) & dome
+    tilt = p['lean']
+    skull = ellipse(add(hc, fwd, -0.5), 5.7, 4.4, tilt + 26)
+    brim = ellipse(add(add(hc, up, 1.2), fwd, 2.5), 3.4, 2.7, tilt + 12)      # aba saindo para a frente
+    crown = ellipse(add(add(hc, up, 2.6), fwd, -2.0), 3.2, 2.0, tilt + 20)    # alto do capuz, puxado para trás
+    drape = poly([add(add(hc, fwd, -6.1), up, 0.3), add(add(hc, fwd, -6.2), down, 2.7),
+                  add(add(s['neck'], fwd, -3.7), down, 1.8), add(add(s['neck'], fwd, 2.0), down, 1.4),
+                  add(add(hc, fwd, 3.5), down, 3.3)])
+    return skull | brim | crown | drape
+
+
+def hood_details(c, s, p, mass):
+    """A boca na sombra e só a parte de baixo do rosto aparecendo, clara."""
+    up, fwd = s['up'], s['fwd']
+    down = (-up[0], -up[1])
+    hc = s['headC']
+    # boca do capuz: funda e escura; a borda de cima pega luz, a de baixo fica na sombra
+    oc = add(add(hc, fwd, 3.1), down, 1.1)
+    mouth = ellipse(oc, 2.7, 3.3) & mass & ~shift(~mass, -1, 0)
     rim = dilate(mouth) & ~mouth & mass
-    c.lighten(rim & shift(mouth, 1, 1) & ~shift(mouth, -1, -1), 0)   # borda de cima/trás pega luz
+    c.lighten(rim & shift(mouth, 1, 1) & ~shift(mouth, -1, -1), 0)
     c.shade(rim & shift(mouth, -1, -1), 3)
     c.flat(mouth, COL['void'], occupy=False)
-    inner = mouth & ~ellipse(add(oc, fwd, 0.5), 2.3, 2.9)
-    c.flat(inner & shift(mouth, 0, 1) & ~shift(mouth, 0, -2), COL['voidRim'], occupy=False)
-    # rosto: só a parte de baixo aparece, embaixo da sombra da aba; o olho aceso fica na beira da sombra
-    fc = add(add(hc, fwd, 3.35), down, 1.35)
-    face = ellipse(fc, 2.15, 2.0) & mouth & shift(mouth, 0, 2)
+    # rosto: bochecha e queixo claros embaixo da sombra da aba (sem olho aceso, como no original)
+    fc = add(add(hc, fwd, 3.5), down, 2.1)
+    face = ellipse(fc, 2.5, 2.1) & mouth
     if p.get('hurt'):
         face = shift(face, -1, 0) & mouth
     c.part(face, FACE, light=np.array([0.2, -0.45, 0.87]))
-    fy = np.nonzero(face)[0]
-    if len(fy):
+    if face.any():
         top = face & ~shift(face, 0, 1)
-        c.flat(top, FACE.hex[4], occupy=False)       # sombra da aba na testa
-    ex, ey = P(*add(add(hc, fwd, 2.85), down, 0.7))
-    if p.get('hurt'):
-        for x in (ex - 1, ex, ex + 1):
-            c.put(x, ey + 1, COL['eye'], mouth)
-    else:
-        c.put(ex - 1, ey, COL['eyeHalo'], mouth)
-        c.put(ex, ey, COL['eye'], mouth)
-        c.put(ex + 1, ey, COL['eyeCore'], mouth)
-        c.put(ex, ey - 1, COL['eyeHalo'], mouth)
+        c.flat(top, FACE.hex[4], occupy=False)        # sombra da aba na testa
+        top2 = face & ~shift(face, 0, 2) & ~top
+        c.shade(top2, 2)
+    # mecha escura da franja cortando o rosto na diagonal
+    fx_, fy_ = P(*add(add(hc, fwd, 2.4), down, 1.2))
+    for k in range(3):
+        c.put(fx_ + k, fy_ + k // 2, COL['voidRim'], face)
     # cordão do capuz caindo no peito
     for k, dx in enumerate((0.9, 2.1)):
         top = add(add(s['neck'], fwd, dx), down, 0.6)
@@ -318,11 +324,14 @@ def render_body(p):
     raised = p['legF'][0] > 50
     if not raised:
         leg(c, s, p, 'f', back=False)
-    torso(c, s, p)
+    tm = torso_mask(s)
+    hm = hood_mask(s, p)
+    c.part(tm | hm, HOODIE, cast=1, bias=-0.08)
+    torso_details(c, s, tm & ~hm)
     if raised:
         leg(c, s, p, 'f', back=False)
     keep = (c.img.copy(), c.tone.copy(), c.mid.copy(), c.lines.copy())
-    hood(c, s, p)
+    hood_details(c, s, p, hm)
     if swap:
         arm(c, s, p, 'f', back=True)
         arm(c, s, p, 'b', back=False)
@@ -381,8 +390,8 @@ def walk(i):
 
 
 def guard(**kw):
-    base = dict(hip=(19.0, 23.5), lean=16, legF=(34, -26), legB=(-36, 16), footF=-4, footB=12,
-                armF=(56, 108), armB=(30, 116))
+    base = dict(hip=(19.0, 23.5), lean=24, legF=(40, -32), legB=(-44, 20), footF=-4, footB=12,
+                armF=(40, 92), armB=(20, 104))
     base.update(kw)
     return pose(**base)
 
@@ -405,10 +414,10 @@ def frame_poses():
                   armB=(90, 2), armF=(24, 140))
     F[35] = guard(hip=(20.2, 23.5), lean=14, swapArms=True, armB=(66, 60), armF=(30, 126))
     F[36] = guard(hip=(19.0, 23.5), lean=-2, legF=(112, -128), legB=(-4, 6), footB=4, armF=(46, 116), armB=(20, 120))
-    F[37] = guard(hip=(18.4, 23.5), lean=-16, legF=(104, -4), legB=(-10, 8), footF=-14, footB=6,
-                  armF=(-24, 70), armB=(40, 100))
-    F[38] = guard(hip=(18.8, 23.5), lean=-10, legF=(92, -18), legB=(-8, 8), footF=-8, footB=6,
-                  armF=(-14, 70), armB=(44, 100))
+    F[37] = guard(hip=(18.2, 23.5), lean=-24, legF=(118, -6), legB=(-8, 8), footF=-14, footB=6,
+                  armF=(-30, 70), armB=(40, 96))
+    F[38] = guard(hip=(18.6, 23.5), lean=-16, legF=(104, -18), legB=(-8, 8), footF=-8, footB=6,
+                  armF=(-20, 70), armB=(44, 98))
     F[39] = guard(hip=(19.4, 23.5), lean=4, legF=(56, -70), legB=(-12, 10), footB=6)
     F[40] = guard(lean=6, armF=(18, 104), armB=(4, 116), handF='open', handB='open', fx=[FRONT(fx_charge)])
     F[41] = guard(lean=10, armF=(76, 26), armB=(70, 34), handF='open', handB='open', fx=[FRONT(fx_charged)])
@@ -422,10 +431,10 @@ def frame_poses():
                  armF=(130, 30), armB=(150, 20), hurt=True)
     F[46] = pose(lean=0, legF=(12, -16), legB=(-6, -10), armF=(10, 10), armB=(-8, 12), hurt=True,
                  spin=1, spinDx=0)
-    F[47] = guard(hip=(19.2, 25.5), lean=16, legF=(76, -116), legB=(32, -118), footF=-2, footB=20,
-                  armF=(58, 108), armB=(34, 116))
-    F[48] = guard(hip=(18.4, 27.0), lean=26, legF=(88, -2), legB=(58, -142), footF=-6, footB=22,
-                  armF=(12, -10), armB=(40, 112))
+    F[47] = guard(hip=(19.2, 25.5), lean=22, legF=(70, -104), legB=(-12, -70), footF=-2, footB=14,
+                  armF=(40, 96), armB=(22, 106))
+    F[48] = guard(hip=(17.0, 27.0), lean=30, legF=(82, -2), legB=(-64, 4), footF=-6, footB=-12,
+                  armF=(36, 50), armB=(12, 86))
     return [F[i] for i in range(49)]
 
 

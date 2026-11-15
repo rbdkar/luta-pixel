@@ -26,6 +26,10 @@ CHARS = {
     # sprite: módulo do desenho novo, construtor original (ordem dos quadros), chave da imagem
     'dama': dict(module='dama125', builder='dm_build', image='damaR', png='dama_r125.png'),
     # o Encapuzado não tinha rig: o módulo novo dá a pose de cada quadro da folha original
+    # Ademoir: forma base (com a transformação) e a armadura em 3 estados, numeração do ad_build2
+    'ademoir': dict(module='ademoir125', builder='ad_build2', image='ademoirR', png='ademoir_r125.png',
+                    armor=[('ademoirArmor1R', 'ademoir_armor1_r125.png', 1), ('ademoirArmor2R', 'ademoir_armor2_r125.png', 2),
+                           ('ademoirArmor3R', 'ademoir_armor3_r125.png', 3)]),
     'hood': dict(module='hood125', builder=None, image='hoodR', png='hood_r125.png',
                  extra={'frameWidth': 40, 'anchor': {'x': 20, 'y': 36}}, portrait=True),
 }
@@ -55,8 +59,62 @@ def frame_poses(key, A):
     return poses, frames_of
 
 
+def save_sheet(cells, path):
+    h, w = cells[0].shape[:2]
+    rows = (len(cells) + COLS - 1) // COLS
+    sheet = np.zeros((rows * h, COLS * w, 4), np.uint8)
+    for i, c in enumerate(cells):
+        r, col = divmod(i, COLS)
+        sheet[r * h:(r + 1) * h, col * w:(col + 1) * w] = c
+    Image.fromarray(sheet, 'RGBA').save(path, optimize=True)
+
+
+def build_ademoir(cfg, mod):
+    """As duas formas do Ademoir com a numeração do ad_build2 (a transformação entra no lugar do
+    armorCast da forma base; a armadura sai nos 3 estados com os mesmos índices)."""
+    b = importlib.import_module(cfg['builder'])
+    od = old_def('ademoir')
+    keyof = lambda p: json.dumps(p, sort_keys=True, default=str)
+    tables = {}
+    for form in ('base', 'armor'):
+        A = mod.anims(form)
+        cells, index, frames_of = [], {}, {}
+        for name in b.ORDER:
+            if name == 'armorCast' and form == 'base':
+                frames_of[name] = []
+                for img, _dur in mod.morph_frames():
+                    frames_of[name].append(len(cells))
+                    cells.append(('img', img))
+                continue
+            seq = A.get(name)
+            if not seq:
+                continue
+            idx = []
+            for p, _dur in seq:
+                k = keyof(p)
+                if k not in index:
+                    index[k] = len(cells)
+                    cells.append(('pose', p))
+                idx.append(index[k])
+            frames_of[name] = idx
+        ref = od['animations'] if form == 'base' else od['armorAnimations']
+        bad = [n for n, a in ref.items() if frames_of.get(n) != a['frames']]
+        if bad:
+            raise SystemExit('%s: a numeração dos quadros não bate com a do jogo em: %s' % (form, ', '.join(bad)))
+        tables[form] = cells
+    base = [c[1] if c[0] == 'img' else mod.render(c[1], 'base')[0] for c in tables['base']]
+    save_sheet(base, os.path.join(ROOT, 'assets', 'sprites', cfg['png']))
+    for _key, png, lv in cfg['armor']:
+        cells = [mod.render(c[1], 'armor', lv)[0] for c in tables['armor']]
+        save_sheet(cells, os.path.join(ROOT, 'assets', 'sprites', png))
+    write_js('ademoir', {'image': cfg['image'], 'armorImages': [a[0] for a in cfg['armor']], 'density': mod.DENSITY})
+    return len(base), len(tables['armor'])
+
+
 def build(key, preview=False):
     cfg = CHARS[key]
+    if key == 'ademoir':
+        return build_ademoir(cfg, importlib.import_module(cfg['module']))
     mod = importlib.import_module(cfg['module'])
     od = old_def(key)
     if cfg['builder']:
