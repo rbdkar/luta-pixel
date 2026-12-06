@@ -7,6 +7,45 @@
  */
 window.Game = window.Game || {};
 
+/*
+ * Escala das peças em PNG (assets/ui, pixels de arte 1:1): cada peça usa um número INTEIRO de pixels
+ * físicos por pixel de arte (nítido em qualquer tela), o mais perto do tamanho que ela tem no layout.
+ * Fica em variáveis CSS (--s-frame, --s-plate...) que o css/screens.css multiplica pelo tamanho da peça.
+ */
+Game.UIScale = {
+  update() {
+    const dpr = window.devicePixelRatio || 1;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const v = (H > W ? Math.min(W * 1.06, H * 0.62) : Math.min(H, W * 0.5625)) / 100;
+    const u = Math.min(H, W * 0.5625) / 100;
+    // design: tamanho que a peça ocupa no layout (px de CSS); art: tamanho dela em pixels de arte
+    const fit = (design, art, floor) => {
+      const x = (design * dpr) / art;
+      return Math.max(1, floor ? Math.floor(x) : Math.round(x)) / dpr;
+    };
+    const root = document.documentElement.style;
+    const set = (k, val) => root.setProperty(k, val + 'px');
+    set('--s-frame', fit(3.2 * v, 24));        // moldura ornamentada (barra de 24)
+    set('--s-thin', fit(1.6 * v, 11));         // moldura fina (barra de 11)
+    set('--s-plate', fit(4.4 * v, 30));        // placa de título
+    set('--s-btn', fit(10 * v, 72, true));     // botão LUTAR! (nunca maior que o espaço)
+    set('--s-arrow', fit(4.4 * v, 33));        // setas
+    set('--s-icon', fit(4.4 * v, 32));         // ícones
+    set('--s-crest', fit(46 * v, 325, true));  // brasão atrás do nome do jogo
+    set('--s-face', fit(17 * v, 117));         // retrato do lutador (moldura pela metade)
+    set('--s-vs', fit(34 * v, 234));           // retratos da tela VS
+    set('--s-hud', fit(4.4 * u, 23));          // HUD da luta
+    // fundo da seleção (384×256): cobre a tela toda com pixels inteiros
+    set('--s-bg', Math.ceil(Math.max(W / 384, H / 256) * dpr) / dpr);
+  },
+};
+Game.UIScale.update();
+window.addEventListener('resize', () => Game.UIScale.update());
+
+/** Ordem dos ícones em assets/ui/icones.png (fileira de células de 32×32). */
+Game.UI_ICONS = ['combo', 'special', 'special2', 'super', 'domain', 'arcade', 'versus', 'survival', 'team', 'chaos', 'trials', 'training', 'free', 'config', 'map'];
+
 Game.UI_PAL = {
   edge: '#050308', night: '#0c0814', plum0: '#1a1022', plum1: '#2b1a34', violet: '#3d2848',
   mauve0: '#5b4463', mauve1: '#8a7290', mauve2: '#b9a3bd', bone: '#efe2ee',
@@ -215,10 +254,20 @@ Game.MenuArt = {
     domain: ['..###..', '.#...#.', '#.###.#', '#.#m#.#', '#.###.#', '.#...#.', '..###..'],
   },
 
-  /** Medalhão de losango (13×13) com o símbolo do golpe. */
+  /** Ícone 32×32 da folha assets/ui/icones.png (golpes e modos); sem a folha, o medalhão desenhado aqui. */
   icon(name) {
     Game.MenuArt._icons = Game.MenuArt._icons || {};
     if (Game.MenuArt._icons[name]) return Game.MenuArt._icons[name];
+    const sheet = Game.assets && Game.assets.get('uiIcones');
+    const i = Game.UI_ICONS.indexOf(name);
+    if (sheet && sheet.width && i >= 0) {
+      const c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 32;
+      c.getContext('2d').drawImage(sheet, i * 32, 0, 32, 32, 0, 0, 32, 32);
+      Game.MenuArt._icons[name] = c;
+      return c;
+    }
     const P = Game.UI_PAL;
     const c = document.createElement('canvas');
     c.width = 15;

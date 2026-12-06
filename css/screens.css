@@ -28,101 +28,105 @@
 }
 
 /* ======================= Peças ======================= */
-/* painel: ferro violeta, friso claro em cima/esquerda, filete magenta por dentro, gemas nos cantos */
+/* painel: moldura das peças em PNG fatiada em 9 (assets/ui/moldura*.png). A borda tem a espessura da
+   barra; a imagem é desenhada mais larga (os ornamentos dos cantos entram um pouco no painel). */
 .pn,
 .panel {
-  --b: max(2px, calc(var(--v) * 0.7));
-  --p: max(1px, calc(var(--v) * 0.3));
-  --g: max(9px, calc(var(--v) * 2.2));
   position: relative;
   box-sizing: border-box;
-  border: var(--b) solid;
-  border-color: var(--ui-mauve1) var(--ui-mauve0) var(--ui-violet) #6b5573;
-  background:
-    var(--gem) left calc(var(--g) / -2) top calc(var(--g) / -2) / var(--g) var(--g) no-repeat,
-    var(--gem) right calc(var(--g) / -2) top calc(var(--g) / -2) / var(--g) var(--g) no-repeat,
-    var(--gem) left calc(var(--g) / -2) bottom calc(var(--g) / -2) / var(--g) var(--g) no-repeat,
-    var(--gem) right calc(var(--g) / -2) bottom calc(var(--g) / -2) / var(--g) var(--g) no-repeat,
-    linear-gradient(180deg, rgba(30, 19, 40, 0.95), rgba(14, 8, 20, 0.95));
-  background-origin: border-box;
-  box-shadow: 0 0 0 var(--p) var(--ui-edge), inset 0 0 0 var(--p) var(--ui-edge), inset 0 0 0 calc(var(--p) * 2) var(--ui-mag0);
+  border-style: solid;
+  border-color: transparent;
+  background: linear-gradient(180deg, rgba(30, 19, 40, 0.96), rgba(14, 8, 20, 0.96)) padding-box;
+  image-rendering: pixelated;
 }
 
-/* placa do título, em cima da borda do painel */
+.pn-roster,
+.pn-info,
+.panel {
+  --bar: calc(24 * var(--s-frame, 1px));
+  border-width: calc(24 * var(--s-frame, 1px));
+  border-image: url("../assets/ui/moldura.png") 48 / calc(48 * var(--s-frame, 1px)) repeat;
+}
+
+.pn-mode,
+.pn-map,
+.pn-config {
+  --bar: calc(11 * var(--s-thin, 1px));
+  border-width: calc(11 * var(--s-thin, 1px));
+  border-image: url("../assets/ui/moldura_fina.png") 11 / calc(11 * var(--s-thin, 1px)) stretch;
+}
+
+/* placa do título (assets/ui/placa.png esticada no meio) com o brasão de gema em cima */
 .pn-title {
+  --s: var(--s-plate, 1px);
   position: absolute;
-  top: 0;
+  top: calc(var(--bar, 0px) / -2);
   left: 50%;
   z-index: 2;
+  box-sizing: border-box;
+  height: calc(30 * var(--s));
   margin: 0;
-  padding: calc(var(--v) * 0.35) calc(var(--v) * 2.6) calc(var(--v) * 0.55);
-  transform: translate(-50%, -62%);
-  border: var(--p) solid;
-  border-color: var(--ui-mauve2) var(--ui-mauve0) var(--ui-violet) var(--ui-mauve1);
-  background: linear-gradient(var(--ui-plum1), var(--ui-plum0));
-  box-shadow: 0 0 0 var(--p) var(--ui-edge);
+  padding: 0 calc(6 * var(--s));
+  transform: translate(-50%, -50%);
+  border-style: solid;
+  border-width: 0 calc(13 * var(--s));
+  border-image: url("../assets/ui/placa.png") 0 13 fill / 0 calc(13 * var(--s)) stretch;
+  image-rendering: pixelated;
   color: var(--ui-bone);
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: max(11px, calc(var(--v) * 2.5));
-  line-height: 1;
+  font-size: max(11px, calc(15 * var(--s)));
+  line-height: calc(29 * var(--s));
   letter-spacing: 0.22em;
+  text-indent: 0.22em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-.pn-title::before,
-.pn-title::after {
+.pn-title::before {
   content: "";
   position: absolute;
-  top: 50%;
-  width: max(5px, calc(var(--v) * 1));
-  height: max(5px, calc(var(--v) * 1));
-  background: var(--ui-mag1);
-  box-shadow: 0 0 0 1px var(--ui-edge);
-  transform: translateY(-50%) rotate(45deg);
+  top: calc(-9 * var(--s));
+  left: 50%;
+  width: calc(21 * var(--s));
+  height: calc(12 * var(--s));
+  background: url("../assets/ui/placa_gema.png") 0 0 / 100% 100% no-repeat;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
 }
 
-.pn-title::before { left: calc(var(--v) * 0.9); }
-.pn-title::after { right: calc(var(--v) * 0.9); }
-
-.pn.is-current,
-.cfg-row.is-current {
-  border-color: var(--ui-mag2) var(--ui-mag1) var(--ui-mag0) var(--ui-mag1);
+.pn.is-current {
+  box-shadow: 0 0 0 max(2px, calc(2 * var(--s-thin, 1px))) var(--ui-mag2);
   animation: ui-pulse 0.8s steps(2) infinite;
 }
 
-@keyframes ui-pulse { 50% { border-color: var(--ui-mauve2) var(--ui-mauve1) var(--ui-mag0) var(--ui-mauve1); } }
+.cfg-row.is-current {
+  border-color: var(--ui-mag2);
+  animation: ui-pulse-b 0.8s steps(2) infinite;
+}
 
-/* seta ◀ ▶: ponta de lança prateada com miolo magenta */
+@keyframes ui-pulse { 50% { box-shadow: 0 0 0 max(2px, calc(2 * var(--s-thin, 1px))) var(--ui-mag0); } }
+@keyframes ui-pulse-b { 50% { border-color: var(--ui-mag0); } }
+
+/* seta ◀ ▶ (assets/ui/seta_e.png / seta_d.png) */
 .arrow {
   position: relative;
   flex: none;
-  width: max(22px, calc(var(--v) * 3.6));
-  height: max(22px, calc(var(--v) * 3.6));
+  width: calc(31 * var(--s-arrow, 1px));
+  height: calc(33 * var(--s-arrow, 1px));
   margin: 0;
   padding: 0;
   border: 0;
-  background: transparent;
+  background: url("../assets/ui/seta_e.png") 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.arrow::before,
-.arrow::after {
-  content: "";
-  position: absolute;
-  inset: 12%;
-  clip-path: polygon(100% 0, 0 50%, 100% 100%, 72% 50%);
-}
-
-.arrow::before { background: var(--ui-mauve2); }
-.arrow::after { inset: 26% 18% 26% 30%; background: var(--ui-mag1); }
-.arrow-r::before,
-.arrow-r::after { transform: scaleX(-1); }
-.arrow:hover::after { background: var(--ui-mag2); }
+.arrow-r { background-image: url("../assets/ui/seta_d.png"); }
+.arrow:hover { filter: brightness(1.25); }
 .arrow:active { transform: translateY(1px); }
-.arrow:disabled { opacity: 0.25; cursor: default; }
+.arrow:disabled { opacity: 0.25; cursor: default; filter: none; }
 .arrow:focus-visible { outline: 2px solid var(--ui-mag2); outline-offset: 2px; }
 
 .picker {
@@ -238,23 +242,18 @@ kbd {
 /* ======================= Seleção de lutador ======================= */
 .menu {
   padding: 0;
-  background: var(--ui-night);
-}
-
-.menu-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  background: var(--ui-night) url("../assets/ui/fundo.png") center 38% / calc(384 * var(--s-bg, 4px)) calc(256 * var(--s-bg, 4px)) no-repeat;
   image-rendering: pixelated;
 }
+
+.menu-bg { display: none; }
 
 .menu-frame {
   font-size: max(10px, calc(var(--v) * 2.2));
 }
 
 .menu-head {
+  isolation: isolate;
   position: absolute;
   top: calc(var(--v) * 0.6);
   left: calc(var(--v) * 36);
@@ -280,18 +279,18 @@ kbd {
     0 calc(var(--o) * 2.4) 0 var(--ui-mag0), var(--o) calc(var(--o) * 2.4) 0 var(--ui-edge), calc(var(--o) * -1) calc(var(--o) * 2.4) 0 var(--ui-edge);
 }
 
-.logo::before,
-.logo::after {
+.menu-head::before {
   content: "";
   position: absolute;
-  top: 52%;
-  width: calc(var(--v) * 9);
-  height: max(1px, calc(var(--v) * 0.35));
-  background: linear-gradient(90deg, transparent, var(--ui-mauve1));
+  top: calc(var(--v) * 5.6);
+  left: 50%;
+  z-index: -1;
+  width: calc(325 * var(--s-crest, 1px));
+  height: calc(72 * var(--s-crest, 1px));
+  background: url("../assets/ui/brasao.png") 0 0 / 100% 100% no-repeat;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
 }
-
-.logo::before { right: calc(100% + var(--v) * 2); }
-.logo::after { left: calc(100% + var(--v) * 2); transform: scaleX(-1); }
 
 .menu-sub {
   position: relative;
@@ -324,7 +323,7 @@ kbd {
   bottom: calc(var(--v) * 3.5);
   left: calc(var(--v) * 1.6);
   width: calc(var(--v) * 32);
-  padding: calc(var(--v) * 3) calc(var(--v) * 1) calc(var(--v) * 1);
+  padding: calc(18 * var(--s-frame, 1px) + var(--v) * 0.6) calc(3 * var(--s-frame, 1px)) calc(18 * var(--s-frame, 1px));
 }
 
 .roster {
@@ -467,14 +466,14 @@ kbd {
 /* painel do lutador, à direita */
 .pn-info {
   position: absolute;
-  top: calc(var(--v) * 14);
+  top: calc(var(--v) * 13);
   left: calc(var(--v) * 102);
   width: calc(var(--v) * 74);
-  height: calc(var(--v) * 53);
+  height: calc(var(--v) * 54.5);
   display: flex;
   flex-direction: column;
-  gap: calc(var(--v) * 1);
-  padding: calc(var(--v) * 1.8) calc(var(--v) * 2.2);
+  gap: calc(var(--v) * 0.8);
+  padding: calc(6 * var(--s-frame, 1px)) calc(12 * var(--s-frame, 1px));
   overflow: hidden;
 }
 
@@ -484,16 +483,28 @@ kbd {
   gap: calc(var(--v) * 2);
 }
 
-.info-face {
+.info-portrait {
+  --s: var(--s-face, 1px);
+  position: relative;
   flex: none;
-  width: calc(var(--v) * 13);
-  height: calc(var(--v) * 13);
+  width: calc(116 * var(--s));
+  height: calc(117 * var(--s));
+  background: url("../assets/ui/retrato_meio.png") 0 0 / 100% 100% no-repeat;
   image-rendering: pixelated;
-  background: linear-gradient(var(--ui-plum1), var(--ui-plum0));
-  border: max(2px, calc(var(--v) * 0.5)) solid;
-  border-color: var(--ui-mauve2) var(--ui-mauve0) var(--ui-violet) var(--ui-mauve1);
-  box-shadow: 0 0 0 1px var(--ui-edge), inset 0 0 0 1px var(--ui-edge), inset 0 0 0 2px var(--ui-mag0);
 }
+
+.info-face {
+  position: absolute;
+  top: calc(14 * var(--s));
+  left: calc(13 * var(--s));
+  width: calc(90 * var(--s));
+  height: calc(90 * var(--s));
+  z-index: -1;
+  background: linear-gradient(var(--ui-plum1), var(--ui-plum0));
+  image-rendering: pixelated;
+}
+
+.info-portrait { isolation: isolate; }
 
 .info-title {
   display: grid;
@@ -525,10 +536,14 @@ kbd {
 }
 
 .card-info {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
   color: #dccfdc;
   font-size: max(10px, calc(var(--v) * 2.1));
   line-height: 1.32;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
 }
 
 .pn-sub {
@@ -562,13 +577,19 @@ kbd {
   min-width: 0;
 }
 
-.skill-icon {
+.skill-icon,
+.mode-icon {
   flex: none;
-  width: calc(var(--v) * 4.2);
-  height: calc(var(--v) * 4.2);
-  min-width: 18px;
-  min-height: 18px;
+  width: calc(32 * var(--s-icon, 1px));
+  height: calc(32 * var(--s-icon, 1px));
   image-rendering: pixelated;
+}
+
+.mode-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
 }
 
 .skill-text {
@@ -611,7 +632,7 @@ kbd {
   flex-direction: column;
   justify-content: center;
   gap: calc(var(--v) * 0.8);
-  padding: calc(var(--v) * 2.2) calc(var(--v) * 1.6) calc(var(--v) * 1.2);
+  padding: calc(16 * var(--s-plate, 1px) - var(--bar) / 2) calc(var(--v) * 1.2) calc(var(--v) * 0.6);
 }
 
 .pn-mode { left: calc(var(--v) * 36); width: calc(var(--v) * 44); }
@@ -635,12 +656,13 @@ kbd {
 
 .map-thumb {
   position: relative;
-  width: calc(var(--v) * 17);
+  width: calc(var(--v) * 13.5);
   aspect-ratio: 16 / 9;
-  border: max(1px, calc(var(--v) * 0.35)) solid;
-  border-color: var(--ui-mauve2) var(--ui-mauve0) var(--ui-violet) var(--ui-mauve1);
-  background: var(--ui-plum0);
-  box-shadow: 0 0 0 1px var(--ui-edge);
+  box-sizing: content-box;
+  border: calc(11 * var(--s-thin, 1px)) solid transparent;
+  border-image: url("../assets/ui/moldura_fina.png") 11 / calc(11 * var(--s-thin, 1px)) stretch;
+  background: var(--ui-plum0) padding-box;
+  image-rendering: pixelated;
 }
 
 .map-thumb img {
@@ -729,43 +751,24 @@ kbd {
   text-align: center;
 }
 
-/* LUTAR!: placa magenta chanfrada com moldura prateada e asas de ferro */
+/* LUTAR! (assets/ui/botao.png): pontas com asas e gemas inteiras, placa do meio esticada */
 .start-btn {
+  --s: var(--s-btn, 1px);
   position: absolute;
-  top: calc(var(--v) * 89);
-  left: calc(var(--v) * 85);
-  width: calc(var(--v) * 42);
-  height: calc(var(--v) * 7);
-  min-height: 30px;
+  top: calc(var(--v) * 88);
+  left: calc(var(--v) * 80);
+  width: calc(var(--v) * 52);
+  height: calc(72 * var(--s));
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  border: 0;
+  border-style: solid;
+  border-width: 0 calc(48 * var(--s));
+  border-image: url("../assets/ui/botao.png") 0 48 fill / 0 calc(48 * var(--s)) stretch;
   background: transparent;
+  image-rendering: pixelated;
   cursor: pointer;
   touch-action: manipulation;
-  --c: calc(var(--v) * 2.4);
-}
-
-.start-btn::before,
-.start-btn::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-
-/* moldura (prata) atrás da placa */
-.start-btn::before {
-  inset: calc(var(--v) * -0.6) calc(var(--v) * -0.6);
-  background: linear-gradient(var(--ui-bone) 0 18%, var(--ui-mauve2) 18% 60%, var(--ui-mauve0) 60%);
-  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, var(--c) 100%, 0 50%);
-}
-
-/* asas: espinhos de ferro saindo dos dois lados */
-.start-btn::after {
-  inset: 18% calc(var(--v) * -5);
-  z-index: -1;
-  background: var(--ui-mauve1);
-  clip-path: polygon(0 50%, 14% 0, 12% 38%, 20% 50%, 12% 62%, 14% 100%, 0 50%, 100% 50%, 86% 0, 88% 38%, 80% 50%, 88% 62%, 86% 100%, 100% 50%);
 }
 
 .start-face {
@@ -773,31 +776,31 @@ kbd {
   inset: 0;
   display: grid;
   place-items: center;
-  background: linear-gradient(#f05aac 0 14%, var(--ui-mag1) 14% 56%, #b8287a 56% 84%, var(--ui-mag0) 84%);
-  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, var(--c) 100%, 0 50%);
+  padding-bottom: calc(4 * var(--s));
   color: #fff2fa;
   font-family: var(--font-display);
-  font-size: max(18px, calc(var(--v) * 5.2));
+  font-size: max(18px, calc(34 * var(--s)));
   letter-spacing: 0.12em;
+  text-indent: 0.12em;
   line-height: 1;
-  text-shadow: 0 max(1px, calc(var(--v) * 0.45)) 0 #4a0a30;
+  text-shadow: 0 calc(3 * var(--s)) 0 #4a0a30, calc(2 * var(--s)) 0 0 #4a0a30, calc(-2 * var(--s)) 0 0 #4a0a30;
 }
 
-.start-btn:hover .start-face { filter: brightness(1.12); }
+.start-btn:hover { filter: brightness(1.12); }
 .start-btn:active { transform: translateY(1px); }
 .start-btn:focus { outline: none; }
+.start-btn.is-current,
+.start-btn:focus-visible { animation: start-pulse 0.7s steps(2) infinite; }
 
-.start-btn.is-current::before,
-.start-btn:focus-visible::before { animation: start-pulse 0.7s steps(2) infinite; }
-
-@keyframes start-pulse { 50% { background: var(--ui-mag2); } }
+@keyframes start-pulse { 50% { filter: brightness(1.35); } }
 
 .menu-keys {
   position: absolute;
   right: calc(var(--v) * 1.5);
-  bottom: calc(var(--v) * 0.3);
-  left: calc(var(--v) * 36);
-  justify-content: center;
+  bottom: calc(var(--v) * 1);
+  width: calc(var(--v) * 42);
+  justify-content: flex-end;
+  text-align: right;
   color: var(--ui-mauve2);
   font-size: max(9px, calc(var(--v) * 1.9));
 }
@@ -885,14 +888,25 @@ kbd {
   gap: clamp(8px, 2vmin, 16px);
 }
 
-.vs-face {
-  width: clamp(80px, 26vmin, 220px);
-  height: clamp(80px, 26vmin, 220px);
+.vs-portrait {
+  --s: var(--s-vs, 1px);
+  position: relative;
+  isolation: isolate;
+  width: calc(232 * var(--s));
+  height: calc(234 * var(--s));
+  background: url("../assets/ui/retrato.png") 0 0 / 100% 100% no-repeat;
   image-rendering: pixelated;
+}
+
+.vs-face {
+  position: absolute;
+  top: calc(28 * var(--s));
+  left: calc(26 * var(--s));
+  z-index: -1;
+  width: calc(180 * var(--s));
+  height: calc(180 * var(--s));
   background: linear-gradient(var(--ui-plum1), var(--ui-plum0));
-  border: clamp(3px, 0.8vmin, 6px) solid;
-  border-color: var(--ui-mauve2) var(--ui-mauve0) var(--ui-violet) var(--ui-mauve1);
-  box-shadow: 0 0 0 2px var(--ui-edge), inset 0 0 0 2px var(--ui-edge), inset 0 0 0 4px var(--ui-mag0);
+  image-rendering: pixelated;
 }
 
 .vs-name {
@@ -1094,4 +1108,80 @@ kbd {
 .stick-knob {
   background: rgba(239, 226, 238, 0.85);
   box-shadow: 0 0 0 3px var(--ui-edge), inset 0 -5px 0 rgba(91, 68, 99, 0.6);
+}
+
+
+/* ======================= HUD com as peças em PNG ======================= */
+.hud-face {
+  --s: var(--s-hud, 1px);
+  box-sizing: content-box;
+  width: calc(47 * var(--s));
+  height: calc(46 * var(--s));
+  border-style: solid;
+  border-width: calc(17 * var(--s)) calc(9 * var(--s)) calc(9 * var(--s));
+  border-image: url("../assets/ui/hud_rosto.png") 17 9 9 / calc(17 * var(--s)) calc(9 * var(--s)) calc(9 * var(--s)) stretch;
+  background: #1a1022 padding-box;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+.hud-side[data-side="2"] .hud-face { border-image-source: url("../assets/ui/hud_rosto_r.png"); }
+
+.hud-bar {
+  --s: var(--s-hud, 1px);
+  box-sizing: border-box;
+  height: calc(23 * var(--s));
+  padding: 0;
+  border-style: solid;
+  border-width: calc(5 * var(--s)) calc(5 * var(--s)) calc(4 * var(--s));
+  border-image: url("../assets/ui/hud_vida.png") 5 5 4 / calc(5 * var(--s)) calc(5 * var(--s)) calc(4 * var(--s)) repeat;
+  background: none;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+.hud-side[data-side="2"] .hud-bar { border-image-source: url("../assets/ui/hud_vida_r.png"); }
+
+.hud-super {
+  --s: var(--s-hud, 1px);
+  box-sizing: border-box;
+  height: calc(11 * var(--s));
+  overflow: visible;
+  border-style: solid;
+  border-width: calc(4 * var(--s));
+  border-image: url("../assets/ui/hud_super.png") 4 / calc(4 * var(--s)) repeat;
+  background: #1a1022 padding-box;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+.hud-side[data-side="2"] .hud-super { border-image-source: url("../assets/ui/hud_super_r.png"); }
+
+/* o nome do estado (SUPER!, DOMÍNIO!) fica ao lado da barra fina */
+.hud-super span {
+  position: absolute;
+  top: 50%;
+  bottom: auto;
+  left: calc(100% + var(--u) * 1.4);
+  right: auto;
+  display: block;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.hud-side[data-side="2"] .hud-super span { left: auto; right: calc(100% + var(--u) * 1.4); }
+
+.hud-timer {
+  --s: var(--s-hud, 1px);
+  box-sizing: border-box;
+  width: calc(101 * var(--s));
+  min-width: 0;
+  height: calc(76 * var(--s));
+  margin-top: calc(var(--u) * -1.4);
+  padding: calc(26 * var(--s)) 0 0;
+  background: url("../assets/ui/hud_tempo.png") 0 0 / 100% 100% no-repeat;
+  box-shadow: none;
+  font-size: calc(32 * var(--s));
+  line-height: calc(27 * var(--s));
+  image-rendering: pixelated;
 }

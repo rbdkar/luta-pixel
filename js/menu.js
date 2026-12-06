@@ -45,7 +45,7 @@ Game.Menu = class Menu {
       mapImg: $('map-img'), mapName: $('map-name'), mapAuto: $('map-auto'), rowLevel: $('row-level'), levelName: $('level-name'),
       rowP2: $('row-p2'), p2Label: $('p2-label'), p2Face: $('p2-face'), p2Name: $('p2-name'), cfgEmpty: $('cfg-empty'),
       start: $('start-btn'), startLabel: $('start-label'), keys: $('menu-keys'), teamStrip: $('team-strip'), show: $('show-canvas'), showBox: $('showcase'),
-      bg: $('menu-bg'), pnRoster: $('pn-roster'), pnMode: $('pn-mode'), pnMap: $('pn-map'), pnConfig: $('pn-config'),
+      bg: $('menu-bg'), modeIcon: $('mode-icon'), pnRoster: $('pn-roster'), pnMode: $('pn-mode'), pnMap: $('pn-map'), pnConfig: $('pn-config'),
     };
     // nomes antigos (app.js e testes usam)
     this.roster = this.el.roster;
@@ -87,8 +87,6 @@ Game.Menu = class Menu {
       });
     }
     this.el.start.addEventListener('click', () => this.start());
-    // fundo desenhado uma vez (pixel art ampliada pelo CSS)
-    Game.MenuArt.background(this.el.bg);
     window.addEventListener('resize', () => this.sizeShow());
     this.sizeShow();
     this.render();
@@ -235,6 +233,7 @@ Game.Menu = class Menu {
       el.infoName.textContent = ch.name;
       el.infoSpecial.textContent = ch.specialName;
       el.info.textContent = ch.blurb;
+      el.info.title = ch.blurb;
       this.root.style.setProperty('--fighter', ch.color);
       Game.FightHud.drawFace(el.infoFace, this.sheetOf(this.sel.char), ch.portrait, false);
       this.renderSkills(ch);
@@ -247,6 +246,12 @@ Game.Menu = class Menu {
     // modo
     const m = this.sel.mode;
     el.modeName.textContent = Game.Menu.MODE_NAMES[m];
+    if (el.modeIcon) {
+      const ic = Game.MenuArt.icon(m);
+      el.modeIcon.width = ic.width;
+      el.modeIcon.height = ic.height;
+      el.modeIcon.getContext('2d').drawImage(ic, 0, 0);
+    }
     const best = Game.records ? Game.records.get('survivalBest', 0) : 0;
     const trialsDone = Game.Trials ? Game.Trials.progress(this.sel.char) : 0;
     const trialsTotal = Game.Trials ? Game.Trials.missions(this.sel.char, Game.Trials.KEYS).length : 0;
@@ -423,15 +428,18 @@ Game.Menu = class Menu {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.imageSmoothingEnabled = false;
-    const plat = Game.MenuArt.platform(this.time);
-    // escala inteira: o palco ocupa ~80% da largura; o lutador sai na mesma escala
-    const k = Math.max(1, Math.floor(Math.min((c.width * 0.98) / plat.width, (c.height * 0.94) / 80)));
-    const px = Math.round((c.width - plat.width * k) / 2);
-    const py = Math.round(c.height - plat.height * k - c.height * 0.03);
+    // escala inteira do lutador (pixels do jogo); o palco em PNG tem pixels mais finos e escala própria
+    const k = Math.max(1, Math.floor(Math.min((c.width * 0.98) / 96, (c.height * 0.94) / 80)));
+    const art = Game.assets.get('uiPlataforma');
+    const usePng = art && art.width;
+    const plat = usePng ? art : Game.MenuArt.platform(this.time);
+    const ps = usePng ? Math.max(1, Math.round((k * 96) / art.width)) : k;
+    const px = Math.round((c.width - plat.width * ps) / 2);
+    const py = Math.round(c.height - plat.height * ps - c.height * 0.03);
     // luz no chão com a cor do lutador (anéis chapados, sem degradê)
     const color = Game.characters[this.sel.char].color;
     const gx = c.width / 2;
-    const gy = py + 13 * k;
+    const gy = py + (usePng ? 34 : 13) * ps;
     ctx.save();
     for (const [rx, a] of [[30, 0.07], [23, 0.09], [16, 0.12]]) {
       ctx.globalAlpha = a;
@@ -441,8 +449,8 @@ Game.Menu = class Menu {
       ctx.fill();
     }
     ctx.restore();
-    ctx.drawImage(plat, px, py, plat.width * k, plat.height * k);
-    const feetY = py + 13 * k;
+    ctx.drawImage(plat, px, py, plat.width * ps, plat.height * ps);
+    const feetY = py + (usePng ? 34 : 13) * ps;     // centro do círculo rúnico do tampo
     const duo = this.rows().includes(3);
     const drawFighter = (key, x, flip, slot) => {
       const ch = Game.characters[key];
@@ -456,10 +464,10 @@ Game.Menu = class Menu {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
     if (duo) {
-      drawFighter(this.sel.char, px + plat.width * k * 0.27, false, 'p1');
-      drawFighter(this.sel.p2, px + plat.width * k * 0.73, true, 'p2');
+      drawFighter(this.sel.char, px + plat.width * ps * 0.3, false, 'p1');
+      drawFighter(this.sel.p2, px + plat.width * ps * 0.7, true, 'p2');
     } else {
-      drawFighter(this.sel.char, px + (plat.width * k) / 2, false, 'p1');
+      drawFighter(this.sel.char, px + (plat.width * ps) / 2, false, 'p1');
     }
   }
 };

@@ -1,0 +1,21 @@
+KUROZ — PEÇAS DA INTERFACE
+Base: Luta Pixel — prompts das peças da nova interface.pdf
+Arte em grade de 4×4, paleta curta, PNGs sem texto.
+A moldura inicial foi usada como referência de filigrana; as demais peças foram reconstruídas/ajustadas em pixel art para respeitar os espaços vazios e as dimensões.
+
+moldura_painel.png: 1024 × 1024, RGBA com transparência
+placa_titulo.png: 1536 × 1024, RGBA com transparência
+moldura_retrato.png: 1024 × 1024, RGBA com transparência
+botao_lutar.png: 1536 × 1024, RGBA com transparência
+setas.png: 1536 × 1024, RGBA com transparência
+fundo_menu.png: 1536 × 1024, fundo opaco
+plataforma.png: 1536 × 1024, RGBA com transparência
+brasao_logo.png: 1536 × 1024, RGBA com transparência
+icones.png: 1536 × 1024, RGBA com transparência
+hud_barra.png: 1536 × 1024, RGBA com transparência
+hud_tempo.png: 1024 × 1024, RGBA com transparência
+
+Moldura: margem 32 px, borda nominal 96 px, cantos 192 px. Para 9-slice, recorte a margem antes de fatiar.
+Ícones: grade 5 colunas x 3 linhas; células 256×256 px, centros x=256,512,768,1024,1280; y=256,512,768. Ordem conforme PDF.
+HUD: miolos transparentes para preencher em HTML/Canvas; espelhar a barra para P2.
+As dimensões das áreas internas são aproximadas, exceto a grade e o tamanho externo dos arquivos.
