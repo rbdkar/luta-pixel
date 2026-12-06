@@ -25,6 +25,13 @@ Game.Settings = (() => {
     screenShake: true,   // tremor de tela nos impactos
     flashes: true,       // clarões de tela (super, K.O.)
     hitboxes: false,     // mostra as caixas de golpe e de corpo (treino / depuração)
+    // KUROZ: interface e fundo animado dos menus
+    uiTheme: 'vermelho',          // vermelho | verde | roxo | marrom | azul
+    scenery: 'inferno_vulcanico', // cenário escolhido (quando não está associado ao tema)
+    linkScenery: true,            // o tema escolhe o cenário
+    bgAnimated: null,             // null = segue a preferência do sistema por menos movimento
+    bgParallax: true,
+    bgParticles: true,
   };
   let data = Object.assign({}, DEFAULTS);
   try {

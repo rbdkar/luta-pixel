@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Luta Pixel</title>
+  <title>KUROZ</title>
   <link rel="icon" href="data:,">
   <!-- Fontes embutidas (sem internet): Jersey 10 e Pixelify Sans, licença OFL (assets/fonts) -->
   <link rel="stylesheet" href="css/fonts.css">
@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/hud.css">
   <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/kuroz.css">
 </head>
 <body>
   <main id="app">
@@ -90,12 +91,51 @@
       <p id="error" class="notice notice-error" role="alert" hidden></p>
     </div>
 
+    <!-- KUROZ: fundo animado dos menus (js/kuroz.js, cenários em assets/kuroz/cenarios) -->
+    <canvas class="scenery" id="scenery" width="480" height="270" aria-hidden="true" hidden></canvas>
+
+    <!-- Menu principal (sprites do tema em assets/kuroz/menus/<tema>/) -->
+    <section id="title" class="screen kz-screen" aria-label="Menu principal" hidden>
+      <div class="kz-frame" aria-hidden="true"></div>
+      <div class="kz-stage">
+        <img class="kz-logo" data-kz="logo_kuroz.png" alt="KUROZ" draggable="false">
+        <div class="kz-plate">
+          <img class="kz-filete" data-kz="filete_decorativo.png" alt="" draggable="false">
+          <img class="kz-placa" data-kz="placa_menu_principal.png" alt="Menu principal" draggable="false">
+          <img class="kz-filete is-r" data-kz="filete_decorativo.png" alt="" draggable="false">
+        </div>
+        <nav class="kz-list" role="menu" aria-label="Menu principal"></nav>
+        <img class="kz-bar" data-kz="barra_comandos.png" alt="Setas: navegar. Enter: confirmar. Esc: voltar." draggable="false">
+      </div>
+    </section>
+
+    <!-- Configurações (mesmos sprites, botões sem texto) -->
+    <section id="settings" class="screen kz-screen kz-settings" aria-label="Configurações" hidden>
+      <div class="kz-frame" aria-hidden="true"></div>
+      <div class="kz-stage">
+        <img class="kz-logo" data-kz="logo_kuroz.png" alt="KUROZ" draggable="false">
+        <div class="kz-plate">
+          <img class="kz-filete" data-kz="filete_decorativo.png" alt="" draggable="false">
+          <span class="kz-placa-box"><img class="kz-placa" data-kz="placa_titulo_sem_texto.png" alt="" draggable="false"><b>CONFIGURAÇÕES</b></span>
+          <img class="kz-filete is-r" data-kz="filete_decorativo.png" alt="" draggable="false">
+        </div>
+        <nav class="kz-list" role="menu" aria-label="Configurações"></nav>
+        <img class="kz-bar" data-kz="barra_comandos.png" alt="Setas: navegar. Enter: confirmar. Esc: voltar." draggable="false">
+        <div class="kz-controls" hidden>
+          <span class="kz-placa-box"><img class="kz-placa" data-kz="placa_titulo_sem_texto.png" alt="" draggable="false"><b>CONTROLES</b></span>
+          <div class="kz-controls-list"></div>
+          <button type="button" class="kz-controls-close">Fechar</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Tela inicial: escolha de lutador, modo, mapa e ajustes (js/menu.js; arte em js/menuart.js) -->
     <section id="menu" class="screen menu" aria-label="Escolha de lutador">
       <canvas class="menu-bg" id="menu-bg" aria-hidden="true"></canvas>
       <div class="frame menu-frame">
+        <button type="button" class="menu-back" id="menu-back" aria-label="Voltar ao menu principal">&lsaquo; Voltar</button>
         <header class="menu-head">
-          <h1 class="logo"><span>Luta Pixel</span></h1>
+          <h1 class="logo"><img class="logo-img" data-kz="logo_kuroz.png" alt="KUROZ" draggable="false"></h1>
           <p class="menu-sub">Seleção de lutador</p>
         </header>
 
@@ -305,6 +345,8 @@
   <script src="js/touch.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/menuart.js"></script>
+  <script src="js/kuroz-cenarios.js"></script>
+  <script src="js/kuroz.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/pads.js"></script>
   <script src="js/app.js"></script>

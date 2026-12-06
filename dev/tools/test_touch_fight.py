@@ -31,6 +31,8 @@ async def main():
             await pg.goto(URL)
             await pg.wait_for_timeout(900)
             await pg.screenshot(path=OUT + f'touch_menu_{tag}.png')
+            await pg.tap('#title .kz-btn[aria-label="TORNEIO"]')   # menu principal → seleção do arcade
+            await pg.wait_for_timeout(300)
             await pg.tap('#start-btn')
             await pg.wait_for_timeout(500)
             await pg.tap('#vs')

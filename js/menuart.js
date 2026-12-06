@@ -36,6 +36,8 @@ Game.UIScale = {
     set('--s-face', fit(17 * v, 117));         // retrato do lutador (moldura pela metade)
     set('--s-vs', fit(34 * v, 234));           // retratos da tela VS
     set('--s-hud', fit(4.4 * u, 23));          // HUD da luta
+    // KUROZ: o palco do menu tem o tamanho da referência (1448×1086); em pé, cabe pela largura do conteúdo
+    root.setProperty('--kz', String(Math.min(H / 1086, W / (H > W ? 960 : 1448))));
     // fundo da seleção (384×256): cobre a tela toda com pixels inteiros
     set('--s-bg', Math.ceil(Math.max(W / 384, H / 256) * dpr) / dpr);
   },

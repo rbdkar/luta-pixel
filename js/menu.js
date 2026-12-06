@@ -87,6 +87,9 @@ Game.Menu = class Menu {
       });
     }
     this.el.start.addEventListener('click', () => this.start());
+    this.allowed = Game.Menu.MODES.slice();
+    const back = root.querySelector('#menu-back');
+    if (back) back.addEventListener('click', () => this.back());
     window.addEventListener('resize', () => this.sizeShow());
     this.sizeShow();
     this.render();
@@ -156,7 +159,10 @@ Game.Menu = class Menu {
     }
   }
 
-  open() {
+  /** group: os modos que o item do menu principal abriu (LUTAR = Versus, Equipes, Fase livre...). */
+  open(group) {
+    if (group && group.length) this.allowed = group.slice();
+    if (!this.allowed.includes(this.sel.mode)) this.sel.mode = this.allowed[0];
     this.root.hidden = false;
     this.row = 0;
     this.input.clearPresses();
@@ -173,8 +179,18 @@ Game.Menu = class Menu {
     return !this.root.hidden;
   }
 
+  back() {
+    Game.Sound.play('select');
+    if (this.opts.onBack) this.opts.onBack();
+  }
+
   /** Linhas do menu em cada modo: 0 lutador, 1 modo, 2 CPU, 3 segundo lutador, 4 mapa, 5 começar. */
   rows() {
+    const r = this.rowsOf();
+    return this.allowed.length > 1 ? r : r.filter((x) => x !== 1); // modo único: sem linha de modo
+  }
+
+  rowsOf() {
     return {
       arcade: [0, 1, 2, 5], versus: [0, 1, 3, 4, 5], survival: [0, 1, 5], training: [0, 1, 3, 4, 5], free: [0, 1, 5],
       team: [0, 1, 2, 5], chaos: [0, 1, 2, 3, 4, 5], trials: [0, 1, 5],
@@ -186,7 +202,7 @@ Game.Menu = class Menu {
     if (!this.rows().includes(row)) return;
     const cycle = (list, value) => list[(list.indexOf(value) + dx + list.length) % list.length];
     if (row === 0) this.sel.char = cycle(Game.characterOrder, this.sel.char);
-    if (row === 1) this.sel.mode = cycle(Game.Menu.MODES, this.sel.mode);
+    if (row === 1) this.sel.mode = cycle(this.allowed, this.sel.mode);
     if (row === 2) this.sel.level = cycle(['easy', 'normal', 'hard'], this.sel.level);
     if (row === 3) this.sel.p2 = cycle(Game.characterOrder, this.sel.p2);
     if (row === 4) this.sel.stage = cycle(Game.stageOrder, this.sel.stage);
@@ -273,6 +289,8 @@ Game.Menu = class Menu {
       }
     };
     mark(el.rowMode, m);
+    for (const b of el.rowMode.querySelectorAll('.chip')) b.hidden = !this.allowed.includes(b.dataset.value);
+    for (const b of el.pnMode.querySelectorAll('.arrow')) b.disabled = this.allowed.length < 2;
     mark(el.rowStage, this.sel.stage);
     // mapa (só nos modos em que dá para escolher)
     const mapOn = rows.includes(4);
@@ -413,6 +431,10 @@ Game.Menu = class Menu {
       this.render();
     }
     inp.consumePress('jump'); // Espaço confirma (pela ação confirm); o pulo é descartado
+    if (inp.consumePress('pause')) {
+      this.back();
+      return;
+    }
     if (inp.consumePress('confirm')) {
       if (this.sel.mode === 'team' && this.row === 0) this.toggleTeam(this.sel.char); // Equipes: J/Enter põe ou tira
       else this.start();

@@ -1,0 +1,243 @@
+/* KUROZ: menu principal, configurações e fundo animado (js/kuroz.js).
+   O palco .kz-stage tem o tamanho da imagem de referência (1448×1086) e escala pela tela (--kz);
+   os sprites do tema vêm em tamanho real dentro dele. */
+
+/* fundo animado: canvas 480×270 ampliado sem suavizar, cobrindo a tela */
+.scenery {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  object-fit: cover;
+  image-rendering: pixelated;
+  background: #000;
+}
+
+.kz-screen {
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  --kzs: var(--kz, 0.66);
+}
+
+/* moldura externa fatiada em 9 (os cantos ficam inteiros em qualquer proporção de tela) */
+.kz-frame {
+  position: absolute;
+  inset: 0;
+  border: calc(72px * var(--kzs)) solid transparent;
+  border-image: url("../assets/kuroz/menus/vermelho/moldura_externa.png") 72 / calc(72px * var(--kzs)) stretch;
+  pointer-events: none;
+}
+
+[data-theme="verde"] .kz-frame { border-image-source: url("../assets/kuroz/menus/verde/moldura_externa.png"); }
+[data-theme="roxo"] .kz-frame { border-image-source: url("../assets/kuroz/menus/roxo/moldura_externa.png"); }
+[data-theme="marrom"] .kz-frame { border-image-source: url("../assets/kuroz/menus/marrom/moldura_externa.png"); }
+[data-theme="azul"] .kz-frame { border-image-source: url("../assets/kuroz/menus/azul/moldura_externa.png"); }
+
+.kz-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1448px;
+  height: 1086px;
+  transform: translate(-50%, -50%) scale(var(--kzs));
+}
+
+.kz-stage img { display: block; }
+
+.kz-logo {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 600px;
+  transform: translateX(-50%);
+}
+
+.kz-plate {
+  position: absolute;
+  top: 222px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+
+.kz-placa { width: 340px; }
+.kz-filete { width: 97px; }
+.kz-filete.is-r { transform: scaleX(-1); }
+
+.kz-placa-box {
+  position: relative;
+  display: block;
+}
+
+.kz-placa-box b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 2px;
+  color: #f3e1dc;
+  font-family: "Cinzel", serif;
+  font-weight: 700;
+  font-size: 23px;
+  letter-spacing: 0.08em;
+}
+
+.kz-list {
+  position: absolute;
+  top: 288px;
+  left: 50%;
+  display: grid;
+  gap: 0;
+  transform: translateX(-50%);
+}
+
+.kz-btn {
+  position: relative;
+  display: block;
+  width: 565px;
+  height: 80px;
+  margin: 0 0 -3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.kz-btn img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.kz-btn .kz-s { visibility: hidden; }
+.kz-btn.is-selected .kz-s { visibility: visible; }
+.kz-btn.is-selected .kz-n { visibility: hidden; }
+.kz-btn:focus { outline: none; }
+.kz-btn:focus-visible .kz-s { visibility: visible; }
+
+.kz-bar {
+  position: absolute;
+  top: 955px;
+  left: 50%;
+  width: 916px;
+  transform: translateX(-50%);
+}
+
+.touch-mode .kz-bar { visibility: hidden; }
+
+/* configurações: logo menor e mais linhas (botões sem texto + texto na mesma letra) */
+.kz-settings .kz-logo { top: 8px; width: 370px; }
+.kz-settings .kz-plate { top: 150px; }
+.kz-settings .kz-list { top: 212px; }
+.kz-settings .kz-btn { width: 452px; height: 64px; margin-bottom: -1px; }
+
+.kz-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 58px 2px;
+  color: #f3e1dc;
+  font-family: "Cinzel", serif;
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.kz-text i { font-style: normal; color: #fff; }
+.kz-text.is-center { justify-content: center; }
+.kz-btn.is-selected .kz-text i { color: var(--kz-accent2, #ffd0c8); }
+
+.kz-controls {
+  position: absolute;
+  top: 190px;
+  left: 50%;
+  z-index: 2;
+  width: 760px;
+  max-height: 740px;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 34px 40px 30px;
+  overflow: auto;
+  transform: translateX(-50%);
+  border: 3px solid var(--kz-accent, #ff3b3b);
+  background: rgba(6, 3, 6, 0.94);
+  box-shadow: 0 0 0 3px #050308, inset 0 0 0 2px var(--kz-deep, #7a0d14);
+  color: #f3e1dc;
+  font-size: 22px;
+}
+
+.kz-controls dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 20px;
+  margin: 0;
+  text-align: left;
+}
+
+.kz-controls dt { color: var(--kz-accent2, #ff9a8a); font-weight: 600; white-space: nowrap; }
+.kz-controls dd { margin: 0; }
+
+.kz-controls-close {
+  padding: 8px 28px;
+  border: 2px solid var(--kz-accent, #ff3b3b);
+  background: var(--kz-deep, #7a0d14);
+  color: #fff;
+  font-family: "Cinzel", serif;
+  font-weight: 700;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* seleção de lutador sobre o fundo animado, com o logo do tema e as cores de destaque do tema */
+.menu { background: transparent; }
+.menu-head::before,
+.menu-sub { display: none; }
+
+/* teclas da seleção legíveis sobre qualquer cenário */
+.menu-keys {
+  padding: calc(var(--v) * 0.5) calc(var(--v) * 1);
+  background: rgba(8, 4, 8, 0.78);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.logo-img { height: calc(var(--v) * 11); width: auto; }
+
+.menu-back {
+  position: absolute;
+  top: calc(var(--v) * 1.2);
+  right: calc(var(--v) * 1.6);
+  z-index: 3;
+  padding: calc(var(--v) * 0.6) calc(var(--v) * 1.8);
+  border: max(2px, calc(var(--v) * 0.3)) solid var(--kz-accent, #ff3b3b);
+  background: rgba(10, 4, 8, 0.85);
+  color: #f3e1dc;
+  font-family: "Cinzel", serif;
+  font-weight: 700;
+  font-size: max(11px, calc(var(--v) * 2.2));
+  cursor: pointer;
+}
+
+.menu-back:hover { background: var(--kz-deep, #7a0d14); }
+
+:root {
+  --ui-mag0: var(--kz-deep, #8e1a5e);
+  --ui-mag1: var(--kz-accent, #e0409a);
+  --ui-mag2: var(--kz-accent2, #ff8fd0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kz-btn, .kz-btn img { transition: none; }
+}

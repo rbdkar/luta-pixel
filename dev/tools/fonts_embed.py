@@ -17,6 +17,8 @@ FACES = [
     ('Pixelify Sans', 600, 'pixelify-sans-latin-600-normal.woff2'),
     # títulos góticos da interface (nome do jogo e dos lutadores): @fontsource/jacquard-24, OFL 1.1
     ('Jacquard 24', 400, 'jacquard-24-latin-400-normal.woff2'),
+    # textos do menu KUROZ sobre os botões sem texto (mesma letra dos botões prontos): @fontsource/cinzel, OFL 1.1
+    ('Cinzel', 700, 'cinzel-latin-700-normal.woff2'),
 ]
 out = ['/* GERADO por dev/tools/fonts_embed.py — não edite à mão. Fontes OFL 1.1 (assets/fonts/OFL-*.txt). */']
 for family, weight, name in FACES:

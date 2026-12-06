@@ -63,7 +63,18 @@ Game.App = class App {
     this.superBtn = els.touch.querySelector('.tbtn-super');
     this.domainBtn = els.touch.querySelector('.tbtn-domain');
     this.hud = new Game.FightHud(els.hud, els.stage);
-    this.menu = new Game.Menu(els.menu, input, { selection: saved.select, onStart: (sel) => this.begin(sel) });
+    this.menu = new Game.Menu(els.menu, input, { selection: saved.select, onStart: (sel) => this.begin(sel), onBack: () => this.showMenu() });
+    // KUROZ: menu principal, configurações e fundo animado
+    this.scenery = new Game.Scenery(document.getElementById('scenery'));
+    this.title = new Game.TitleMenu(document.getElementById('title'), input, { onChoose: (id) => this.chooseTitle(id) });
+    this.settingsMenu = new Game.SettingsMenu(document.getElementById('settings'), input, { onBack: () => this.showMenu(6) });
+    const restyle = () => {
+      Game.Kuroz.applyTheme();
+      this.scenery.use(Game.Kuroz.sceneryId());
+      this.settingsMenu.render();
+    };
+    for (const k of ['uiTheme', 'scenery', 'linkScenery']) Game.Settings.on(k, restyle);
+    restyle();
     this.vs = new Game.VsScreen(els.vs, input);
     this.result = new Game.PanelScreen(els.result, input);
     this.pauseScreen = new Game.PanelScreen(els.pause, input);
@@ -241,21 +252,49 @@ Game.App = class App {
     this.acc = 0;
   }
 
-  showMenu() {
+  /** Menu principal do KUROZ (index = botão selecionado ao chegar). */
+  showMenu(index = 0) {
     this.endScene();
     Game.Sound.stopMusic();
     this.screen = 'menu';
+    this.menu.close();
+    this.settingsMenu.close();
+    this.title.open(index);
+    this.scenery.setActive(true);
     this.renderer.setViewHeight(Game.config.view.fightHeight);
     const st = Game.stageScene('campo');
     this.scene = new Game.Scene(st.level, st.opts);
     this.scene.followCamera(this.renderer.view, 0, true);
     this.updateChrome();
-    this.menu.open();
+  }
+
+  /** Item do menu principal: a seleção de lutador (e mapa) vem depois da escolha do modo. */
+  chooseTitle(id) {
+    const groups = {
+      lutar: ['versus', 'team', 'free'], torneio: ['arcade'], sobrevivencia: ['survival'], caos: ['chaos'], desafios: ['trials'], treino: ['training'],
+    };
+    if (groups[id]) {
+      this.title.close();
+      this.menu.open(groups[id]);
+      return;
+    }
+    if (id === 'configuracoes') {
+      this.title.close();
+      this.settingsMenu.open(0);
+      return;
+    }
+    if (id === 'sair') {
+      // navegador só fecha a janela que o próprio jogo abriu; senão, avisa como sair
+      window.close();
+      setTimeout(() => { if (!window.closed) this.ui.toast('Para sair, feche esta aba ou janela.'); }, 150);
+    }
   }
 
   begin(sel) {
     this.selection = sel;
     this.menu.close();
+    this.title.close();
+    this.scenery.setActive(false);
     if (sel.mode === 'free') return this.startFree(sel.char);
     if (sel.mode === 'arcade') {
       this.ladder = this.buildLadder(sel);
@@ -779,7 +818,8 @@ Game.App = class App {
     }
     if (inp.consumePress('help') && !versusFight) this.ui.toggleHint();
     if (inp.consumePress('hitboxes') && this.screen === 'fight' && !this.paused) this.toggleHitboxes();
-    if (inp.consumePress('pause') && this.isPlaying) this.setPaused(!this.paused);
+    // Esc/P só pausam na luta; nos menus ficam para o "voltar" de cada tela
+    if (this.isPlaying && inp.consumePress('pause')) this.setPaused(!this.paused);
 
     if (this.paused) {
       this.pauseScreen.frame();
@@ -793,6 +833,8 @@ Game.App = class App {
     }
     if (this.trials && !this.paused) this.trials.frame(dt);
     this.menu.frame(dt);
+    this.title.frame(dt);
+    this.settingsMenu.frame(dt);
     this.vs.frame(dt);
     this.result.frame();
     this.ui.update(dt);

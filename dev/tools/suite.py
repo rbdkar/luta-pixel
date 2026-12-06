@@ -20,7 +20,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QUICK = ['test_mechanics', 'test_new4', 'test_flow_new', 'test_modes3', 'test_pause_new', 'test_touch_fight',
-         'check_file_new', 'test_dama', 'test_ademoir', 'test_pierre']
+         'check_file_new', 'test_dama', 'test_ademoir', 'test_pierre', 'test_kuroz']
 FULL = QUICK + ['test_copy_all', 'test_trials_all', 'test_dama_dom', 'check_zip']
 NET = re.compile(r'net::ERR_(TUNNEL_CONNECTION_FAILED|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|PROXY_CONNECTION_FAILED)')
 BAD = [
