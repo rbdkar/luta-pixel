@@ -19,8 +19,8 @@ from scipy.cluster.vq import kmeans2
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'src')
 DENSITY = 1.4
-CW, CH = 84, 63            # célula em pixels de arte (60×45 do jogo)
-AX, FLOOR = 42, 62         # coluna do tronco e linha dos pés
+CW, CH = 112, 77           # célula em pixels de arte (80×55 do jogo): folga para pulo, rasteira e queda
+AX, FLOOR = 56, 76         # coluna do tronco e linha dos pés
 STAND = 56                 # altura em pé (guarda) em pixels de arte
 
 BIG = {   # folha grande -> (nome, altura em pé dessa folha)

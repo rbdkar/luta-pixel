@@ -363,6 +363,7 @@ Game.characters = {
     anims: {
       idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
       hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
+      walkBack: 'walkBack',
     },
     combo: ['jab', 'cross', 'kick'],
     comboName: 'Combo: socos imbuídos de teia e chute',
@@ -377,7 +378,7 @@ Game.characters = {
     domain: 'CATEDRAL DE SEDA',
     intro: 'intro',
     guardTime: 1.2,
-    portrait: { frame: 0, x: 21, y: 4, size: 20 },
+    portrait: { frame: 0, x: 31, y: 14, size: 20 },
     quotes: ['Cada movimento seu já estava costurado.', 'Fio por fio, você caiu na teia.', 'Elegância também corta.'],
   },
 };

@@ -64,16 +64,70 @@ def frames():
             key = (sheet, i)
             if key not in seen:
                 img = F[sheet][i]
-                ground = name not in AIR
-                dy = -8 if name in ('jump', 'fall', 'airKick') else 0
-                cell = prep.place(img, ground=True, cx=centers[sheet][i])
-                if not ground or dy:
-                    cell = np.roll(cell, dy if dy else -4, 0)
+                # no ar a pose sobe um pouco na célula (sem dar a volta: a célula tem folga em cima)
+                dy = -8 if name in ('jump', 'fall', 'airKick') else -4 if name in AIR else 0
+                cell = prep.place(img, ground=True, dy=dy, cx=centers[sheet][i])
                 seen[key] = len(cells)
                 cells.append(cell)
             idx.append(seen[key])
         index[name] = idx
     return cells, index
+
+
+# ---- Punhos de Teia Reforçada visíveis: camada com a teia enrolada nas mãos, quadro a quadro
+SILK = {'base': (244, 220, 246, 255), 'line': (233, 138, 208, 255), 'edge': (122, 42, 106, 255), 'hi': (255, 255, 255, 255)}
+
+
+def skin_mask(c):
+    R, G, B, A = (c[..., k].astype(int) for k in range(4))
+    return (A > 0) & (R > G) & (G > B) & (R - B > 45) & (R > 110) & (R - G < 90) & (G > 55)
+
+
+def hands(c):
+    """Manchas de pele que não são o rosto: o rosto é a mancha grande mais alta; o resto (bem afastado) são as mãos."""
+    from scipy import ndimage
+    lab, n = ndimage.label(skin_mask(c), structure=np.ones((3, 3)))
+    comps = []
+    for k in range(1, n + 1):
+        yy, xx = np.nonzero(lab == k)
+        comps.append({'n': len(yy), 'y0': yy.min(), 'y1': yy.max(), 'x0': xx.min(), 'x1': xx.max(), 'mask': lab == k})
+    big = [k for k in comps if k['n'] >= 8]
+    if not big:
+        return []
+    face = min(big, key=lambda k: k['y0'])
+    out = []
+    for k in comps:
+        if k is face or k['n'] < 5:
+            continue
+        # orelha/pescoço colados no rosto não contam
+        near = (k['y0'] <= face['y1'] + 2 and k['x1'] >= face['x0'] - 2 and k['x0'] <= face['x1'] + 2)
+        if near and k['n'] < 12:
+            continue
+        mid = (k['x0'] + k['x1']) / 2
+        if k['y0'] <= face['y1'] + 1 and face['x0'] <= mid <= face['x1'] and k['n'] < 25:
+            continue
+        out.append(k['mask'])
+    return out
+
+
+def silk_cell(c):
+    from scipy import ndimage
+    out = np.zeros_like(c)
+    for m in hands(c):
+        inner = ndimage.binary_dilation(m, iterations=1)
+        ring = ndimage.binary_dilation(inner, iterations=1) & ~inner
+        ys, xs = np.nonzero(inner)
+        for y, x in zip(ys, xs):
+            out[y, x] = SILK['line'] if (x + y) % 3 == 0 or (x - y) % 4 == 0 else SILK['base']
+        for y, x in zip(*np.nonzero(ring)):
+            out[y, x] = SILK['edge']
+        # brilho no alto do punho e um fiapo solto embaixo
+        out[ys.min(), xs[ys == ys.min()].min()] = SILK['hi']
+        fx, fy = int(round(xs.mean())), ys.max() + 2
+        for k in range(3):
+            if fy + k < out.shape[0]:
+                out[fy + k, fx - (k // 2)] = SILK['base'] if k < 2 else SILK['line']
+    return out
 
 
 def reach(cells, i):
@@ -97,12 +151,18 @@ def build(preview=False):
         save_sheet(cells, '/tmp/pierre_sheet.png')
         return len(cells)
     save_sheet(cells, os.path.join(ROOT, 'assets', 'sprites', 'pierre.png'))
+    # camada da teia nos punhos (fica em branco nos quadros em que a teia já está desenhada)
+    skip = set(I['webFists']) | set(I['arachnid'])
+    silk = [np.zeros_like(c) if k in skip else silk_cell(c) for k, c in enumerate(cells)]
+    save_sheet(silk, os.path.join(ROOT, 'assets', 'sprites', 'pierre_teia.png'))
     fio = Image.open(os.path.join(prep.SRC, 'pierre_parrish_19_efeito_fio.png')).convert('RGBA')
     fio.save(os.path.join(ROOT, 'assets', 'sprites', 'pierre_fio.png'), optimize=True)
     r = lambda name, k: round(reach(cells, I[name][k]))
     A = {
         'idle': {'frames': I['idle'], 'fps': 4},
         'walk': {'frames': I['walk'], 'fps': 12},
+        # recuando: o mesmo passo de trás para a frente (os pés vão para trás, em vez de deslizar)
+        'walkBack': {'frames': I['walk'][::-1], 'fps': 16},
         'stance': {'frames': I['stance'], 'fps': 2.2},
         'block': {'frames': I['block'], 'fps': 1},
         'crouch': {'frames': I['crouch'], 'fps': 1},
@@ -138,7 +198,7 @@ def build(preview=False):
         'domain': {'frames': I['win'][2:3], 'fps': 1},
         'grab': {'frames': I['grab'], 'durations': [0.08, 0.3], 'loop': False},
     }
-    d = {'image': 'pierre', 'frameWidth': GW, 'frameHeight': GH, 'density': D, 'anchor': ANCHOR, 'animations': A}
+    d = {'image': 'pierre', 'webImage': 'pierreTeia', 'frameWidth': GW, 'frameHeight': GH, 'density': D, 'anchor': ANCHOR, 'animations': A}
     hx = prep.AX / D
     body = (
         "/*\n * Pierre Parrish (sprites do pacote do usuário, convertidos por dev/art/pierre/build.py).\n"

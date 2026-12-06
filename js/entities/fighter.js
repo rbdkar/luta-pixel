@@ -2174,16 +2174,16 @@ Game.Fighter = class Fighter extends Game.Entity {
     else if (!this.onGround) role = this.vy < 0 ? 'jump' : 'fall';
     else if (this.state === 'crouch') role = 'crouch';
     else if (this.guarding) role = 'block';
-    else if (Math.abs(this.vx) > 6) role = 'walk';
+    else if (Math.abs(this.vx) > 6) role = this.mode === 'fight' && a.walkBack && Math.sign(this.vx) !== this.facing ? 'walkBack' : 'walk';
     else role = (this.guardTimer > 0 || this.mode === 'fight') && a.guard ? 'guard' : 'idle';
     this.guardTimer -= dt;
     this.play(role);
     const speed = this.mode === 'fight' ? this.fc.walkForward : this.cfg.maxSpeed;
     let rate = 1;
-    if (role === 'walk') {
+    if (role === 'walk' || role === 'walkBack') {
       rate = Math.max(0.5, Math.abs(this.vx) / speed);
       // recuando: passos um pouco mais lentos, para "pesar" o recuo
-      if (this.mode === 'fight' && Math.sign(this.vx) !== this.facing) rate *= 0.85;
+      if (role === 'walk' && this.mode === 'fight' && Math.sign(this.vx) !== this.facing) rate *= 0.85;
     }
     this.anim.update(dt * rate);
   }
@@ -2244,6 +2244,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     const ar = this.armor;
     if (!ar) {
       this.sheet.draw(ctx, frame, x, y, flip, flash);
+      if (this.webFists > 0 && !flash) this.drawWebFists(ctx, frame, x, y, flip);
       return;
     }
     // a armadura acabando pisca (fica meio transparente a cada piscada)
@@ -2258,6 +2259,16 @@ Game.Fighter = class Fighter extends Game.Entity {
       if (!flash) Game.drawTintedFrame(ctx, this.sheet, '#7d532f', frame, x, y, flip, 0.5 * grow * (this.armorLevel >= 1 ? 1 : 0.7));
     }
     if (ending) ctx.globalAlpha /= 0.55;
+  }
+
+  /** Punhos de Teia Reforçada (Pierre): a teia enrolada nas mãos, por cima do corpo, enquanto o efeito dura. */
+  drawWebFists(ctx, frame, x, y, flip) {
+    const def = this.sheet.def;
+    if (!def.webImage) return;
+    // acabando: pisca no último segundo
+    if (this.webFists < 1 && Math.floor(this.clock * 12) % 2 === 0) return;
+    if (!this.webSheet || this.webSheet.def !== def) this.webSheet = new Game.SpriteSheet(def, Game.assets.get(def.webImage));
+    this.webSheet.draw(ctx, frame, x, y, flip);
   }
 
   /** Controles trocados: duas setas em sentidos opostos piscando em cima da cabeça. */
