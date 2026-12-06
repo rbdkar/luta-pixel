@@ -101,10 +101,15 @@
         <img class="kz-logo" data-kz="logo_kuroz.png" alt="KUROZ" draggable="false">
         <div class="kz-plate">
           <img class="kz-filete" data-kz="filete_decorativo.png" alt="" draggable="false">
-          <img class="kz-placa" data-kz="placa_menu_principal.png" alt="Menu principal" draggable="false">
+          <span class="kz-placas">
+            <img class="kz-placa is-main" data-kz="placa_menu_principal.png" alt="Menu principal" draggable="false">
+            <img class="kz-placa is-lutar" data-kz="placa_lutar.png" alt="Lutar" draggable="false" hidden>
+          </span>
           <img class="kz-filete is-r" data-kz="filete_decorativo.png" alt="" draggable="false">
         </div>
         <nav class="kz-list" role="menu" aria-label="Menu principal"></nav>
+        <!-- submenu LUTAR: ARCADE, VERSUS CPU, VERSUS 2P (entra com a transição de js/kuroz.js) -->
+        <nav class="kz-list kz-sub" role="menu" aria-label="Lutar" hidden></nav>
         <img class="kz-bar" data-kz="barra_comandos.png" alt="Setas: navegar. Enter: confirmar. Esc: voltar." draggable="false">
       </div>
     </section>
@@ -171,6 +176,7 @@
           </div>
           <div class="dots" id="row-mode" role="radiogroup" aria-label="Modo">
             <button type="button" class="chip dot" role="radio" data-value="arcade" title="Arcade" aria-label="Arcade"></button>
+            <button type="button" class="chip dot" role="radio" data-value="cpu" title="Versus CPU" aria-label="Versus CPU"></button>
             <button type="button" class="chip dot" role="radio" data-value="versus" title="Versus 2P" aria-label="Versus 2P"></button>
             <button type="button" class="chip dot" role="radio" data-value="survival" title="Sobrevivência" aria-label="Sobrevivência"></button>
             <button type="button" class="chip dot" role="radio" data-value="team" title="Equipes 3x3" aria-label="Equipes 3x3"></button>

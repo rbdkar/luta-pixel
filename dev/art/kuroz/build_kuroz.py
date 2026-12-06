@@ -4,6 +4,8 @@
   Aqui ela volta para 480×270 sem perda (confere bloco a bloco; para se algum não for exato) e o
   manifesto vai embutido em JS (o jogo abre por file://, sem fetch). Só o frame completo 01 de cada
   cenário vem junto, como fundo estático de reserva se uma camada falhar.
+- Camadas animadas: os 12 quadros (480×270 cada) vão numa folha só, em grade de 4 colunas
+  (camadas/<camada>.png, pixel a pixel iguais aos quadros). Menos arquivos e menos pedidos ao abrir.
 - Menus: os 29 PNGs de cada tema copiados como estão (sem a imagem de referência).
 
   python3 dev/art/kuroz/build_kuroz.py
@@ -21,19 +23,29 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(ROOT, 'assets', 'kuroz')
 
 
-def shrink(src, dst):
+COLS = 4  # colunas da folha de quadros
+
+
+def small(src):
     im = Image.open(src).convert('RGBA')
     a = np.array(im)
     h, w = a.shape[:2]
     assert (w, h) == (1920, 1080), (src, w, h)
     b = a.reshape(270, 4, 480, 4, 4)
     assert (b == b[:, :1, :, :1, :]).all(), 'não é ampliação exata 4×: ' + src
-    small = b[:, 0, :, 0, :]
+    return b[:, 0, :, 0, :]
+
+
+def save(arr, dst):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    out = Image.fromarray(small)
-    if (small[..., 3] == 255).all():
+    out = Image.fromarray(arr)
+    if (arr[..., 3] == 255).all():
         out = out.convert('RGB')
     out.save(dst, optimize=True)
+
+
+def shrink(src, dst):
+    save(small(src), dst)
 
 
 index = json.load(open(os.path.join(SRC, 'indice_geral.json'), encoding='utf-8'))
@@ -44,12 +56,26 @@ for t in index['temas']:
     base = 'assets/kuroz/cenarios/' + folder + '/'
     layers = []
     for L in man['layers']:
-        files = []
-        for f in L['files']:
-            shrink(os.path.join(SRC, 'cenarios', folder, f), os.path.join(OUT, 'cenarios', folder, f))
-            files.append(base + f)
         layer = {k: v for k, v in L.items() if k != 'files'}
-        layer['files'] = files
+        if len(L['files']) == 1:
+            f = L['files'][0]
+            shrink(os.path.join(SRC, 'cenarios', folder, f), os.path.join(OUT, 'cenarios', folder, f))
+            layer['files'] = [base + f]
+        else:
+            # quadros → folha em grade (o quadro i fica na coluna i % COLS, linha i // COLS)
+            n = len(L['files'])
+            rows = (n + COLS - 1) // COLS
+            sheet = np.zeros((rows * 270, COLS * 480, 4), np.uint8)
+            for i, f in enumerate(L['files']):
+                y, x = (i // COLS) * 270, (i % COLS) * 480
+                sheet[y:y + 270, x:x + 480] = small(os.path.join(SRC, 'cenarios', folder, f))
+            d = os.path.dirname(L['files'][0])               # camadas/03_vulcao
+            save(sheet, os.path.join(OUT, 'cenarios', folder, d + '.png'))
+            old = os.path.join(OUT, 'cenarios', folder, d)    # quadros soltos da versão anterior
+            if os.path.isdir(old):
+                shutil.rmtree(old)
+            layer['files'] = [base + d + '.png']
+            layer['sheet'] = {'frames': n, 'cols': COLS, 'w': 480, 'h': 270}
         layers.append(layer)
     full = man.get('compositeFrames') or man.get('fullFrames') or []
     fallback = None

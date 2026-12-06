@@ -159,7 +159,7 @@ Game.Menu = class Menu {
     }
   }
 
-  /** group: os modos que o item do menu principal abriu (LUTAR = Versus, Equipes, Fase livre...). */
+  /** group: os modos que o item do menu abriu (VERSUS CPU = só cpu; TORNEIO = Arcade e Equipes...). */
   open(group) {
     if (group && group.length) this.allowed = group.slice();
     if (!this.allowed.includes(this.sel.mode)) this.sel.mode = this.allowed[0];
@@ -192,7 +192,7 @@ Game.Menu = class Menu {
 
   rowsOf() {
     return {
-      arcade: [0, 1, 2, 5], versus: [0, 1, 3, 4, 5], survival: [0, 1, 5], training: [0, 1, 3, 4, 5], free: [0, 1, 5],
+      arcade: [0, 1, 2, 5], cpu: [0, 1, 2, 3, 4, 5], versus: [0, 1, 3, 4, 5], survival: [0, 1, 5], training: [0, 1, 3, 4, 5], free: [0, 1, 5],
       team: [0, 1, 2, 5], chaos: [0, 1, 2, 3, 4, 5], trials: [0, 1, 5],
     }[this.sel.mode];
   }
@@ -263,7 +263,7 @@ Game.Menu = class Menu {
     const m = this.sel.mode;
     el.modeName.textContent = Game.Menu.MODE_NAMES[m];
     if (el.modeIcon) {
-      const ic = Game.MenuArt.icon(m);
+      const ic = Game.MenuArt.icon(m === 'cpu' ? 'versus' : m); // Versus CPU usa o medalhão das espadas
       el.modeIcon.width = ic.width;
       el.modeIcon.height = ic.height;
       el.modeIcon.getContext('2d').drawImage(ic, 0, 0);
@@ -273,6 +273,7 @@ Game.Menu = class Menu {
     const trialsTotal = Game.Trials ? Game.Trials.missions(this.sel.char, Game.Trials.KEYS).length : 0;
     el.note.textContent = {
       arcade: '4 lutas: três adversários e, no fim, a sua Sombra.',
+      cpu: 'Uma luta contra a CPU: escolha o adversário, o mapa e a dificuldade.',
       versus: 'Dois jogadores: W A S D + F G H T e setas + K L Ç O (ou controles).',
       survival: 'Lutas seguidas de 1 round, cada vez mais difíceis. Recorde: ' + best + '.',
       team: 'Monte uma equipe de 3 (toque ou J põe e tira). Quem vence fica com a vida.',
@@ -305,14 +306,14 @@ Game.Menu = class Menu {
     el.rowP2.hidden = !rows.includes(3);
     el.cfgEmpty.hidden = rows.includes(2) || rows.includes(3);
     el.levelName.textContent = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }[this.sel.level];
-    el.p2Label.textContent = m === 'training' ? 'Boneco' : m === 'chaos' ? 'Adversário' : 'Jogador 2';
+    el.p2Label.textContent = m === 'training' ? 'Boneco' : m === 'chaos' ? 'Adversário' : m === 'cpu' ? 'CPU' : 'Jogador 2';
     if (el.p2Name.dataset.key !== this.sel.p2) {
       el.p2Name.dataset.key = this.sel.p2;
       el.p2Name.textContent = Game.characters[this.sel.p2].name;
       Game.FightHud.drawFace(el.p2Face, this.sheetOf(this.sel.p2), Game.characters[this.sel.p2].portrait, true);
     }
     el.startLabel.textContent = {
-      arcade: 'LUTAR!', versus: 'LUTAR!', survival: 'COMEÇAR!', training: 'TREINAR!', free: 'JOGAR!', team: 'LUTAR!', chaos: 'CAOS!', trials: 'DESAFIAR!',
+      arcade: 'LUTAR!', cpu: 'LUTAR!', versus: 'LUTAR!', survival: 'COMEÇAR!', training: 'TREINAR!', free: 'JOGAR!', team: 'LUTAR!', chaos: 'CAOS!', trials: 'DESAFIAR!',
     }[m];
     // linha atual do teclado/controle
     el.pnRoster.classList.toggle('is-current', this.row === 0);
@@ -497,10 +498,10 @@ Game.Menu = class Menu {
 };
 
 Game.Menu.MODE_NAMES = {
-  arcade: 'Arcade', versus: 'Versus 2P', survival: 'Sobrevivência', team: 'Equipes 3x3', chaos: 'Caos', trials: 'Desafios', training: 'Treino', free: 'Fase livre',
+  arcade: 'Arcade', cpu: 'Versus CPU', versus: 'Versus 2P', survival: 'Sobrevivência', team: 'Equipes 3x3', chaos: 'Caos', trials: 'Desafios', training: 'Treino', free: 'Fase livre',
 };
 
-Game.Menu.MODES = ['arcade', 'versus', 'survival', 'team', 'chaos', 'trials', 'training', 'free'];
+Game.Menu.MODES = ['arcade', 'cpu', 'versus', 'survival', 'team', 'chaos', 'trials', 'training', 'free'];
 
 Game.VsScreen = class VsScreen {
   constructor(root, input) {

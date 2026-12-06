@@ -63,7 +63,7 @@ Game.App = class App {
     this.superBtn = els.touch.querySelector('.tbtn-super');
     this.domainBtn = els.touch.querySelector('.tbtn-domain');
     this.hud = new Game.FightHud(els.hud, els.stage);
-    this.menu = new Game.Menu(els.menu, input, { selection: saved.select, onStart: (sel) => this.begin(sel), onBack: () => this.showMenu(this.title.index) });
+    this.menu = new Game.Menu(els.menu, input, { selection: saved.select, onStart: (sel) => this.begin(sel), onBack: () => this.showMenu(this.title.index, this.title.page) });
     // KUROZ: menu principal, configurações e fundo animado
     this.scenery = new Game.Scenery(document.getElementById('scenery'));
     this.title = new Game.TitleMenu(document.getElementById('title'), input, { onChoose: (id) => this.chooseTitle(id) });
@@ -260,14 +260,14 @@ Game.App = class App {
     this.acc = 0;
   }
 
-  /** Menu principal do KUROZ (index = botão selecionado ao chegar). */
-  showMenu(index = 0) {
+  /** Menu principal do KUROZ (index = botão selecionado ao chegar; page 'lutar' = direto no submenu). */
+  showMenu(index = 0, page = 'main') {
     this.endScene();
     Game.Sound.stopMusic();
     this.screen = 'menu';
     this.menu.close();
     this.settingsMenu.close();
-    this.title.open(index);
+    this.title.open(index, page);
     this.scenery.setActive(true);
     this.renderer.setViewHeight(Game.config.view.fightHeight);
     const st = Game.stageScene('campo');
@@ -276,11 +276,19 @@ Game.App = class App {
     this.updateChrome();
   }
 
-  /** Item do menu principal: a seleção de lutador (e mapa) vem depois da escolha do modo. */
+  /**
+   * Item do menu principal ou do submenu LUTAR: a seleção de lutador (e mapa) vem depois da escolha
+   * do modo. Equipes fica no TORNEIO e a Fase livre no TREINO (2º modo de cada, ◀ ▶ na seleção).
+   */
   chooseTitle(id) {
     const groups = {
-      lutar: ['versus', 'team', 'free'], torneio: ['arcade'], sobrevivencia: ['survival'], caos: ['chaos'], desafios: ['trials'], treino: ['training'],
+      arcade: ['arcade'], versus_cpu: ['cpu'], versus_2p: ['versus'],
+      torneio: ['arcade', 'team'], sobrevivencia: ['survival'], caos: ['chaos'], desafios: ['trials'], treino: ['training', 'free'],
     };
+    if (id === 'lutar') { // (o botão LUTAR faz a transição sozinho; isto é para quem chama direto)
+      this.title.open(0, 'lutar');
+      return;
+    }
     if (groups[id]) {
       this.title.close();
       this.menu.open(groups[id]);
@@ -314,6 +322,7 @@ Game.App = class App {
       return this.startSurvival();
     }
     if (sel.mode === 'versus') return this.startVersus();
+    if (sel.mode === 'cpu') return this.startCpu();
     if (sel.mode === 'training') return this.startArenaTraining();
     if (sel.mode === 'team') {
       const mine = Game.Team.fill(sel.team);
@@ -344,6 +353,13 @@ Game.App = class App {
       p1Hp: t.hpMine[t.i], p2Hp: t.hpTheirs[t.j],
       teamView: { left: view(t.mine, t.i, t.hpMine), right: view(t.theirs, t.j, t.hpTheirs) },
     }, skipIntro ? null : info);
+  }
+
+  /** Versus CPU: uma luta contra a CPU com o adversário, o mapa e a dificuldade escolhidos. */
+  startCpu(skipIntro = false) {
+    const sel = this.selection;
+    this.launchFight(sel.stage, { p1: sel.char, p2: sel.p2, level: sel.level },
+      skipIntro ? null : 'Versus CPU · ' + Game.stages[sel.stage].name + ' · ' + this.levelName(sel.level));
   }
 
   /** Caos: uma luta contra a CPU com regras que mudam. */
@@ -488,6 +504,12 @@ Game.App = class App {
       root.dataset.result = r.result === 'draw' ? 'draw' : r.result;
       sub.textContent = r.result === 'draw' ? 'Ninguém aguentou o caos (' + score + ').' : quoteOf(r.result === 'win' ? p1 : p2);
       lines.push(['Placar:', score], ['Regras sorteadas:', String(r.fight.chaosRules || 0)]);
+      buttons = [['Revanche', 'retry'], ['Menu principal', 'menu']];
+      Game.Sound.play(r.result === 'win' ? 'win' : 'lose');
+    } else if (mode === 'cpu') {
+      title.textContent = r.result === 'win' ? 'VOCÊ VENCEU!' : r.result === 'lose' ? 'VOCÊ PERDEU' : 'EMPATE';
+      sub.textContent = r.result === 'draw' ? 'Ninguém levou a melhor (' + score + ').' : quoteOf(r.result === 'win' ? p1 : p2);
+      lines.push(['Placar:', score], ['Mapa:', Game.stages[this.selection.stage].name], ['CPU:', this.levelName(this.selection.level)]);
       buttons = [['Revanche', 'retry'], ['Menu principal', 'menu']];
       Game.Sound.play(r.result === 'win' ? 'win' : 'lose');
     } else if (mode === 'versus') {
@@ -637,6 +659,7 @@ Game.App = class App {
       this.startStage();
     } else if (act === 'retry') {
       if (this.mode === 'versus') this.startVersus();
+      else if (this.mode === 'cpu') this.startCpu();
       else if (this.mode === 'chaos') this.startChaos();
       else this.startStage();
     } else if (act === 'nextTeam') {
@@ -677,6 +700,7 @@ Game.App = class App {
     const mode = this.mode;
     if (this.screen === 'free') return this.startFree(this.selection ? this.selection.char : Game.characterOrder[0]);
     if (mode === 'versus') return this.startVersus(true);
+    if (mode === 'cpu') return this.startCpu(true);
     if (mode === 'survival') return this.startSurvival(true);
     if (mode === 'training') return this.startArenaTraining();
     if (mode === 'team') return this.startTeamBout(true);

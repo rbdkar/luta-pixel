@@ -5,11 +5,17 @@ Não precisa instalar nada nem rodar servidor: abra o `index.html` no navegador 
 
 ## Modos
 
+No menu principal (KUROZ), **LUTAR** abre um submenu com Arcade, Versus CPU e Versus 2P;
+**TORNEIO** tem Arcade e Equipes 3x3, **TREINO** tem Treino e Fase livre, e os outros itens abrem o
+modo de mesmo nome. A escolha de lutador e mapa vem depois do modo. Tema da interface (5 cores) e
+cenário animado de fundo ficam em **Configurações**.
+
 - **Arcade**: 4 lutas contra a CPU, cada uma melhor de 3 rounds de 60 s: três adversários
   sorteados entre os outros treze (Corvo, Ampulheta e Órbita lutam na casa deles: Bambuzal,
   Deserto ou Observatório; os outros num mapa sorteado) e, no fim,
   **a Sombra**, uma cópia sombria do seu lutador, no Telhado da Cidade à noite, com a CPU um
   nível mais difícil.
+- **Versus CPU**: uma luta contra a CPU escolhendo o seu lutador, o adversário, o mapa e a dificuldade.
 - **Versus 2P**: dois jogadores no mesmo teclado (ou com controles), escolhendo lutadores e mapa.
 - **Sobrevivência**: lutas seguidas de 1 round contra adversários cada vez mais fortes; a vida
   só volta 30% entre as lutas. A cada 5 lutas aparece a sua Sombra. O recorde fica salvo no navegador.
@@ -288,7 +294,9 @@ js/hud.js               vida, tontura, barra de 2 níveis, retratos, vitórias, 
                         equipe e a regra do Caos
 js/touch.js             direcional analógico e botões de toque (com vibração)
 js/ui.js                avisos, dicas, selo e combo da fase livre, info do treino, aviso de foco
-js/menu.js              menu, tela VS e painéis (resultado, pausa)
+js/menu.js              seleção de lutador e mapa, tela VS e painéis (resultado, pausa)
+js/kuroz.js             menu principal KUROZ, submenu LUTAR (com a transição), configurações e o
+                        fundo animado em camadas; js/kuroz-cenarios.js é gerado pelo build_kuroz.py
 js/app.js               telas, modos, recordes e laço principal
 js/main.js              carrega as imagens e inicia
 assets/sprites/         hood.png (Encapuzado), brasa.png (Brasa), npc.png (Óculos),

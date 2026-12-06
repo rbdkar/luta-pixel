@@ -22,10 +22,12 @@
   --kzs: var(--kz, 0.66);
 }
 
-/* moldura externa fatiada em 9 (os cantos ficam inteiros em qualquer proporção de tela) */
+/* moldura externa fatiada em 9 (os cantos ficam inteiros em qualquer proporção de tela);
+   fica por cima do palco: na transição os botões passam por baixo dela ao sair da tela */
 .kz-frame {
   position: absolute;
   inset: 0;
+  z-index: 2;
   border: calc(72px * var(--kzs)) solid transparent;
   border-image: url("../assets/kuroz/menus/vermelho/moldura_externa.png") 72 / calc(72px * var(--kzs)) stretch;
   pointer-events: none;
@@ -66,6 +68,17 @@
 }
 
 .kz-placa { width: 340px; }
+
+/* placas do menu principal e do LUTAR no mesmo lugar (centro comum); a do LUTAR em tamanho real */
+.kz-placas {
+  position: relative;
+  display: block;
+  width: 340px;
+  height: 50.5px;
+}
+
+.kz-placas .kz-placa { position: absolute; top: 0; left: 0; }
+.kz-placas .kz-placa.is-lutar { top: -2.25px; left: -15px; width: 370px; }
 .kz-filete { width: 97px; }
 .kz-filete.is-r { transform: scaleX(-1); }
 
@@ -131,6 +144,15 @@
 }
 
 .touch-mode .kz-bar { visibility: hidden; }
+
+/* submenu LUTAR: botões em tamanho real (657×93), espaçamento da referência */
+.kz-sub { top: 330px; gap: 37px; }
+.kz-sub .kz-btn { width: 657px; height: 93px; margin: 0; }
+
+/* transição: piscar de confirmação troca o sprite selecionado pelo normal (sem filtros) */
+.kz-btn.is-selected.is-blink .kz-s { visibility: hidden; }
+.kz-btn.is-selected.is-blink .kz-n { visibility: visible; }
+.kz-screen.is-busy .kz-list { pointer-events: none; }
 
 /* configurações: logo menor e mais linhas (botões sem texto + texto na mesma letra) */
 .kz-settings .kz-logo { top: 8px; width: 370px; }

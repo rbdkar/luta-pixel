@@ -41,57 +41,42 @@ Game.KUROZ_SCENERIES = {
     "animated": true,
     "parallax": 0.27,
     "files": [
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/01.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/02.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/03.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/04.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/05.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/06.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/07.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/08.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/09.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/10.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/11.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao/12.png"
-    ]
+     "assets/kuroz/cenarios/inferno_vulcanico/camadas/03_vulcao.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    },
    {
     "id": "fumaca",
     "animated": true,
     "parallax": 0.27,
     "files": [
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/01.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/02.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/03.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/04.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/05.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/06.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/07.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/08.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/09.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/10.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/11.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca/12.png"
-    ]
+     "assets/kuroz/cenarios/inferno_vulcanico/camadas/04_fumaca.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    },
    {
     "id": "lava",
     "animated": true,
     "parallax": 0.53,
     "files": [
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/01.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/02.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/03.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/04.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/05.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/06.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/07.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/08.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/09.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/10.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/11.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava/12.png"
-    ]
+     "assets/kuroz/cenarios/inferno_vulcanico/camadas/05_lava.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    },
    {
     "id": "primeiro_plano",
@@ -106,19 +91,14 @@ Game.KUROZ_SCENERIES = {
     "animated": true,
     "parallax": 0.7,
     "files": [
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/01.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/02.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/03.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/04.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/05.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/06.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/07.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/08.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/09.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/10.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/11.png",
-     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas/12.png"
-    ]
+     "assets/kuroz/cenarios/inferno_vulcanico/camadas/07_brasas.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    }
   ],
   "fallback": "assets/kuroz/cenarios/inferno_vulcanico/frames_completos/01.png"
@@ -169,38 +149,28 @@ Game.KUROZ_SCENERIES = {
     "animated": true,
     "parallax": 0.48,
     "files": [
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/01.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/02.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/03.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/04.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/05.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/06.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/07.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/08.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/09.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/10.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/11.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira/12.png"
-    ]
+     "assets/kuroz/cenarios/floresta_ancestral/camadas/04_cachoeira.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    },
    {
     "id": "reflexos_agua",
     "animated": true,
     "parallax": 0.48,
     "files": [
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/01.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/02.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/03.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/04.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/05.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/06.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/07.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/08.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/09.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/10.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/11.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua/12.png"
-    ]
+     "assets/kuroz/cenarios/floresta_ancestral/camadas/05_reflexos_agua.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    },
    {
     "id": "primeiro_plano",
@@ -215,38 +185,28 @@ Game.KUROZ_SCENERIES = {
     "animated": true,
     "parallax": 0.65,
     "files": [
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/01.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/02.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/03.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/04.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/05.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/06.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/07.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/08.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/09.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/10.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/11.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes/12.png"
-    ]
+     "assets/kuroz/cenarios/floresta_ancestral/camadas/07_vagalumes.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    },
    {
     "id": "folhas",
     "animated": true,
     "parallax": 0.83,
     "files": [
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/01.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/02.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/03.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/04.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/05.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/06.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/07.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/08.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/09.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/10.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/11.png",
-     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas/12.png"
-    ]
+     "assets/kuroz/cenarios/floresta_ancestral/camadas/08_folhas.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    }
   ],
   "fallback": "assets/kuroz/cenarios/floresta_ancestral/frames_completos/01.png"
@@ -285,19 +245,14 @@ Game.KUROZ_SCENERIES = {
     "driftAmplitudePx": 2,
     "driftPeriodMs": 14000,
     "files": [
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/01.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/02.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/03.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/04.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/05.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/06.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/07.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/08.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/09.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/10.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/11.png",
-     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos/12.png"
-    ]
+     "assets/kuroz/cenarios/tempestade_arcana/camadas/02_relampagos.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    },
    {
     "id": "montanhas",
@@ -384,19 +339,14 @@ Game.KUROZ_SCENERIES = {
     "parallax": 0.55,
     "particleLayer": true,
     "files": [
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/01.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/02.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/03.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/04.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/05.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/06.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/07.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/08.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/09.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/10.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/11.png",
-     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira/12.png"
-    ]
+     "assets/kuroz/cenarios/terras_aridas/camadas/05_poeira.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    }
   ],
   "fallback": "assets/kuroz/cenarios/terras_aridas/frames_completos/01.png"
@@ -423,19 +373,14 @@ Game.KUROZ_SCENERIES = {
     "animated": true,
     "parallax": 0.04,
     "files": [
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/01.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/02.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/03.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/04.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/05.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/06.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/07.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/08.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/09.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/10.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/11.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora/12.png"
-    ]
+     "assets/kuroz/cenarios/reino_glacial/camadas/01_ceu_aurora.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    },
    {
     "id": "montanhas_lago",
@@ -459,19 +404,14 @@ Game.KUROZ_SCENERIES = {
     "parallax": 0.0,
     "particleLayer": true,
     "files": [
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/01.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/02.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/03.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/04.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/05.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/06.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/07.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/08.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/09.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/10.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/11.png",
-     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento/12.png"
-    ]
+     "assets/kuroz/cenarios/reino_glacial/camadas/04_vento.png"
+    ],
+    "sheet": {
+     "frames": 12,
+     "cols": 4,
+     "w": 480,
+     "h": 270
+    }
    }
   ],
   "fallback": "assets/kuroz/cenarios/reino_glacial/frames_completos/01.png"

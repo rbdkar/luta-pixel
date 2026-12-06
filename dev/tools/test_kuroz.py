@@ -24,19 +24,19 @@ async def main():
         await pg.goto(URL); await pg.wait_for_timeout(1500)
         s = await pg.evaluate("() => ({ title: !document.getElementById('title').hidden, menu: !document.getElementById('menu').hidden, sc: !document.getElementById('scenery').hidden, tema: document.documentElement.dataset.theme, cen: Game.current.app.scenery.id })")
         check('abre no menu principal com fundo vermelho', s['title'] and not s['menu'] and s['sc'] and s['tema'] == 'vermelho' and s['cen'] == 'inferno_vulcanico', s)
-        # setas + Enter: 2º item (TORNEIO) abre a seleção só com o arcade
+        # setas + Enter: 2º item (TORNEIO) abre a seleção com Arcade e Equipes
         await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200)
         r = await pg.evaluate("() => { const m = Game.current.app.menu; return { open: m.isOpen, allowed: m.allowed, mode: m.sel.mode, rows: m.rows() }; }")
-        check('TORNEIO → seleção do arcade (sem linha de modo)', r['open'] and r['allowed'] == ['arcade'] and 1 not in r['rows'], r)
+        check('TORNEIO → seleção com Arcade e Equipes', r['open'] and r['allowed'] == ['arcade', 'team'] and r['mode'] == 'arcade' and 1 in r['rows'], r)
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         r = await pg.evaluate("() => ({ title: Game.current.app.title.isOpen, menu: Game.current.app.menu.isOpen })")
         check('Esc na seleção volta ao menu principal', r['title'] and not r['menu'], r)
         groups = {}
-        for item in ['LUTAR', 'SOBREVIVÊNCIA', 'CAOS', 'DESAFIOS', 'TREINO']:
+        for item in ['TORNEIO', 'SOBREVIVÊNCIA', 'CAOS', 'DESAFIOS', 'TREINO']:
             await pg.click(f'#title .kz-btn[aria-label="{item}"]'); await pg.wait_for_timeout(100)
             groups[item] = await pg.evaluate("() => Game.current.app.menu.allowed")
             await pg.click('#menu-back'); await pg.wait_for_timeout(100)
-        check('cada item abre os modos certos', groups == {'LUTAR': ['versus', 'team', 'free'], 'SOBREVIVÊNCIA': ['survival'], 'CAOS': ['chaos'], 'DESAFIOS': ['trials'], 'TREINO': ['training']}, groups)
+        check('cada item abre os modos certos', groups == {'TORNEIO': ['arcade', 'team'], 'SOBREVIVÊNCIA': ['survival'], 'CAOS': ['chaos'], 'DESAFIOS': ['trials'], 'TREINO': ['training', 'free']}, groups)
         # configurações: Enter abre, ← → mudam, Esc volta para o botão de configurações
         await pg.click('#title .kz-btn[aria-label="CONFIGURAÇÕES"]'); await pg.mouse.move(4, 4); await pg.wait_for_timeout(150)
         await pg.evaluate("() => { const s = Game.current.app.settingsMenu; s.index = 0; s.render(); }")

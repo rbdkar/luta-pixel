@@ -4,6 +4,7 @@
  *   Game.Kuroz          temas (vermelho, verde, roxo, marrom, azul), cenários e preferências
  *   Game.Scenery        fundo animado em camadas (parallax) lido dos manifestos (js/kuroz-cenarios.js)
  *   Game.TitleMenu      menu principal: LUTAR, TORNEIO, SOBREVIVÊNCIA, CAOS, DESAFIOS, TREINO, CONFIGURAÇÕES, SAIR
+ *                       e o submenu LUTAR (ARCADE, VERSUS CPU, VERSUS 2P), com transição de fliperama entre os dois
  *   Game.SettingsMenu   tema, cenário, associação automática, animação, parallax, partículas, tela cheia, áudio, controles
  *
  * Os sprites vêm de assets/kuroz/menus/<tema>/ (trocar de tema = trocar a pasta). Preferências em
@@ -189,7 +190,14 @@ Game.Scenery = class Scenery {
       const dx = Math.round((W - w) / 2 + this.px * max.x * l.parallax + drift);
       const dy = Math.round((H - h) / 2 + this.py * max.y * l.parallax);
       const imgs = entry.layers[i];
-      ctx.drawImage(imgs[l.animated ? frame : 0], dx, dy, Math.ceil(w), Math.ceil(h));
+      const sh = l.sheet;
+      if (sh) {
+        // camada animada: os quadros estão numa folha em grade (build_kuroz.py)
+        const fi = l.animated ? frame % sh.frames : 0;
+        ctx.drawImage(imgs[0], (fi % sh.cols) * sh.w, Math.floor(fi / sh.cols) * sh.h, sh.w, sh.h, dx, dy, Math.ceil(w), Math.ceil(h));
+      } else {
+        ctx.drawImage(imgs[l.animated ? frame : 0], dx, dy, Math.ceil(w), Math.ceil(h));
+      }
     });
   }
 };
@@ -244,15 +252,20 @@ Game.KzScreen = class KzScreen {
         this.render();
       }
     });
-    b.addEventListener('pointerenter', () => {
+    b.addEventListener('pointermove', () => {
+      if (this.busy) return;
       const i = this.buttons.indexOf(b);
       if (i >= 0 && i !== this.index) {
         this.index = i;
         Game.Sound.play('select');
         this.render();
+        // foco de teclado (Tab) em outro botão acompanha o destaque: Enter aperta o que está aceso
+        const f = document.activeElement;
+        if (f && f !== b && this.root.contains(f) && f.classList.contains('kz-btn')) b.focus({ preventScroll: true });
       }
     });
     b.addEventListener('click', (e) => {
+      if (this.busy || this.buttons.indexOf(b) < 0) return;
       this.index = this.buttons.indexOf(b);
       this.render();
       onClick(e);
@@ -305,21 +318,249 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
   constructor(root, input, opts) {
     super(root, input);
     this.opts = opts;
-    for (const item of Game.KUROZ_MENU.ordem) {
-      this.makeButton(item.normal, item.selecionado, item.texto, () => {
-        Game.Sound.unlock();
-        Game.Sound.play('confirm');
-        opts.onChoose(item.id);
-      });
+    this.busy = false;
+    this.tr = null;
+    const lists = root.querySelectorAll('.kz-list');
+    this.pages = { main: { list: lists[0], buttons: [] }, lutar: { list: lists[1], buttons: [] } };
+    this.placas = { main: root.querySelector('.kz-placa.is-main'), lutar: root.querySelector('.kz-placa.is-lutar') };
+    this.filetes = [...root.querySelectorAll('.kz-filete')];
+    this.build('main', Game.KUROZ_MENU.ordem, (item) => {
+      Game.Sound.unlock();
+      Game.Sound.play('confirm');
+      if (item.id === 'lutar') this.toLutar();
+      else opts.onChoose(item.id);
+    });
+    this.build('lutar', Game.KUROZ_LUTAR, (item) => {
+      Game.Sound.unlock();
+      Game.Sound.play('confirm');
+      this.start('confirm', () => opts.onChoose(item.id)); // pisca e abre a seleção (sem confirmar duas vezes)
+    });
+    this.showPage('main');
+    // os sprites do submenu ficam escondidos até a transição: decodifica antes para não engasgar ao aparecer
+    Game.Settings.on('uiTheme', () => setTimeout(() => this.warm(), 0));
+    this.warm();
+  }
+
+  warm() {
+    for (const im of this.root.querySelectorAll('.kz-sub img, .kz-placa.is-lutar')) {
+      if (im.decode) im.decode().catch(() => {});
     }
   }
 
+  build(page, items, onPick) {
+    const pg = this.pages[page];
+    this.list = pg.list;
+    this.buttons = pg.buttons;
+    for (const item of items) this.makeButton(item.normal, item.selecionado, item.texto, () => onPick(item));
+  }
+
+  /** Abre direto numa página (sem animação): ao voltar da seleção cai no LUTAR com o modo escolhido. */
+  open(index = 0, page = 'main') {
+    this.stop();
+    this.showPage(page);
+    super.open(index);
+  }
+
+  close() {
+    this.stop();
+    super.close();
+  }
+
+  /** Mostra uma página e limpa tudo o que a transição mexeu. */
+  showPage(page) {
+    this.page = page;
+    const lutar = page === 'lutar';
+    this.pages.main.list.hidden = lutar;
+    this.pages.lutar.list.hidden = !lutar;
+    this.placas.main.hidden = lutar;
+    this.placas.lutar.hidden = !lutar;
+    for (const f of this.filetes) f.hidden = lutar; // a referência do LUTAR não tem os filetes
+    for (const el of [...this.pages.main.buttons, ...this.pages.lutar.buttons, this.placas.main, this.placas.lutar, ...this.filetes]) {
+      el.style.transform = '';
+      el.style.clipPath = '';
+      el.style.opacity = '';
+      el.classList.remove('is-blink');
+    }
+    this.list = this.pages[page].list;
+    this.buttons = this.pages[page].buttons;
+    this.root.setAttribute('aria-label', lutar ? 'Lutar' : 'Menu principal');
+  }
+
   back() {
+    if (this.page === 'lutar') {
+      Game.Sound.play('select');
+      this.start('back');
+      return;
+    }
     this.index = this.buttons.length - 1; // Esc no menu principal leva até "Sair"
     this.render();
   }
+
+  toLutar() {
+    this.start('fwd');
+  }
+
+  /** kind: 'fwd' (menu → LUTAR), 'back' (LUTAR → menu) ou 'confirm' (só o piscar, depois then()). */
+  start(kind, then) {
+    if (this.busy) return;
+    const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const kz = parseFloat(document.documentElement.style.getPropertyValue('--kz')) || 0.66;
+    const px = kz * (window.devicePixelRatio || 1); // pixels da tela por pixel do palco
+    const T = kind === 'back' ? Game.TitleMenu.BACK : Game.TitleMenu.FWD;
+    this.tr = {
+      kind, then, reduce, T, t0: performance.now(), px,
+      dist: window.innerWidth / kz / 2 + 657 / 2 + 60, // até sair da tela (em pixels do palco)
+      from: kind === 'back' ? this.pages.lutar : this.pages.main,
+      to: kind === 'back' ? this.pages.main : this.pages.lutar,
+      sel: this.buttons[this.index],
+      selIndex: this.index,
+      // só o foco de teclado (Tab) passa para a página nova; clique de mouse não deixa foco
+      hadFocus: this.root.contains(document.activeElement) && document.activeElement.matches(':focus-visible'),
+    };
+    this.busy = true;
+    this.root.classList.add('is-busy');
+    if (kind !== 'confirm' && !reduce) {
+      // quem entra começa fora da tela, do lado oposto ao da saída
+      const side = kind === 'fwd' ? 1 : -1;
+      const toIndex = this.landingIndex(kind === 'fwd' ? 'lutar' : 'main');
+      this.tr.to.buttons.forEach((b, i) => {
+        b.style.transform = 'translate(' + this.snap(side * this.tr.dist) + 'px,0)';
+        b.classList.toggle('is-selected', i === toIndex); // já entra com o destaque no lugar certo
+      });
+      this.tr.to.list.hidden = false;
+      const inPlaca = kind === 'fwd' ? this.placas.lutar : this.placas.main;
+      inPlaca.style.clipPath = 'inset(0 50% 0 50%)';
+      inPlaca.hidden = false;
+      if (kind === 'back') for (const f of this.filetes) { f.style.opacity = '0'; f.hidden = false; }
+    }
+    this.step(this.tr.t0);
+  }
+
+  /** Para a transição na hora (tela fechada no meio, por exemplo). */
+  stop() {
+    if (!this.tr) return;
+    this.tr = null;
+    this.busy = false;
+    this.root.classList.remove('is-busy');
+  }
+
+  snap(x) {
+    const k = this.tr ? this.tr.px : 1;
+    return Math.round(x * k) / k;
+  }
+
+  /** Um quadro da transição (chamado pelo laço do jogo; nada de laço próprio). */
+  step(now) {
+    const tr = this.tr;
+    const T = tr.T;
+    const t = now - tr.t0;
+    const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+    // piscar de confirmação (sprite normal ↔ selecionado, sem filtros) e o botão afunda 3 px
+    if (tr.sel && (tr.kind === 'fwd' || tr.kind === 'confirm')) {
+      tr.sel.classList.toggle('is-blink', (t >= 40 && t < 80));
+      tr.pressY = t < 70 ? 3 : 0;
+    } else {
+      tr.pressY = 0;
+    }
+    const end = tr.kind === 'confirm' || tr.reduce ? 120 : T.end;
+    if (tr.kind === 'confirm' || tr.reduce) {
+      if (tr.sel) tr.sel.style.transform = tr.pressY ? 'translate(0,' + tr.pressY + 'px)' : '';
+      if (t >= end) this.finish();
+      return;
+    }
+    const out = tr.kind === 'fwd' ? -1 : 1; // ida: saem pela esquerda; volta: pela direita
+    const D = tr.dist;
+    // saída: ordem a partir do botão escolhido; recuo de 8 px e depois acelera para fora
+    tr.from.buttons.forEach((b, i) => {
+      const order = tr.kind === 'fwd' ? Math.abs(i - tr.selIndex) : i;
+      const p = clamp((t - (T.outStart + order * T.outStagger)) / T.outDur);
+      let d = 0;
+      if (p > 0 && p < 0.25) d = -8 * (p / 0.25);
+      else if (p >= 0.25) d = -8 + (D + 8) * ((p - 0.25) / 0.75) ** 2;
+      const y = b === tr.sel ? tr.pressY : 0;
+      b.style.transform = 'translate(' + this.snap(out * d) + 'px,' + y + 'px)';
+    });
+    // placa: a antiga fecha para o centro, a nova abre do centro (em passos, sem esticar o sprite)
+    const oldP = tr.kind === 'fwd' ? this.placas.main : this.placas.lutar;
+    const newP = tr.kind === 'fwd' ? this.placas.lutar : this.placas.main;
+    const q1 = Math.ceil(clamp((t - T.plateOut) / 80) * 4) / 4;
+    oldP.style.clipPath = 'inset(0 ' + q1 * 50 + '% 0 ' + q1 * 50 + '%)';
+    const p2 = clamp((t - T.plateIn) / 90);
+    const q2 = Math.ceil(p2 * 5) / 5;
+    newP.style.clipPath = 'inset(0 ' + (1 - q2) * 50 + '% 0 ' + (1 - q2) * 50 + '%)';
+    const settle = t - (T.plateIn + 90);
+    newP.style.transform = p2 < 1 ? 'translate(0,-3px)' : settle < 40 ? 'translate(0,2px)' : '';
+    // filetes: na ida recolhem para fora e somem com a placa antiga; na volta reaparecem com a nova
+    const fq = tr.kind === 'fwd' ? q1 : 1 - q2;
+    this.filetes.forEach((f, i) => {
+      const dx = this.snap((i === 0 ? -1 : 1) * 20 * fq);
+      f.style.transform = 'translate(' + dx + 'px,0)' + (i === 1 ? ' scaleX(-1)' : '');
+      f.style.opacity = String(1 - fq);
+    });
+    // entrada pelo lado oposto, um de cada vez: passa 10 px do lugar e assenta
+    tr.to.buttons.forEach((b, i) => {
+      const p = clamp((t - (T.inStart + i * T.inStagger)) / T.inDur);
+      let rem;
+      if (p < 0.7) rem = D * (1 - (1 - (1 - p / 0.7) ** 3));
+      else if (p < 0.85) rem = -10 * ((p - 0.7) / 0.15);
+      else rem = -10 * (1 - (p - 0.85) / 0.15);
+      b.style.transform = 'translate(' + this.snap(-out * rem) + 'px,0)';
+    });
+    if (t >= end) this.finish();
+  }
+
+  finish() {
+    const tr = this.tr;
+    this.stop();
+    if (tr.sel) tr.sel.classList.remove('is-blink');
+    this.input.clearPresses(); // o que foi apertado durante a transição não vale
+    if (tr.kind === 'confirm') {
+      if (tr.sel) tr.sel.style.transform = '';
+      if (this.isOpen && tr.then) tr.then();
+      return;
+    }
+    const page = tr.kind === 'fwd' ? 'lutar' : 'main';
+    this.showPage(page);
+    this.index = this.landingIndex(page);
+    this.render();
+    if (tr.hadFocus) this.buttons[this.index].focus({ preventScroll: true });
+  }
+
+  /** Onde a seleção cai ao chegar: ARCADE no submenu; LUTAR ao voltar para o menu principal. */
+  landingIndex(page) {
+    return page === 'lutar' ? 0 : Math.max(0, Game.KUROZ_MENU.ordem.findIndex((i) => i.id === 'lutar'));
+  }
+
+  frame() {
+    if (!this.isOpen) return;
+    if (this.tr) {
+      this.input.clearPresses(); // nada de confirmações duplicadas durante a transição
+      this.step(performance.now());
+      return;
+    }
+    super.frame();
+  }
 };
 
+/** Submenu LUTAR (sprites do pacote kuroz_lutar, na mesma pasta do tema). */
+Game.KUROZ_LUTAR = [
+  { id: 'arcade', texto: 'ARCADE', normal: 'botao_arcade_normal.png', selecionado: 'botao_arcade_selecionado.png' },
+  { id: 'versus_cpu', texto: 'VERSUS CPU', normal: 'botao_versus_cpu_normal.png', selecionado: 'botao_versus_cpu_selecionado.png' },
+  { id: 'versus_2p', texto: 'VERSUS 2P', normal: 'botao_versus_2p_normal.png', selecionado: 'botao_versus_2p_selecionado.png' },
+];
+
+/*
+ * Transição de fliperama entre o menu principal e o LUTAR (ms desde a confirmação):
+ *   ida   0–120 o botão pisca (sprite selecionado ↔ normal) e afunda 3 px
+ *         100+  os botões do menu saem pela esquerda, um atrás do outro, com um recuo curto antes
+ *         150+  a placa fecha para o centro e a do LUTAR abre (fendas em 4–5 passos, sem deformar)
+ *         270+  ARCADE, VERSUS CPU e VERSUS 2P entram pela direita, 60 ms de intervalo, passam 10 px e assentam
+ *   volta (Esc): o contrário, ~510 ms; os botões do menu entram pela esquerda e LUTAR fica selecionado.
+ * Logo, moldura, barra de comandos e o fundo animado não mexem. Deslocamentos arredondados para pixels
+ * inteiros da tela (contorno nítido). Com "reduzir movimento" do sistema só sobra o piscar.
+ */
+Game.TitleMenu.FWD = { blink: 120, outStart: 100, outStagger: 14, outDur: 130, plateOut: 150, plateIn: 230, inStart: 270, inStagger: 60, inDur: 200, end: 600 };
+Game.TitleMenu.BACK = { blink: 0, outStart: 0, outStagger: 25, outDur: 130, plateOut: 60, plateIn: 140, inStart: 150, inStagger: 26, inDur: 180, end: 520 };
 Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
   constructor(root, input, opts) {
     super(root, input);

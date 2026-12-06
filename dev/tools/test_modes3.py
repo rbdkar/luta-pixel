@@ -32,7 +32,7 @@ async def main():
 
         # ---------- EQUIPES
         print('== Equipes 3x3')
-        await pg.click('#title .kz-btn[aria-label="LUTAR"]')   # menu principal → seleção (Versus, Equipes, Fase livre)
+        await pg.click('#title .kz-btn[aria-label="TORNEIO"]')   # menu principal → seleção (Arcade, Equipes)
         await pg.click('#row-mode [data-value=team]')
         cards = await pg.query_selector_all('#roster .card')
         await cards[10].click()
