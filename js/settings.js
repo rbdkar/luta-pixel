@@ -32,6 +32,8 @@ Game.Settings = (() => {
     bgAnimated: null,             // null = segue a preferência do sistema por menos movimento
     bgParallax: true,
     bgParticles: true,
+    muted: false,                 // som desligado
+    musicOn: true,                // música ligada
   };
   let data = Object.assign({}, DEFAULTS);
   try {

@@ -79,6 +79,7 @@ Game.Scenery = class Scenery {
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerleave', () => { this.mx = 0; this.my = 0; });
     document.addEventListener('visibilitychange', () => this.sync());
+    for (const k of ['bgAnimated', 'bgParallax', 'bgParticles']) Game.Settings.on(k, () => this.invalidate());
     this.tick = (now) => this.frame(now);
   }
 
@@ -111,12 +112,14 @@ Game.Scenery = class Scenery {
     if (this.id === id) return;
     this.id = id;
     for (const k of Object.keys(this.cache)) if (k !== id) delete this.cache[k];
-    this.load(id).then(() => { if (this.id === id) this.draw(performance.now()); });
+    this.load(id).then(() => { if (this.id === id) this.invalidate(); });
+    this.invalidate();
   }
 
   setActive(on) {
     this.active = on;
     this.canvas.hidden = !on;
+    if (on) this.dirty = true;
     this.sync();
   }
 
@@ -130,10 +133,22 @@ Game.Scenery = class Scenery {
     }
   }
 
+  /** Algo mudou (configuração, cenário, tela): desenha de novo no próximo quadro. */
+  invalidate() {
+    this.dirty = true;
+    this.sync();
+  }
+
   frame(now) {
     this.raf = 0;
-    this.draw(now);
-    if (this.active && !document.hidden) this.raf = requestAnimationFrame(this.tick);
+    const moving = Game.Kuroz.animated();
+    const entry = this.cache[this.id];
+    if (moving || this.dirty || !entry || !entry.ready) {
+      this.draw(now);
+      this.dirty = !(entry && (entry.ready || entry.fallback));
+    }
+    // parado (animação desligada / movimento reduzido): o laço dorme até algo mudar
+    if (this.active && !document.hidden && (moving || this.dirty)) this.raf = requestAnimationFrame(this.tick);
   }
 
   draw(now) {
@@ -222,6 +237,13 @@ Game.KzScreen = class KzScreen {
       im.src = Game.Kuroz.sprite(file);
       b.appendChild(im);
     }
+    b.addEventListener('focus', () => {
+      const i = this.buttons.indexOf(b);
+      if (i >= 0 && i !== this.index) {
+        this.index = i;
+        this.render();
+      }
+    });
     b.addEventListener('pointerenter', () => {
       const i = this.buttons.indexOf(b);
       if (i >= 0 && i !== this.index) {
@@ -255,12 +277,23 @@ Game.KzScreen = class KzScreen {
       this.index = (this.index + dy + n) % n;
       Game.Sound.play('select');
       this.render();
+      // com o foco num botão (Tab), o foco acompanha a seta
+      if (this.root.contains(document.activeElement) && document.activeElement.classList.contains('kz-btn')) {
+        this.buttons[this.index].focus({ preventScroll: true });
+      }
     }
     const dx = (inp.consumePress('right') ? 1 : 0) - (inp.consumePress('left') ? 1 : 0);
     if (dx) this.side(dx);
     inp.consumePress('jump');
-    if (inp.consumePress('confirm')) this.buttons[this.index].click();
-    if (inp.consumePress('pause')) this.back();
+    // o Start do controle manda "pausa" e "confirmar" juntos: confirmar ganha; Esc sozinho volta
+    const ok = inp.consumePress('confirm');
+    const back = inp.consumePress('pause');
+    if (ok) this.activate();
+    else if (back) this.back();
+  }
+
+  activate() {
+    this.buttons[this.index].click();
   }
 
   side() {}
@@ -309,8 +342,8 @@ Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
     this.rows = [
       Object.assign({ label: 'TEMA' }, cycle(Game.Kuroz.THEMES, () => Game.Kuroz.theme().id, (v) => S.set('uiTheme', v))),
       Object.assign({ label: 'CENÁRIO' }, cycle(sceneries, () => Game.Kuroz.sceneryId(), (v) => {
-        S.set('linkScenery', false); // escolher um cenário desliga a associação automática
         S.set('scenery', v);
+        S.set('linkScenery', false); // escolher um cenário desliga a associação automática
       })),
       Object.assign({ label: 'ASSOCIAR AO TEMA' }, onOff('linkScenery', 'SIM', 'NÃO')),
       Object.assign({ label: 'FUNDO ANIMADO' }, onOff('bgAnimated')),
@@ -358,6 +391,7 @@ Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
       row.el.firstChild.textContent = row.label;
       row.el.lastChild.textContent = v ? '‹ ' + v + ' ›' : '';
       row.el.classList.toggle('is-center', !v);
+      row.el.parentNode.setAttribute('aria-label', v ? row.label + ': ' + v : row.label);
     }
   }
 
@@ -370,19 +404,51 @@ Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
   }
 
   showControls(on) {
+    const was = !this.controls.hidden;
     this.controls.hidden = !on;
-    if (on) {
-      // os mesmos controles da pausa (uma fonte só)
-      const src = document.querySelector('#pause .howto dl');
-      const box = this.controls.querySelector('.kz-controls-list');
-      if (src && !box.firstChild) box.appendChild(src.cloneNode(true));
+    this.root.classList.toggle('is-controls', on); // a lista some atrás do painel
+    if (on) this.controls.querySelector('.kz-controls-list').replaceChildren(Game.SettingsMenu.controlsList());
+    if (was && !on) this.input.clearPresses(); // teclas apertadas com o painel aberto não valem depois
+  }
+
+  /** Teclas tiradas da configuração do jogo (Game.config.keys e keysVersus), montadas toda vez. */
+  static controlsList() {
+    const name = (code) => ({ ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Espaço', Escape: 'Esc', Enter: 'Enter',
+      NumpadEnter: 'Enter (num.)', Semicolon: 'Ç', Slash: ';' })[code] || code.replace(/^Key|^Digit/, '');
+    const keys = (list) => (list || []).map(name).join(' / ');
+    const k = Game.config.keys;
+    const rows = [
+      ['Andar', keys(k.left) + '  ·  ' + keys(k.right) + ' (para trás defende)'],
+      ['Pular', keys(k.jump)], ['Agachar', keys(k.down)], ['Soco (combo)', keys(k.punch)], ['Especial', keys(k.special)],
+      ['Segundo especial', '↓ + ' + keys(k.special)], ['Super (meia barra)', keys(k.super)], ['Domínio (barra cheia)', keys(k.domain)],
+      ['Pausa / voltar', keys(k.pause)], ['Confirmar', keys(k.confirm)], ['Som', keys(k.mute)],
+    ];
+    const v = Game.config.keysVersus;
+    if (v && v.p1 && v.p2) {
+      const pk = (p) => ['left', 'right', 'up', 'down'].map((a) => keys(p[a]).split(' / ')[0]).join(' ') + ' + ' +
+        ['punch', 'special', 'super', 'domain'].map((a) => keys(p[a]).split(' / ')[0]).join(' ');
+      rows.push(['Versus: jogador 1', pk(v.p1)], ['Versus: jogador 2', pk(v.p2)]);
     }
+    rows.push(['Controle', 'funciona (Start pausa e confirma)'], ['Celular', 'botões na tela durante a luta']);
+    const dl = document.createElement('dl');
+    for (const [a, b] of rows) {
+      const dt = document.createElement('dt');
+      dt.textContent = a;
+      const dd = document.createElement('dd');
+      dd.textContent = b;
+      dl.append(dt, dd);
+    }
+    return dl;
   }
 
   frame() {
     if (!this.isOpen) return;
     if (!this.controls.hidden) {
-      if (this.input.consumePress('pause') || this.input.consumePress('confirm')) this.showControls(false);
+      const inp = this.input;
+      const box = this.controls;
+      if (inp.consumePress('down')) box.scrollTop += 40;   // as setas rolam a lista
+      if (inp.consumePress('up')) box.scrollTop -= 40;
+      if (inp.consumePress('pause') || inp.consumePress('confirm')) this.showControls(false);
       return;
     }
     super.frame();

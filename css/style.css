@@ -301,7 +301,7 @@ kbd + kbd { margin-left: 3px; }
 .toast {
   position: absolute;
   left: 50%;
-  z-index: 3;
+  z-index: 25; /* acima do fundo animado e das telas de menu */
   margin: 0;
   transform: translateX(-50%);
   pointer-events: none;

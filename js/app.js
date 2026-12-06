@@ -63,7 +63,7 @@ Game.App = class App {
     this.superBtn = els.touch.querySelector('.tbtn-super');
     this.domainBtn = els.touch.querySelector('.tbtn-domain');
     this.hud = new Game.FightHud(els.hud, els.stage);
-    this.menu = new Game.Menu(els.menu, input, { selection: saved.select, onStart: (sel) => this.begin(sel), onBack: () => this.showMenu() });
+    this.menu = new Game.Menu(els.menu, input, { selection: saved.select, onStart: (sel) => this.begin(sel), onBack: () => this.showMenu(this.title.index) });
     // KUROZ: menu principal, configurações e fundo animado
     this.scenery = new Game.Scenery(document.getElementById('scenery'));
     this.title = new Game.TitleMenu(document.getElementById('title'), input, { onChoose: (id) => this.chooseTitle(id) });
@@ -75,6 +75,14 @@ Game.App = class App {
     };
     for (const k of ['uiTheme', 'scenery', 'linkScenery']) Game.Settings.on(k, restyle);
     restyle();
+    // som e música: salvos nas configurações (valem também para a pausa e a tecla M)
+    const snd = Game.Sound;
+    const setMuted = snd.setMuted.bind(snd);
+    const setMusic = snd.setMusic.bind(snd);
+    snd.setMuted = (v) => { setMuted(v); Game.Settings.set('muted', v); this.settingsMenu.render(); };
+    snd.setMusic = (v) => { setMusic(v); Game.Settings.set('musicOn', v); this.settingsMenu.render(); };
+    setMuted(!!Game.Settings.get('muted'));
+    setMusic(Game.Settings.get('musicOn') !== false);
     this.vs = new Game.VsScreen(els.vs, input);
     this.result = new Game.PanelScreen(els.result, input);
     this.pauseScreen = new Game.PanelScreen(els.pause, input);
@@ -851,7 +859,7 @@ Game.App = class App {
       }
     }
     this.updateMusic();
-    if (this.scene) {
+    if (this.scene && !this.scenery.active) { // nos menus o fundo animado cobre a tela: nada a desenhar embaixo
       const live = !this.paused && (this.isPlaying || this.screen === 'result');
       this.scene.draw(this.renderer, live ? this.acc / this.step : 1);
     }

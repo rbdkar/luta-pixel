@@ -431,13 +431,15 @@ Game.Menu = class Menu {
       this.render();
     }
     inp.consumePress('jump'); // Espaço confirma (pela ação confirm); o pulo é descartado
-    if (inp.consumePress('pause')) {
-      this.back();
-      return;
-    }
-    if (inp.consumePress('confirm')) {
+    // o Start do controle manda "pausa" e "confirmar" juntos: confirmar ganha; Esc sozinho volta
+    const ok = inp.consumePress('confirm');
+    const back = inp.consumePress('pause');
+    if (ok) {
       if (this.sel.mode === 'team' && this.row === 0) this.toggleTeam(this.sel.char); // Equipes: J/Enter põe ou tira
       else this.start();
+    } else if (back) {
+      this.back();
+      return;
     }
     this.drawShowcase(dt);
   }

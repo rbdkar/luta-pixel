@@ -174,11 +174,13 @@
   overflow: auto;
   transform: translateX(-50%);
   border: 3px solid var(--kz-accent, #ff3b3b);
-  background: rgba(6, 3, 6, 0.94);
+  background: #060306;
   box-shadow: 0 0 0 3px #050308, inset 0 0 0 2px var(--kz-deep, #7a0d14);
   color: #f3e1dc;
   font-size: 22px;
 }
+
+.kz-settings.is-controls .kz-list { visibility: hidden; }
 
 .kz-controls dl {
   display: grid;

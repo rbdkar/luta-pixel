@@ -87,6 +87,20 @@ async def main():
         check('um laço por quadro (sem multiplicar)', 30 <= loops['perSec'] <= 75, loops)
         check('fundo parado e escondido na luta', loops['inFight'] == 0 and loops['hidden'], loops)
         check('pausa → Menu principal volta ao menu com fundo', loops['title'] and loops['active'] and loops['back'] > 10, loops)
+        # parado: o laço dorme (nada redesenha); Start do controle (pausa+confirmar) confirma na seleção
+        extra = await pg.evaluate("""async () => { const app = Game.current.app; const sc = app.scenery; let calls = 0; const orig = sc.draw.bind(sc);
+          sc.draw = (t) => { calls++; orig(t); }; Game.Settings.set('bgAnimated', false); await new Promise((r) => setTimeout(r, 200));
+          calls = 0; await new Promise((r) => setTimeout(r, 600)); const still = calls; Game.Settings.set('bgAnimated', null); sc.draw = orig;
+          app.chooseTitle('torneio'); const inp = Game.current.input; inp.presses = inp.presses || {};
+          const press = (a) => { if (inp.press) inp.press(a); else inp.presses[a] = true; };
+          press('pause'); press('confirm'); await new Promise((r) => setTimeout(r, 200));
+          const started = app.screen; app.vs.finish && app.vs.finish(); app.showMenu();
+          app.chooseTitle('configuracoes'); app.settingsMenu.showControls(true);
+          const ctl = document.querySelectorAll('#settings .kz-controls dt').length; app.settingsMenu.showControls(false); app.settingsMenu.back();
+          const z = getComputedStyle(document.querySelector('.toast') || document.body).zIndex;
+          return { still, started, ctl, z }; }""")
+        check('fundo parado não redesenha', extra['still'] == 0, extra)
+        check('painel de controles com as teclas', extra['ctl'] >= 10, extra)
         # custo de desenho
         cost = await pg.evaluate("() => { const sc = Game.current.app.scenery; const t0 = performance.now(); for (let i = 0; i < 200; i++) sc.draw(performance.now()); return (performance.now() - t0) / 200; }")
         check('desenho do fundo barato', cost < 4, '%.2f ms por quadro' % cost)

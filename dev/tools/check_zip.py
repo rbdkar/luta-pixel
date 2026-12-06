@@ -9,9 +9,12 @@ async def main():
         pg.on('pageerror', lambda e: errors.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(1200)
         out = []
-        for mode, card in [('chaos', 10), ('trials', 11), ('team', 11)]:
+        # menu principal (KUROZ) → modo; Equipes fica dentro de LUTAR
+        for mode, item, card in [('chaos', 'CAOS', 10), ('trials', 'DESAFIOS', 11), ('team', 'LUTAR', 11)]:
             await pg.evaluate("() => Game.current.app.showMenu()"); await pg.wait_for_timeout(200)
-            await pg.click('#row-mode [data-value=%s]' % mode)
+            await pg.click('#title .kz-btn[aria-label="%s"]' % item); await pg.wait_for_timeout(150)
+            if mode == 'team': await pg.click('#row-mode [data-value=team]')
+            if mode == 'trials': await pg.evaluate("() => { Game.current.app.menu.row = 5; }")
             cards = await pg.query_selector_all('#roster .card')
             await cards[card].click()
             await pg.click('#start-btn'); await pg.wait_for_timeout(300)
