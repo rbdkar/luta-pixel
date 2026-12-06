@@ -388,3 +388,21 @@ Game.characterOrder = ['hood', 'glasses', 'welder', 'brasa', 'gelida', 'trovao',
 
 // A versão sombria (chefe do arcade) tem frases próprias
 Game.shadowQuotes = ['Eu sou o que você esconde.', 'Cada golpe seu, eu já conhecia.', 'Ninguém foge da própria sombra.'];
+
+// Uma linha por golpe para o painel "Habilidades" da tela de seleção (js/menu.js).
+Game.SKILLS = {
+  hood: { combo: 'Três golpes seguidos', special: 'Segure K para carregar', super: 'Raio que cruza a tela', domain: 'Bolas carregadas em série' },
+  glasses: { combo: 'Soco, soco e chute', special: 'Arremessa um livro', super: 'Cinco livros seguidos', domain: 'Três livros de uma vez' },
+  welder: { combo: 'Soco, soco e chute', special: 'Maçarico na frente', special2: 'Derruba um portão', super: 'Jaula soldada que explode', domain: 'Solda os pés no chão' },
+  brasa: { combo: 'Três golpes seguidos', special: 'Gancho contra pulos', super: 'Sobe girando em chamas', domain: 'Todo golpe queima' },
+  gelida: { combo: 'Três golpes; mergulho no ar', special: 'Gelo que congela', super: 'Onda de neve que congela', domain: 'Três picos de gelo' },
+  trovao: { combo: 'Três golpes seguidos', special: 'Teleporta para trás', special2: 'Raio no adversário', super: 'Seis raios seguidos', domain: 'Teleporte e raio duplo' },
+  corvo: { combo: 'Três golpes seguidos', special: 'Usa o golpe copiado', special2: 'Contra-ataque', super: 'Bando de corvos', domain: 'Cópias sem espera' },
+  ampulheta: { combo: 'Três golpes seguidos', special: 'Bolha de câmera lenta', special2: 'Rebobina 1 segundo', super: 'Só ela se mexe', domain: 'Rival sempre lento' },
+  orbita: { combo: 'Três golpes; plana no ar', special: 'Buraco negro que puxa', special2: 'Faz o rival flutuar', super: 'Estrela que explode', domain: 'Gravidade baixa' },
+  marionete: { combo: 'Três golpes seguidos', special: 'Fio que prende e puxa', special2: 'Troca os controles', super: 'O rival dança nos fios', domain: 'Rival sempre no fio' },
+  pavio: { combo: 'Três golpes seguidos', special: 'Bomba no adversário', special2: 'Bomba-relógio grudenta', super: 'Barril que rola', domain: 'Bombas e minas' },
+  ademoir: { combo: 'Estocada, lado e cima', special: 'Raiz em duas curvas', special2: 'Cajado vira armadura', super: 'Investida do carvalho', domain: 'Floresta que fortalece' },
+  dama: { combo: 'Soco, direto e chute alto', special: 'Peão que captura', special2: 'Salto em L e pisão', super: 'Mate das peças', domain: 'Parado é proibido' },
+  pierre: { combo: 'Socos com teia e chute', special: 'Fio que corta de longe', special2: 'Combo que fura defesa', super: 'Patadas de aranha', domain: 'Leque de fios e casulo' },
+};

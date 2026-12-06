@@ -3,7 +3,7 @@
 Por que embutir: abrindo o index.html direto do disco (file://), alguns navegadores bloqueiam
 fontes em outra pasta. Em base64 dentro do CSS a fonte sempre carrega, sem internet.
 Fontes (licença SIL OFL 1.1, textos em assets/fonts/OFL-*.txt), baixadas dos pacotes npm
-@fontsource/jersey-10 e @fontsource/pixelify-sans (subconjunto latin: tem ç ã õ é ê í ó ú à).
+@fontsource/jersey-10, @fontsource/pixelify-sans e @fontsource/jacquard-24 (subconjunto latin: tem ç ã õ é ê í ó ú à).
 
   python3 dev/tools/fonts_embed.py
 """
@@ -15,6 +15,8 @@ FACES = [
     ('Jersey 10', 400, 'jersey-10-latin-400-normal.woff2'),
     ('Pixelify Sans', 400, 'pixelify-sans-latin-400-normal.woff2'),
     ('Pixelify Sans', 600, 'pixelify-sans-latin-600-normal.woff2'),
+    # títulos góticos da interface (nome do jogo e dos lutadores): @fontsource/jacquard-24, OFL 1.1
+    ('Jacquard 24', 400, 'jacquard-24-latin-400-normal.woff2'),
 ]
 out = ['/* GERADO por dev/tools/fonts_embed.py — não edite à mão. Fontes OFL 1.1 (assets/fonts/OFL-*.txt). */']
 for family, weight, name in FACES:

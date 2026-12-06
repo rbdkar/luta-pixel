@@ -37,91 +37,81 @@ Game.Menu = class Menu {
     if (!Game.Menu.MODES.includes(this.sel.mode)) this.sel.mode = 'arcade';
     this.sel.team = (Array.isArray(this.sel.team) ? this.sel.team : []).filter((k, i, a) => Game.characters[k] && a.indexOf(k) === i).slice(0, 3);
     this.row = 0;
-    this.roster = root.querySelector('#roster');
-    this.info = root.querySelector('#card-info');
-    this.rowMode = root.querySelector('#row-mode');
-    this.rowLevel = root.querySelector('#row-level');
-    this.startBtn = root.querySelector('#start-btn');
-    this.keysHint = root.querySelector('#menu-keys');
-    this.rowP2 = root.querySelector('#row-p2');
-    this.rowStage = root.querySelector('#row-stage');
-    this.p2Label = root.querySelector('#p2-label');
-    this.note = root.querySelector('#menu-note');
-    this.teamStrip = root.querySelector('#team-strip');
+    this.time = 0;
+    const $ = (id) => root.querySelector('#' + id);
+    this.el = {
+      roster: $('roster'), info: $('card-info'), infoFace: $('info-face'), infoName: $('info-name'), infoSpecial: $('info-special'),
+      skills: $('skills'), rowMode: $('row-mode'), modeName: $('mode-name'), note: $('menu-note'), rowStage: $('row-stage'),
+      mapImg: $('map-img'), mapName: $('map-name'), mapAuto: $('map-auto'), rowLevel: $('row-level'), levelName: $('level-name'),
+      rowP2: $('row-p2'), p2Label: $('p2-label'), p2Face: $('p2-face'), p2Name: $('p2-name'), cfgEmpty: $('cfg-empty'),
+      start: $('start-btn'), startLabel: $('start-label'), keys: $('menu-keys'), teamStrip: $('team-strip'), show: $('show-canvas'), showBox: $('showcase'),
+      bg: $('menu-bg'), pnRoster: $('pn-roster'), pnMode: $('pn-mode'), pnMap: $('pn-map'), pnConfig: $('pn-config'),
+    };
+    // nomes antigos (app.js e testes usam)
+    this.roster = this.el.roster;
+    this.startBtn = this.el.start;
+    this.rowMode = this.el.rowMode;
     this.cards = Game.characterOrder.map((key) => this.makeCard(key));
-    const chip = (row, value, label, onPick) => {
+    this.sheets = {};
+    this.anims = {};
+
+    // pontinhos do mapa (um por mapa; o do modo já vem no HTML)
+    for (const key of Game.stageOrder) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip chip-mini';
+      b.className = 'chip dot';
       b.setAttribute('role', 'radio');
-      b.dataset.value = value;
-      b.textContent = label;
+      b.dataset.value = key;
+      b.title = Game.stages[key].name;
+      b.setAttribute('aria-label', Game.stages[key].name);
+      this.el.rowStage.appendChild(b);
+    }
+    const pick = (row, rowNum, apply) => {
+      for (const b of row.querySelectorAll('.chip')) {
+        b.addEventListener('click', (e) => {
+          apply(b.dataset.value);
+          this.row = rowNum;
+          Game.Sound.play('select');
+          this.render();
+          if (e.detail > 0) b.blur();
+        });
+      }
+    };
+    pick(this.el.rowMode, 1, (v) => { this.sel.mode = v; });
+    pick(this.el.rowStage, 4, (v) => { this.sel.stage = v; });
+    // setas ◀ ▶ dos seletores
+    for (const b of root.querySelectorAll('.arrow')) {
       b.addEventListener('click', (e) => {
-        onPick(value);
-        Game.Sound.play('select');
-        this.render();
+        this.shift(Number(b.dataset.row), Number(b.dataset.dir));
         if (e.detail > 0) b.blur();
       });
-      row.appendChild(b);
-    };
-    for (const key of Game.characterOrder) {
-      chip(this.rowP2, key, Game.characters[key].name, (v) => { this.sel.p2 = v; this.row = 3; });
     }
-    for (const key of Game.stageOrder) {
-      chip(this.rowStage, key, Game.stages[key].name, (v) => { this.sel.stage = v; this.row = 4; });
-    }
-
-    // Depois de um clique/toque o foco sai do botão: assim Enter sempre começa a luta
-    const dropFocus = (e, el) => {
-      if (e.detail > 0) el.blur();
-    };
-    for (const chip of this.rowMode.querySelectorAll('.chip')) {
-      chip.addEventListener('click', (e) => {
-        this.sel.mode = chip.dataset.value;
-        this.row = 1;
-        Game.Sound.play('select');
-        this.render();
-        dropFocus(e, chip);
-      });
-    }
-    for (const chip of this.rowLevel.querySelectorAll('.chip')) {
-      chip.addEventListener('click', (e) => {
-        this.sel.level = chip.dataset.value;
-        this.row = 2;
-        Game.Sound.play('select');
-        this.render();
-        dropFocus(e, chip);
-      });
-    }
-    this.dropFocus = dropFocus;
-    this.startBtn.addEventListener('click', () => this.start());
-    window.addEventListener('resize', () => this.sizeCards());
-    this.sizeCards();
+    this.el.start.addEventListener('click', () => this.start());
+    // fundo desenhado uma vez (pixel art ampliada pelo CSS)
+    Game.MenuArt.background(this.el.bg);
+    window.addEventListener('resize', () => this.sizeShow());
+    this.sizeShow();
     this.render();
   }
 
+  /** Uma linha da lista de lutadores: rosto, nome e o número na equipe (modo Equipes). */
   makeCard(key) {
     const ch = Game.characters[key];
-    const def = Game.sprites[ch.sprite];
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'card';
     btn.setAttribute('role', 'radio');
     btn.style.setProperty('--accent', ch.color);
-    const canvas = document.createElement('canvas');
-    canvas.className = 'card-sprite';
-    canvas.width = 44;
-    canvas.height = 46;
+    const face = document.createElement('canvas');
+    face.className = 'card-face';
+    Game.FightHud.drawFace(face, new Game.SpriteSheet(Game.sprites[ch.sprite]), ch.portrait, false);
     const name = document.createElement('span');
     name.className = 'card-name';
     name.textContent = ch.name;
-    const move = document.createElement('span');
-    move.className = 'card-move';
-    move.textContent = ch.specialName;
     const badge = document.createElement('span');
     badge.className = 'card-badge';
     badge.hidden = true;
-    btn.append(canvas, name, move, badge);
+    btn.append(face, name, badge);
     btn.addEventListener('click', (e) => {
       if (this.sel.mode === 'team') {
         // Equipes: tocar num lutador põe (ou tira) da equipe
@@ -140,11 +130,8 @@ Game.Menu = class Menu {
       this.render();
       if (e.detail > 0) btn.blur();
     });
-    this.roster.appendChild(btn);
-    return {
-      key, btn, canvas, badge, ctx: canvas.getContext('2d'),
-      sheet: new Game.SpriteSheet(def), anim: new Game.Animator(def), def,
-    };
+    this.el.roster.appendChild(btn);
+    return { key, btn, badge };
   }
 
   /** Equipes 3x3: põe ou tira um lutador da equipe; com 3, o foco vai para o botão de começar. */
@@ -159,25 +146,15 @@ Game.Menu = class Menu {
     this.render();
   }
 
-  /** Prévia dos sprites em escala inteira de pixels físicos (nítida), cabendo na coluna. */
-  sizeCards() {
+  /** O canvas da vitrine tem os pixels físicos da tela (desenho nítido em escala inteira). */
+  sizeShow() {
+    const c = this.el.show;
     const dpr = window.devicePixelRatio || 1;
-    const cols = 7; // 13 lutadores: duas fileiras de 7
-    const boxW = Math.min(window.innerWidth * 0.96, 1060) - 40;
-    const colW = boxW / cols - 16;
-    const portrait = window.innerWidth < window.innerHeight;
-    const targetCss = Math.min(colW, window.innerHeight * (portrait ? 0.1 : 0.125));
-    const k = Math.max(1, Math.floor((targetCss * dpr) / 44));
-    for (const c of this.cards) {
-      c.canvas.style.width = (44 * k) / dpr + 'px';
-      c.canvas.style.height = (46 * k) / dpr + 'px';
-      // o canvas tem os pixels físicos da tela: as folhas mais detalhadas (densidade > 1) aparecem
-      // com todo o detalhe, como na luta
-      if (c.k !== k) {
-        c.k = k;
-        c.canvas.width = 44 * k;
-        c.canvas.height = 46 * k;
-      }
+    const w = Math.max(1, Math.round(c.clientWidth * dpr));
+    const h = Math.max(1, Math.round(c.clientHeight * dpr));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
     }
   }
 
@@ -186,6 +163,7 @@ Game.Menu = class Menu {
     this.row = 0;
     this.input.clearPresses();
     this.render();
+    this.sizeShow();
   }
 
   close() {
@@ -205,6 +183,20 @@ Game.Menu = class Menu {
     }[this.sel.mode];
   }
 
+  /** ◀ ▶ (setas na tela ou do teclado) numa linha. */
+  shift(row, dx) {
+    if (!this.rows().includes(row)) return;
+    const cycle = (list, value) => list[(list.indexOf(value) + dx + list.length) % list.length];
+    if (row === 0) this.sel.char = cycle(Game.characterOrder, this.sel.char);
+    if (row === 1) this.sel.mode = cycle(Game.Menu.MODES, this.sel.mode);
+    if (row === 2) this.sel.level = cycle(['easy', 'normal', 'hard'], this.sel.level);
+    if (row === 3) this.sel.p2 = cycle(Game.characterOrder, this.sel.p2);
+    if (row === 4) this.sel.stage = cycle(Game.stageOrder, this.sel.stage);
+    this.row = row;
+    Game.Sound.play('select');
+    this.render();
+  }
+
   start() {
     Game.Sound.unlock();
     Game.Sound.play('confirm');
@@ -216,98 +208,186 @@ Game.Menu = class Menu {
     if (this.opts.onStart) this.opts.onStart(Object.assign({}, this.sel));
   }
 
+  /** "FORMA ARACNÍDEA" → "Forma Aracnídea" (de/da/do/e ficam minúsculos). */
+  static title(text) {
+    return String(text || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, sp, c) => sp + c.toUpperCase())
+      .replace(/ (De|Da|Do|Das|Dos|E) /g, (m) => m.toLowerCase());
+  }
+
   render() {
     const ch = Game.characters[this.sel.char];
     const team = this.sel.mode === 'team';
+    const rows = this.rows();
+    const el = this.el;
     for (const c of this.cards) {
       const on = c.key === this.sel.char;
       const slot = team ? this.sel.team.indexOf(c.key) : -1;
-      c.btn.classList.toggle('is-selected', team ? slot >= 0 : on);
+      c.btn.classList.toggle('is-selected', team ? slot >= 0 || on : on);
+      c.btn.classList.toggle('is-picked', slot >= 0);
       c.btn.setAttribute('aria-checked', (team ? slot >= 0 : on) ? 'true' : 'false');
-      c.btn.classList.toggle('is-current', on && this.row === 0);
+      c.btn.classList.toggle('is-current', on);
       c.badge.hidden = slot < 0;
       c.badge.textContent = slot >= 0 ? String(slot + 1) : '';
     }
-    this.info.textContent = ch.blurb;
-    this.root.classList.toggle('is-team', team); // a faixa da equipe toma o lugar da descrição
+    // painel do lutador
+    if (el.infoName.dataset.key !== this.sel.char) {
+      el.infoName.dataset.key = this.sel.char;
+      el.infoName.textContent = ch.name;
+      el.infoSpecial.textContent = ch.specialName;
+      el.info.textContent = ch.blurb;
+      this.root.style.setProperty('--fighter', ch.color);
+      Game.FightHud.drawFace(el.infoFace, this.sheetOf(this.sel.char), ch.portrait, false);
+      this.renderSkills(ch);
+      // ao trocar de lutador, ele entra fazendo a pose de apresentação
+      const a = this.animOf(this.sel.char);
+      a.play(ch.intro && Game.sprites[ch.sprite].animations[ch.intro] ? ch.intro : ch.anims.guard || 'idle', true);
+    }
+    this.root.classList.toggle('is-team', team);
     this.renderTeam(team);
-    const mark = (row, value, current) => {
-      for (const chip of row.querySelectorAll('.chip')) {
-        const on = chip.dataset.value === value;
-        chip.classList.toggle('is-selected', on);
-        chip.setAttribute('aria-checked', on ? 'true' : 'false');
-        chip.classList.toggle('is-current', on && current);
-      }
-    };
-    mark(this.rowMode, this.sel.mode, this.row === 1);
-    mark(this.rowLevel, this.sel.level, this.row === 2);
-    mark(this.rowP2, this.sel.p2, this.row === 3);
-    mark(this.rowStage, this.sel.stage, this.row === 4);
-    const rows = this.rows();
-    this.rowLevel.hidden = !rows.includes(2);
-    this.rowP2.hidden = !rows.includes(3);
-    this.rowStage.hidden = !rows.includes(4);
-    this.p2Label.textContent = this.sel.mode === 'training' ? 'Boneco' : this.sel.mode === 'chaos' ? 'Adversário' : 'Jogador 2';
+    // modo
     const m = this.sel.mode;
+    el.modeName.textContent = Game.Menu.MODE_NAMES[m];
     const best = Game.records ? Game.records.get('survivalBest', 0) : 0;
     const trialsDone = Game.Trials ? Game.Trials.progress(this.sel.char) : 0;
     const trialsTotal = Game.Trials ? Game.Trials.missions(this.sel.char, Game.Trials.KEYS).length : 0;
-    const trialsAll = Game.Trials ? Game.Trials.completedFighters() : 0;
-    this.note.textContent = {
-      arcade: '4 lutas: três adversários sorteados e, no final, a sua Sombra (no telhado, à noite).',
-      versus: 'Jogador 1: W A S D, F soco, G especial, H super, T domínio · Jogador 2: setas, K soco, L especial, Ç super, O domínio. Controles de videogame também funcionam.',
-      survival: 'Lutas seguidas de 1 round contra adversários cada vez mais fortes; a vida só volta um pouco entre elas. Recorde: ' + best + (best === 1 ? ' vitória.' : ' vitórias.'),
-      training: 'Vida infinita e barra sempre cheia (teste o domínio com I). N (ou a pausa) mostra as zonas de ataque; o boneco muda na pausa.',
-      free: 'A fase de plataforma: caixas para quebrar, bonecos que fogem e Q para trocar de lutador.',
-      team: 'Monte sua equipe de 3 (J ou toque põe e tira). Lutas de 1 round: quem vence fica com a vida que sobrou.',
-      chaos: 'Luta contra a CPU em que a regra muda a cada 12 segundos: lua, turbo, dano em dobro, vampiro, meteoros, gelo, tudo ao contrário...',
-      trials: 'Missões com ' + ch.name + ' contra um boneco: ' + trialsDone + ' de ' + trialsTotal + ' feitas. Lutadores com tudo completo: ' + trialsAll + ' de ' + Game.characterOrder.length + '.',
+    el.note.textContent = {
+      arcade: '4 lutas: três adversários e, no fim, a sua Sombra.',
+      versus: 'Dois jogadores: W A S D + F G H T e setas + K L Ç O (ou controles).',
+      survival: 'Lutas seguidas de 1 round, cada vez mais difíceis. Recorde: ' + best + '.',
+      team: 'Monte uma equipe de 3 (toque ou J põe e tira). Quem vence fica com a vida.',
+      chaos: 'Contra a CPU, com uma regra nova a cada 12 segundos.',
+      trials: 'Missões com ' + ch.name + ' contra um boneco: ' + trialsDone + ' de ' + trialsTotal + '.',
+      training: 'Vida infinita e barra cheia; o boneco muda na pausa.',
+      free: 'Fase de plataforma: caixas, bonecos que fogem e Q troca o lutador.',
     }[m];
-    this.startBtn.textContent = {
+    const mark = (row, value) => {
+      for (const b of row.querySelectorAll('.chip')) {
+        const on = b.dataset.value === value;
+        b.classList.toggle('is-selected', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      }
+    };
+    mark(el.rowMode, m);
+    mark(el.rowStage, this.sel.stage);
+    // mapa (só nos modos em que dá para escolher)
+    const mapOn = rows.includes(4);
+    el.pnMap.classList.toggle('is-off', !mapOn);
+    el.mapAuto.hidden = mapOn;
+    el.mapAuto.textContent = m === 'free' ? 'Fase de plataforma' : m === 'arcade' ? 'Escolhidos pelo arcade' : 'Sorteado';
+    el.mapImg.src = 'assets/ui/mapas/' + this.sel.stage + '.png';
+    el.mapName.textContent = mapOn ? Game.stages[this.sel.stage].name : 'Automático';
+    for (const b of el.pnMap.querySelectorAll('.arrow, .chip')) b.disabled = !mapOn;
+    // ajustes
+    el.rowLevel.hidden = !rows.includes(2);
+    el.rowP2.hidden = !rows.includes(3);
+    el.cfgEmpty.hidden = rows.includes(2) || rows.includes(3);
+    el.levelName.textContent = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }[this.sel.level];
+    el.p2Label.textContent = m === 'training' ? 'Boneco' : m === 'chaos' ? 'Adversário' : 'Jogador 2';
+    if (el.p2Name.dataset.key !== this.sel.p2) {
+      el.p2Name.dataset.key = this.sel.p2;
+      el.p2Name.textContent = Game.characters[this.sel.p2].name;
+      Game.FightHud.drawFace(el.p2Face, this.sheetOf(this.sel.p2), Game.characters[this.sel.p2].portrait, true);
+    }
+    el.startLabel.textContent = {
       arcade: 'LUTAR!', versus: 'LUTAR!', survival: 'COMEÇAR!', training: 'TREINAR!', free: 'JOGAR!', team: 'LUTAR!', chaos: 'CAOS!', trials: 'DESAFIAR!',
     }[m];
-    this.startBtn.classList.toggle('is-current', this.row === 5);
+    // linha atual do teclado/controle
+    el.pnRoster.classList.toggle('is-current', this.row === 0);
+    el.pnMode.classList.toggle('is-current', this.row === 1);
+    el.rowLevel.classList.toggle('is-current', this.row === 2);
+    el.rowP2.classList.toggle('is-current', this.row === 3);
+    el.pnMap.classList.toggle('is-current', this.row === 4);
+    el.start.classList.toggle('is-current', this.row === 5);
+    const cur = this.cards.find((c) => c.key === this.sel.char);
+    if (cur && this.row === 0) this.scrollIntoList(cur.btn);
+  }
+
+  /** Na lista com rolagem (celular), mantém o escolhido à vista. */
+  scrollIntoList(btn) {
+    const list = this.el.roster;
+    if (list.scrollHeight <= list.clientHeight + 2) return;
+    const top = btn.offsetTop - list.offsetTop;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (top + btn.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + btn.offsetHeight - list.clientHeight;
+  }
+
+  /** Habilidades: combo, especial, segundo especial, super e domínio, com ícone e uma linha cada. */
+  renderSkills(ch) {
+    const sk = (Game.SKILLS && Game.SKILLS[this.sel.char]) || {};
+    const rows = [
+      ['combo', 'Combo', 'J', sk.combo],
+      ['special', ch.specialName, 'K', sk.special],
+      ch.special2 ? ['special2', ch.special2Name, '↓ K', sk.special2] : null,
+      ['super', Game.Menu.title(ch.superName), 'L', sk.super || 'Super: meia barra'],
+      ['domain', Game.Menu.title(ch.domain), 'I', sk.domain || 'Expansão de domínio: barra cheia'],
+    ].filter(Boolean);
+    const ul = this.el.skills;
+    ul.innerHTML = '';
+    for (const [icon, name, key, desc] of rows) {
+      const li = document.createElement('li');
+      li.className = 'skill skill-' + icon;
+      const ic = document.createElement('canvas');
+      ic.className = 'skill-icon';
+      const src = Game.MenuArt.icon(icon);
+      ic.width = src.width;
+      ic.height = src.height;
+      ic.getContext('2d').drawImage(src, 0, 0);
+      const text = document.createElement('div');
+      text.className = 'skill-text';
+      const b = document.createElement('b');
+      b.textContent = name;
+      const k = document.createElement('kbd');
+      k.textContent = key;
+      b.appendChild(k);
+      const p = document.createElement('span');
+      p.textContent = desc || '';
+      text.append(b, p);
+      li.append(ic, text);
+      ul.appendChild(li);
+    }
   }
 
   /** Faixa com os 3 escolhidos (só no modo Equipes). */
   renderTeam(on) {
-    const strip = this.teamStrip;
+    const strip = this.el.teamStrip;
     strip.hidden = !on;
     if (!on) return;
     const key = this.sel.team.join(',');
     if (strip.dataset.team === key) return;
     strip.dataset.team = key;
     strip.innerHTML = '';
-    const label = document.createElement('span');
-    label.className = 'row-label';
-    label.textContent = 'Equipe';
-    strip.appendChild(label);
     for (let i = 0; i < 3; i++) {
       const k = this.sel.team[i];
       const slot = document.createElement('span');
       slot.className = 'team-slot' + (k ? '' : ' is-empty');
       const n = document.createElement('b');
-      n.textContent = i + 1 + 'º';
+      n.textContent = i + 1;
       slot.appendChild(n);
       if (k) {
-        const ch = Game.characters[k];
         const c = document.createElement('canvas');
-        Game.FightHud.drawFace(c, new Game.SpriteSheet(Game.sprites[ch.sprite]), ch.portrait, false);
-        const name = document.createElement('span');
-        name.textContent = ch.name;
-        name.style.color = ch.color;
-        slot.append(c, name);
-      } else {
-        const name = document.createElement('span');
-        name.textContent = i === this.sel.team.length ? 'escolha' : '—';
-        slot.appendChild(name);
+        Game.FightHud.drawFace(c, this.sheetOf(k), Game.characters[k].portrait, false);
+        slot.appendChild(c);
       }
+      slot.title = k ? Game.characters[k].name : 'vazio';
       strip.appendChild(slot);
     }
   }
 
+  sheetOf(key) {
+    if (!this.sheets[key]) this.sheets[key] = new Game.SpriteSheet(Game.sprites[Game.characters[key].sprite]);
+    return this.sheets[key];
+  }
+
+  /** slot: 'p1' ou 'p2' (o mesmo lutador dos dois lados anima separado). */
+  animOf(key, slot = 'p1') {
+    const id = slot + ':' + key;
+    if (!this.anims[id]) this.anims[id] = new Game.Animator(Game.sprites[Game.characters[key].sprite]);
+    return this.anims[id];
+  }
+
   frame(dt) {
     if (!this.isOpen) return;
+    this.time += dt;
     const inp = this.input;
     const rows = this.rows();
     if (!rows.includes(this.row)) this.row = 0;
@@ -322,16 +402,8 @@ Game.Menu = class Menu {
       changed = true;
     }
     const dx = (inp.consumePress('right') ? 1 : 0) - (inp.consumePress('left') ? 1 : 0);
-    if (dx) {
-      const cycle = (list, value) => list[(list.indexOf(value) + dx + list.length) % list.length];
-      if (this.row === 0) this.sel.char = cycle(Game.characterOrder, this.sel.char);
-      if (this.row === 1) this.sel.mode = cycle(Game.Menu.MODES, this.sel.mode);
-      if (this.row === 2) this.sel.level = cycle(['easy', 'normal', 'hard'], this.sel.level);
-      if (this.row === 3) this.sel.p2 = cycle(Game.characterOrder, this.sel.p2);
-      if (this.row === 4) this.sel.stage = cycle(Game.stageOrder, this.sel.stage);
-      changed = changed || this.row !== 5;
-    }
-    if (changed) {
+    if (dx && this.row !== 5) this.shift(this.row, dx);
+    else if (changed) {
       Game.Sound.play('select');
       this.render();
     }
@@ -340,24 +412,60 @@ Game.Menu = class Menu {
       if (this.sel.mode === 'team' && this.row === 0) this.toggleTeam(this.sel.char); // Equipes: J/Enter põe ou tira
       else this.start();
     }
+    this.drawShowcase(dt);
+  }
 
-    // sprites animados: o escolhido fica em guarda, os outros respirando
-    for (const c of this.cards) {
-      const ch = Game.characters[c.key];
-      const role = c.key === this.sel.char ? (ch.anims.guard || 'idle') : 'idle';
-      c.anim.play(role);
-      c.anim.update(dt);
-      const ctx = c.ctx;
-      const k = c.k || 1;
+  /** Vitrine: o escolhido em pé no palco de pedra (e o segundo lutador, quando o modo tem um). */
+  drawShowcase(dt) {
+    const c = this.el.show;
+    if (c.clientWidth && (Math.abs(c.width - c.clientWidth * (window.devicePixelRatio || 1)) > 1)) this.sizeShow();
+    const ctx = c.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.imageSmoothingEnabled = false;
+    const plat = Game.MenuArt.platform(this.time);
+    // escala inteira: o palco ocupa ~80% da largura; o lutador sai na mesma escala
+    const k = Math.max(1, Math.floor(Math.min((c.width * 0.98) / plat.width, (c.height * 0.94) / 80)));
+    const px = Math.round((c.width - plat.width * k) / 2);
+    const py = Math.round(c.height - plat.height * k - c.height * 0.03);
+    // luz no chão com a cor do lutador (anéis chapados, sem degradê)
+    const color = Game.characters[this.sel.char].color;
+    const gx = c.width / 2;
+    const gy = py + 13 * k;
+    ctx.save();
+    for (const [rx, a] of [[30, 0.07], [23, 0.09], [16, 0.12]]) {
+      ctx.globalAlpha = a;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(gx, gy - 24 * k, rx * k, (rx + 10) * k, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.drawImage(plat, px, py, plat.width * k, plat.height * k);
+    const feetY = py + 13 * k;
+    const duo = this.rows().includes(3);
+    const drawFighter = (key, x, flip, slot) => {
+      const ch = Game.characters[key];
+      const sheet = this.sheetOf(key);
+      const a = this.animOf(key, slot);
+      if (!a.name || (a.finished && a.name !== (ch.anims.guard || 'idle'))) a.play(ch.anims.guard || 'idle');
+      a.update(dt);
+      const def = sheet.def;
+      ctx.setTransform(k, 0, 0, k, Math.round(x - def.anchor.x * k), Math.round(feetY - def.anchor.y * k));
+      sheet.draw(ctx, a.frame, 0, 0, flip);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, c.canvas.width, c.canvas.height);
-      ctx.setTransform(k, 0, 0, k, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      const x = Math.round(22 - c.def.anchor.x);
-      const y = 46 - c.def.anchor.y;
-      c.sheet.draw(ctx, c.anim.frame, x, y, false);
+    };
+    if (duo) {
+      drawFighter(this.sel.char, px + plat.width * k * 0.27, false, 'p1');
+      drawFighter(this.sel.p2, px + plat.width * k * 0.73, true, 'p2');
+    } else {
+      drawFighter(this.sel.char, px + (plat.width * k) / 2, false, 'p1');
     }
   }
+};
+
+Game.Menu.MODE_NAMES = {
+  arcade: 'Arcade', versus: 'Versus 2P', survival: 'Sobrevivência', team: 'Equipes 3x3', chaos: 'Caos', trials: 'Desafios', training: 'Treino', free: 'Fase livre',
 };
 
 Game.Menu.MODES = ['arcade', 'versus', 'survival', 'team', 'chaos', 'trials', 'training', 'free'];
@@ -378,7 +486,8 @@ Game.VsScreen = class VsScreen {
   show(a, b, info, onDone) {
     [a, b].forEach((f, i) => {
       Game.FightHud.drawFace(this.faces[i], f.sheet, f.char.portrait, i === 1);
-      this.names[i].textContent = f.displayName;
+      // nome com maiúsculas e minúsculas (a fonte gótica em caixa-alta fica ilegível)
+      this.names[i].textContent = f.shadow ? 'Sombra' : f.char.name;
       this.names[i].style.color = f.shadow ? '#d6a8ff' : f.char.color;
     });
     this.stage.textContent = info;
