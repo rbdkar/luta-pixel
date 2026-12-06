@@ -38,6 +38,17 @@ Game.Wipe = class Wipe {
 
   /** dir: 'cover' (a tela some) ou 'uncover'; style: 'bands' (faixas) ou 'blocks' (blocos). */
   run(dir, style, ms, done, delay = 0) {
+    // colunas pela proporção da tela: os blocos ficam quadrados também em pé (celular)
+    const aspect = (this.canvas.clientWidth || window.innerWidth) / (this.canvas.clientHeight || window.innerHeight) || 16 / 9;
+    const cols = Math.max(8, Math.round(this.rows * aspect));
+    if (cols !== this.cols) {
+      this.cols = cols;
+      this.canvas.width = cols;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      style = 'blocks';
+      ms *= 0.6;
+    }
     this.job = { dir, style, ms: Math.max(1, ms), done, t0: performance.now() + delay };
     this.canvas.hidden = false;
     this.canvas.classList.add('is-on');
@@ -332,7 +343,8 @@ Game.CharSelect = class CharSelect {
     const img = this.sheetOf(key).image;
     ctx.drawImage(img, r.face[0], r.face[1], r.face[2], r.face[3], 0, 0, r.face[2], r.face[3]);
     b.appendChild(c);
-    b.addEventListener('pointermove', () => {
+    b.addEventListener('pointermove', (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return; // no toque: 1º toque destaca, 2º confirma
       const slot = this.slotOf(this.current());
       if (!slot || this.isBusy() || this.cur[slot] === i) return;
       this.moveTo(slot, i);
@@ -367,7 +379,8 @@ Game.CharSelect = class CharSelect {
     const s = ch.portrait.size * dens;
     const x = sx + ch.portrait.x * dens;
     const y = sy + ch.portrait.y * dens;
-    return { bust: [Math.max(sx, Math.round(x - s * 0.4)), y, Math.round(s * 1.8), Math.round(s * 1.6)], face: [Math.round(x - s * 0.2), y, Math.round(s * 1.4), Math.round(s * 1.23)] };
+    const yy = Math.round(y);
+    return { bust: [Math.max(sx, Math.round(x - s * 0.4)), yy, Math.round(s * 1.8), Math.round(s * 1.6)], face: [Math.round(x - s * 0.2), yy, Math.round(s * 1.4), Math.round(s * 1.23)] };
   }
 
   sheetOf(key) {
@@ -404,6 +417,7 @@ Game.CharSelect = class CharSelect {
     const w = Math.round(2 * pad.x + cols * cw + (cols - 1) * gap);
     const h = Math.round(2 * pad.y + Math.min(rows, visible) * chh + (Math.min(rows, visible) - 1) * gap);
     this.gridInfo = { cols, rows, s, visible, cw, chh, gap, pad, w, h, scroll: 0 };
+    this.grid.style.transform = '';
     this.cells.forEach((c, i) => {
       const row = Math.floor(i / cols);
       const inRow = row === rows - 1 ? n - row * cols : cols;
@@ -555,6 +569,9 @@ Game.CharSelect = class CharSelect {
     this.cur[slot] = ((i % n) + n) % n;
     Game.Sound.play('select');
     this.render();
+    // com o foco numa célula (Tab), o foco anda junto: Enter aperta a célula destacada
+    const f = document.activeElement;
+    if (f && f.classList.contains('cs-cell') && this.root.contains(f)) this.cells[this.cur[slot]].el.focus({ preventScroll: true });
   }
 
   /** Setas na grade: ← → anda pela lista; ↑ ↓ vai à fileira de cima/baixo (célula mais próxima). */
@@ -891,8 +908,9 @@ Game.CharSelect = class CharSelect {
   bustOf(key) {
     if (this.busts[key]) return this.busts[key];
     const r = this.retrato(key);
-    const custom = r.src ? Game.CharSelect.image(r.src) : null;
-    if (custom && !(custom.complete && custom.naturalWidth)) return null; // arte própria ainda carregando
+    let custom = r.src ? Game.CharSelect.image(r.src) : null;
+    if (custom && custom.complete && !custom.naturalWidth) custom = null;   // arte própria falhou: usa o recorte do sprite
+    if (custom && !custom.complete) return null;                           // ainda carregando
     const [bx, by, bw, bh] = r.bust;
     const c = document.createElement('canvas');
     c.width = custom ? custom.width || 1 : bw;
@@ -955,22 +973,23 @@ Game.CharSelect = class CharSelect {
       const off = dir * (step * 70 + Math.ceil(out * 6) / 6 * 520);
       // retrato gigante: base na linha das placas, rosto virado para o centro
       const bust = this.bustOf(s.key);
-      if (!bust) continue;
-      const bk = Math.max(1, Math.round(G.bust.h / bust.height));
-      const bw = bust.width * bk;
-      const bh = bust.height * bk;
-      const bx = snap(Math.max(-bw * 0.25, Math.min(G.bust[slot] - bw / 2, G.W - bw * 0.75)) + off);
-      const by = snap(G.bust.top);
-      ctx.save();
-      ctx.setTransform(k, 0, 0, k, 0, 0);
-      if (slot === 'p2') {
-        ctx.translate(bx + bw, by);
-        ctx.scale(-1, 1);
-        ctx.drawImage(bust, 0, 0, bw, bh);
-      } else {
-        ctx.drawImage(bust, bx, by, bw, bh);
+      if (bust) {
+        const bk = Math.max(1, Math.round(G.bust.h / bust.height));
+        const bw = bust.width * bk;
+        const bh = bust.height * bk;
+        const bx = snap(Math.max(-bw * 0.25, Math.min(G.bust[slot] - bw / 2, G.W - bw * 0.75)) + off);
+        const by = snap(G.bust.top);
+        ctx.save();
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        if (slot === 'p2') {
+          ctx.translate(bx + bw, by);
+          ctx.scale(-1, 1);
+          ctx.drawImage(bust, 0, 0, bw, bh);
+        } else {
+          ctx.drawImage(bust, bx, by, bw, bh);
+        }
+        ctx.restore();
       }
-      ctx.restore();
       // lutador de corpo inteiro na frente (escala inteira igual para todos: proporções do jogo)
       const sheet = this.sheetOf(s.key);
       const def = sheet.def;

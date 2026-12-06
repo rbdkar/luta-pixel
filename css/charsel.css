@@ -401,7 +401,7 @@
 @keyframes cs-show { from { opacity: 0; } to { opacity: 1; } }
 
 /* transição entre telas (faixas / blocos), por cima de tudo */
-.wipe {
+.cs-wipe {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -412,7 +412,7 @@
   image-rendering: pixelated;
 }
 
-.wipe.is-on { pointer-events: auto; }
+.cs-wipe.is-on { pointer-events: auto; } /* coberta: nenhum clique passa */
 
 .touch-mode .cs-bar .cs-key { display: none; }
 

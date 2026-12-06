@@ -276,6 +276,8 @@ Game.App = class App {
     this.menu.close();
     this.settingsMenu.close();
     this.charsel.close();
+    this.wipe.stop();
+    this.transit = false;
     this.title.open(index, page);
     this.scenery.setActive(true);
     this.renderer.setViewHeight(Game.config.view.fightHeight);
@@ -911,6 +913,8 @@ Game.App = class App {
     const versusSelect = this.charsel.isOpen && this.charsel.mode === 'versus';
     // na seleção do 2P nenhum controle mexe no "geral": o Start de um não desfaz a vez do outro
     Game.Pads.poll(versusFight || versusSelect ? [this.vsInputs.p1, this.vsInputs.p2] : [inp, null], versusSelect ? null : inp);
+    // durante a cortina (entrar/sair da seleção, ir para a luta) nada apertado vale para a tela seguinte
+    if (this.transit) for (const i of [inp, this.vsInputs.p1, this.vsInputs.p2]) i.clearPresses();
 
     if (inp.consumePress('mute')) {
       Game.Sound.unlock();

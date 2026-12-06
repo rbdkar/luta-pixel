@@ -32,6 +32,8 @@ window.Game = window.Game || {};
 
   function showError(err) {
     console.error(err);
+    const app = Game.current && Game.current.app;
+    if (app && app.wipe) app.wipe.stop(); // a cortina não pode esconder a mensagem
     els.error.textContent = err && err.message ? err.message : String(err);
     els.error.hidden = false;
   }

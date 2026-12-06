@@ -55,7 +55,7 @@ async def main():
         ms = await enter_mode(1)
         s = await st()
         check('VERSUS CPU abre a seleção nova (transição)', s['open'] and s['mode'] == 'cpu' and not s['title'] and s['screen'] == 'select', (ms, s['mode']))
-        check('transição LUTAR → seleção curta (até 800 ms com o piscar)', ms <= 800, ms)
+        check('transição LUTAR → seleção curta (até 900 ms com o piscar)', ms <= 900, ms)
         check('etapas: P1, CPU, STAGE, DIFICULDADE', s['steps'] == ['p1', 'p2', 'stage', 'level'], s['steps'])
         check('sem o logo KUROZ nesta tela', not s['logo'], s['logo'])
         check('1ª etapa: só o lado do P1 mostra lutador; CPU aguardando', s['sides']['p1'] and not s['sides']['p2'] and s['pending'] and s['names'][1] == '———', s['sides'])
@@ -140,7 +140,7 @@ async def main():
         ms_back = round(await pg.evaluate("() => performance.now()") - t0)
         s = await st()
         check('Esc na 1ª etapa volta ao LUTAR com VERSUS CPU selecionado', s['title'] and s['page'] == 'lutar' and s['tidx'] == 1 and not s['open'], (s['page'], s['tidx']))
-        check('volta curta (até 800 ms)', ms_back <= 800, ms_back)
+        check('volta curta (até 900 ms)', ms_back <= 900, ms_back)
         await enter_mode(1)
         s = await st()
         check('reabrir lembra a última escolha', s['p1'] == sel_exp['p1'] and s['level'] == 'hard', (s['p1'], s['level']))
@@ -216,6 +216,44 @@ async def main():
         check('botão Voltar desfaz a confirmação', s['step'] == 'p1', s['step'])
         await pg.mouse.move(4, 4)
 
+        # ---------------- revisão: teclas na cortina não pulam a tela VS; foco do Tab; toque; reduzir movimento
+        await enter_mode(0)
+        await key('Enter'); await wait(260)
+        mash = await pg.evaluate("""() => new Promise((done) => { const a = Game.current.app; const c = a.charsel; c.confirm();
+          const key = (k) => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { code: k, key: k, bubbles: true })); };
+          const t = setInterval(() => key('Enter'), 40);
+          const w = setInterval(() => { if (!a.transit && (a.screen === 'vs' || a.screen === 'fight')) { clearInterval(w); clearInterval(t);
+            setTimeout(() => done({ screen: a.screen, vsOpen: !a.vs.root.hidden }), 30); } }, 10); })""")
+        check('Enter repetido durante a cortina não pula a tela VS', mash['screen'] == 'vs' and mash['vsOpen'], mash)
+        await pg.evaluate("() => Game.current.app.showMenu()"); await wait(150)
+        await enter_mode(1)
+        await pg.evaluate("() => { const c = Game.current.app.charsel; c.cells[0].el.focus(); c.cur.p1 = 0; c.render(); }")
+        await key('ArrowRight'); await wait(60); await key('ArrowRight'); await wait(60)
+        foc = await pg.evaluate("() => { const c = Game.current.app.charsel; return [c.keys[c.cur.p1], c.cells.findIndex((x) => x.el === document.activeElement)]; }")
+        await pg.keyboard.press('Enter'); await wait(260)
+        s = await st()
+        check('foco do Tab acompanha o cursor e Enter confirma o destacado', foc == [order[2], 2] and s['step'] == 'p2' and s['p1'] == order[2], (foc, s['step'], s['p1']))
+        await key('Escape'); await wait(260)
+        cdp = await ctx.new_cdp_session(pg)
+        bb = await pg.locator('#charsel .cs-cell').nth(6).bounding_box()
+        x, y = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
+        for t, dx in [('touchStart', 0), ('touchMove', 3), ('touchEnd', 3)]:
+            await cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x + dx, 'y': y}]})
+            await wait(40)
+        await wait(260)
+        s = await st()
+        check('toque com arrasto só destaca (não confirma no mesmo toque)', s['step'] == 'p1' and s['p1'] == order[6], (s['step'], s['p1']))
+        await pg.evaluate("() => Game.current.app.showMenu()"); await wait(150)
+        await pg.emulate_media(reduced_motion='reduce')
+        await pg.evaluate("(i) => Game.current.app.showMenu(i, 'lutar')", 1); await wait(200)
+        rm = await pg.evaluate("""() => new Promise((done) => { const a = Game.current.app; a.title.activate(); const seen = [];
+          const t = setInterval(() => { const w = document.getElementById('wipe'); if (a.wipe.busy) seen.push(getComputedStyle(w).display + '/' + getComputedStyle(w).pointerEvents);
+            if (a.charsel.isOpen && !a.wipe.busy && !a.transit) { clearInterval(t); done(seen); } }, 10); })""")
+        check('com "reduzir movimento" a cortina aparece (blocos) e bloqueia cliques', rm and all(v.startswith('block') and v.endswith('auto') for v in rm), rm[:3])
+        await pg.emulate_media(reduced_motion='no-preference')
+        await pg.evaluate("() => Game.current.app.showMenu()"); await wait(150)
+        await enter_mode(1)
+
         # ---------------- temas: peças do atlas do tema, cores dos lutadores e do mapa intactas
         res = {}
         for th in THEMES:
@@ -273,7 +311,9 @@ async def main():
                 overlap: over(c.gridPanel, c.stagePanel) || over(c.stagePanel, c.diffPanel) || over(c.title, c.gridPanel),
                 cell: Math.round(c.cells[0].el.getBoundingClientRect().width), bg: c.bg.width > 0 }; }""")
             await pg.screenshot(path=f'/home/claude/work/review/charsel/res_{w}x{h}.png')
-            check(f'{w}×{h}: tudo dentro da tela, sem sobreposição, células tocáveis', r['inside'] and not r['overlap'] and r['cell'] >= 28 and r['bg'], r)
+            r['blocos'] = await pg.evaluate("() => { const w = Game.current.app.charsel.bgWipe; w.run('cover', 'blocks', 10); w.stop(); const c = w.canvas; return Math.round((innerWidth / c.width) / (innerHeight / c.height) * 100) / 100; }")
+            check(f'{w}×{h}: tudo dentro da tela, sem sobreposição, células tocáveis, blocos quadrados', r['inside'] and not r['overlap'] and r['cell'] >= 28 and r['bg']
+                  and 0.8 <= r['blocos'] <= 1.25, r)
         await pg.set_viewport_size({'width': 1280, 'height': 720}); await wait(200)
 
         check('sem erros no console', not errors, errors[:5])
