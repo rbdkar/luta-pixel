@@ -527,7 +527,7 @@ kbd {
 .card-info {
   margin: 0;
   color: #dccfdc;
-  font-size: max(10px, calc(var(--v) * 2.2));
+  font-size: max(10px, calc(var(--v) * 2.1));
   line-height: 1.32;
 }
 
@@ -548,7 +548,7 @@ kbd {
 .skills {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(var(--v) * 0.9) calc(var(--v) * 1.6);
+  gap: calc(var(--v) * 0.5) calc(var(--v) * 1.6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -697,6 +697,8 @@ kbd {
 .picker-sm .arrow { width: max(18px, calc(var(--v) * 2.8)); height: max(18px, calc(var(--v) * 2.8)); }
 
 .picker-sm .picker-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-ui);
   font-weight: 600;
   font-size: max(10px, calc(var(--v) * 2.2));
