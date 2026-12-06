@@ -340,7 +340,7 @@ Game.CpuController = class CpuController {
       const last = me.attack.kind === combo[combo.length - 1];
       if (combo.includes(me.attack.kind) && !last && this.chance(p.combo)) {
         const saving = this.saving(me, opp); // guardando barra para o domínio
-        const superCancel = me.superReady && me.char.super !== 'beam' && me.char.super !== 'arachnid' && !saving && this.chance(0.55);
+        const superCancel = me.superReady && me.char.super !== 'beam' && !saving && this.chance(0.55);
         // teleporte no meio do combo só às vezes (vira uma mistura de lados)
         const tele = me.char.special === 'teleport';
         const cancel = !superCancel && this.chance(p.special * (tele ? 0.4 : 0.8)) && me.specialCooldown <= 0;
@@ -745,7 +745,6 @@ Game.CpuController = class CpuController {
     else if (kind === 'barrel') good = oppGround && dist > 36 && dist < 240; // o barril rola pelo chão
     else if (kind === 'oak') good = oppGround && dist < 80;                 // a investida do cajado precisa encostar
     else if (kind === 'checkmate') good = oppGround && dist < 200;          // a fileira de casas corre pelo chão
-    else if (kind === 'arachnid') good = dist > 40;                         // transformação: com espaço para se transformar
     if (!good) return false;
     this.held.down = false;
     this.setDir(0);

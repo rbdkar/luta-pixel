@@ -14,7 +14,7 @@
  *   revoada  Corvo       REVOADA          bando de corvos atravessando a tela em cima do adversário
  *   timestop Ampulheta   PARADA DO TEMPO  só ela se mexe; o dano fica guardado e cai de uma vez
  *   supernova Órbita     SUPERNOVA        estrela arremessada vira buraco negro e explode
- *   arachnid Pierre      FORMA ARACNÍDEA  a teia sobe pelo corpo e nascem as patas: luta transformado por um tempo
+ *   arachnid Pierre      FORMA ARACNÍDEA  a teia sobe pelo corpo, nascem as patas e ele salta com uma rajada de patadas
  *   domain   (todos)     sinal de mão da Expansão de Domínio (js/domains.js)
  *
  * Para criar um super: acrescente uma entrada aqui e aponte "super" do personagem
@@ -231,30 +231,53 @@ Object.assign(Game.Supers, {
   },
 
   arachnid: {
-    // não é golpe: é uma transformação que dura um tempo (Game.config.arachnid)
     update(f, dt, scene) {
       const d = f.superData;
       d.t += dt;
       if (d.phase === 'start') {
         d.phase = 'transform';
         d.t = 0;
+        d.hits = 0;
+        d.next = 0;
         f.vx = 0;
         f.play('arachnid', true);
         Game.events.emit('arachnid', { fighter: f });
       }
       if (d.phase === 'transform') {
         f.vx = 0;
-        f.invuln = Math.max(f.invuln, 0.1); // ninguém interrompe a transformação
         if (Math.random() < dt * 30) scene.effects.burst(f.cx - 14 + Math.random() * 28, f.feet - Math.random() * 40, Game.WEB_COLORS, 1, { speed: 20, lift: 24, gravity: -16 });
-        if (f.anim.finished || d.t > 2) {
-          const c = Game.config.arachnid;
-          f.spider = c.duration * (f.inDomain ? c.domainMul : 1);
-          scene.effects.burst(f.cx, f.feet - 26, Game.WEB_COLORS, 30, { speed: 150, lift: 110, gravity: 120 });
-          scene.effects.ring(f.cx, f.feet - 26, '#ff3fc8', 18);
-          Game.events.emit('arachnidForm', { fighter: f });
-          f.finishSuper(0);
+        // as patas já abriram: salta em cima do adversário
+        if (f.anim.index >= 8) {
+          d.phase = 'leap';
+          d.t = 0;
+          const o = f.opponent;
+          const gap = o ? Math.abs(o.cx - f.cx) : 0;
+          d.leap = Math.max(0, Math.min(140, gap - 22));
         }
+      } else if (d.phase === 'leap') {
+        f.vx = f.facing * (d.leap / 0.14);
+        if (d.t >= 0.14) {
+          d.phase = 'lash';
+          d.t = 0;
+          f.vx = 0;
+        }
+      } else if (d.phase === 'lash') {
+        f.vx = f.facing * 10;
+        d.next -= dt;
+        if (d.next <= 0 && d.hits < 7) {
+          d.next = 0.085;
+          d.hits += 1;
+          const last = d.hits === 7;
+          const hit = last
+            ? { damage: 14, knockback: 240, heavy: true, launch: true, special: true, super: true }
+            : { damage: 3, knockback: 14, special: true, super: true, stop: 'multi' };
+          scene.punch(f.hitRect({ x: -6, y: -40, w: 46, h: 38 }), hit, f);
+          scene.effects.burst(f.cx + f.facing * (16 + Math.random() * 18), f.feet - 10 - Math.random() * 26, Game.WEB_COLORS, 4, { speed: 70, lift: 20 });
+          Game.events.emit('arachnidLash', { fighter: f, last });
+        }
+        if (d.hits >= 7 && d.t > 0.4) f.finishSuper(0.12);
       }
+      if (d.t > 3) f.finishSuper(0.12);
     },
   },
 

@@ -273,8 +273,6 @@ Game.config = {
     damageMul: 1.35,
     knockMul: 1.2,
   },
-  // Forma Aracnídea (super do Pierre): transformação que dura um tempo (mais no domínio)
-  arachnid: { duration: 12, domainMul: 1.5, speed: 1.2, damageMul: 1.25, knockMul: 1.1, defense: 0.8, bladeCd: 0.6 },
 
   book: {
     speed: 190,

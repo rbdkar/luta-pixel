@@ -356,8 +356,8 @@ Game.characters = {
   pierre: {
     name: 'Pierre Parrish',
     short: 'PIERRE',
-    tip: 'Combo de socos com os punhos de teia e chute · K: Fio Ceifador (fio afiado que corta de longe) · ↓ + K: Punhos de Teia Reforçada (combo mais forte e que fura a defesa por um tempo) · Super: Forma Aracnídea (vira aranha por 12 s: mais forte, mais rápido, aguenta mais e solta dois fios)',
-    blurb: 'Frio, elegante e calculista: costura o adversário com fios cortantes, endurece a teia nos punhos e, com a barra cheia, assume a Forma Aracnídea e luta transformado. No domínio, a Catedral de Seda prende quem pisa nos fios.',
+    tip: 'Combo de socos com os punhos de teia e chute · K: Fio Ceifador (fio afiado que corta de longe) · ↓ + K: Punhos de Teia Reforçada (combo mais forte e que fura a defesa por um tempo)',
+    blurb: 'Frio, elegante e calculista: costura o adversário com fios cortantes, endurece a teia nos punhos e, no fim, assume a Forma Aracnídea. No domínio, a Catedral de Seda prende quem pisa nos fios.',
     sprite: 'pierre',
     color: '#c43fa0',
     anims: {

@@ -155,9 +155,6 @@ def build(preview=False):
     skip = set(I['webFists']) | set(I['arachnid'])
     silk = [np.zeros_like(c) if k in skip else silk_cell(c) for k, c in enumerate(cells)]
     save_sheet(silk, os.path.join(ROOT, 'assets', 'sprites', 'pierre_teia.png'))
-    # Forma Aracnídea jogável: a forma base com patas, máscara, olho magenta e teia (dev/art/pierre/forma.py)
-    import forma
-    save_sheet(forma.build_form(cells, I, skin_mask, silk_cell), os.path.join(ROOT, 'assets', 'sprites', 'pierre_aranha.png'))
     fio = Image.open(os.path.join(prep.SRC, 'pierre_parrish_19_efeito_fio.png')).convert('RGBA')
     fio.save(os.path.join(ROOT, 'assets', 'sprites', 'pierre_fio.png'), optimize=True)
     r = lambda name, k: round(reach(cells, I[name][k]))
@@ -201,7 +198,7 @@ def build(preview=False):
         'domain': {'frames': I['win'][2:3], 'fps': 1},
         'grab': {'frames': I['grab'], 'durations': [0.08, 0.3], 'loop': False},
     }
-    d = {'image': 'pierre', 'webImage': 'pierreTeia', 'formImage': 'pierreAranha', 'frameWidth': GW, 'frameHeight': GH, 'density': D, 'anchor': ANCHOR, 'animations': A}
+    d = {'image': 'pierre', 'webImage': 'pierreTeia', 'frameWidth': GW, 'frameHeight': GH, 'density': D, 'anchor': ANCHOR, 'animations': A}
     hx = prep.AX / D
     body = (
         "/*\n * Pierre Parrish (sprites do pacote do usuário, convertidos por dev/art/pierre/build.py).\n"

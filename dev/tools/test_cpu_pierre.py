@@ -2,7 +2,7 @@ import os
 import asyncio, sys, json, itertools
 from playwright.async_api import async_playwright
 URL = os.environ.get('LUTA_URL', 'http://127.0.0.1:8765/index.html')
-EVENTS = ['webBlade','webFists','webPunch','arachnid','arachnidForm','arachnidEnd','hit','block','ko','dizzy','super','grab','toss','tech','freeze','teleport','torchOn','gateSlam','rooted','cageBoom','domainCast','domainOpen','domainClashStart','domainClash','sureHit','domainBreak']
+EVENTS = ['webBlade','webFists','webPunch','arachnid','hit','block','ko','dizzy','super','grab','toss','tech','freeze','teleport','torchOn','gateSlam','rooted','cageBoom','domainCast','domainOpen','domainClashStart','domainClash','sureHit','domainBreak']
 JS = """
 (args) => {
   const app = Game.current.app;
