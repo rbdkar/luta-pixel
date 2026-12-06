@@ -406,7 +406,7 @@ Game.characters = {
     body: { w: 18, h: 40, crouch: 22 },
     portrait: { frame: 6, x: 43.7, y: 10.5, size: 27.4 }, // recalculado em js/sprites-madara.js
     // retrato grande da seleção: arte própria (virada para a esquerda; o lado cortado fica atrás da grade)
-    art: { src: 'assets/retratos/madara.png', facing: 'left', hide: 0.14 }, // um pouco menos da metade do rosto à mostra
+    art: { src: 'assets/retratos/madara.png', facing: 'left', hide: 0.055 }, // corte no meio do rosto (pela linha do nariz)
     quotes: ['Essa cicatriz tem história. Você não.', 'Levanta. Ainda não terminei.', 'Rua é rua.'],
   },
 };
