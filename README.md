@@ -10,6 +10,13 @@ No menu principal (KUROZ), **LUTAR** abre um submenu com Arcade, Versus CPU e Ve
 modo de mesmo nome. A escolha de lutador e mapa vem depois do modo. Tema da interface (5 cores) e
 cenário animado de fundo ficam em **Configurações**.
 
+Os três modos do LUTAR usam a **seleção de personagem** nova (retratos grandes nas laterais, lutadores
+animados, grade no centro, STAGE e dificuldade embaixo, com o mapa escolhido no fundo). Ela vai por
+etapas, um cursor de cada vez: no Versus CPU, P1 → CPU → STAGE → dificuldade; no Versus 2P, P1 → P2 →
+STAGE, cada jogador com as próprias teclas (P1: `W A S D`, `F` confirma, `G` volta; P2: setas, `K`
+confirma, `L` volta) ou o próprio controle; no Arcade, só o seu lutador e a dificuldade. `Esc` desfaz
+a última confirmação. Os outros modos ainda usam a tela de seleção anterior.
+
 - **Arcade**: 4 lutas contra a CPU, cada uma melhor de 3 rounds de 60 s: três adversários
   sorteados entre os outros treze (Corvo, Ampulheta e Órbita lutam na casa deles: Bambuzal,
   Deserto ou Observatório; os outros num mapa sorteado) e, no fim,
@@ -297,6 +304,8 @@ js/ui.js                avisos, dicas, selo e combo da fase livre, info do trein
 js/menu.js              seleção de lutador e mapa, tela VS e painéis (resultado, pausa)
 js/kuroz.js             menu principal KUROZ, submenu LUTAR (com a transição), configurações e o
                         fundo animado em camadas; js/kuroz-cenarios.js é gerado pelo build_kuroz.py
+js/charsel.js           seleção de personagem do LUTAR (etapas, retratos, stage no fundo) e a cortina
+                        de faixas/blocos entre telas; js/kuroz-selecao.js é gerado pelo build_selecao.py
 js/app.js               telas, modos, recordes e laço principal
 js/main.js              carrega as imagens e inicia
 assets/sprites/         hood.png (Encapuzado), brasa.png (Brasa), npc.png (Óculos),
