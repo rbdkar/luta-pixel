@@ -135,40 +135,40 @@ async def main():
               'botao_versus_cpu_selecionado.png', 'botao_versus_2p_normal.png', 'botao_versus_2p_selecionado.png'], names)
         await pg.evaluate("() => Game.Settings.set('uiTheme', 'vermelho')"); await pg.wait_for_timeout(300)
 
-        # ---- ARCADE
-        await pg.evaluate("() => { const t = Game.current.app.title; t.index = 0; t.render(); }")
-        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(80); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
-        s = await pg.evaluate(STATE)
-        check('ARCADE → seleção do arcade (um Enter só vale)', s['menu'] and s['mode'] == 'arcade' and s['allowed'] == ['arcade'], s)
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        s = await pg.evaluate(STATE)
-        check('Esc na seleção volta ao submenu no ARCADE', s['open'] and s['page'] == 'lutar' and s['idx'] == 0 and not s['menu'], s)
-        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
-        r = await pg.evaluate("""() => { const a = Game.current.app; a.menu.start(); if (a.screen === 'vs') a.vs.finish();
-          for (let i = 0; i < 30; i++) a.frame(1/60);
-          return { screen: a.screen, ladder: a.ladder.length, cpu: a.fight.p2.controller instanceof Game.CpuController, mode: a.mode }; }""")
-        check('ARCADE começa a sequência contra a CPU', r['screen'] == 'fight' and r['ladder'] == 4 and r['cpu'] and r['mode'] == 'arcade', r)
-
-        # ---- VERSUS CPU (pela volta ao menu principal → LUTAR → 2º item)
-        await pg.evaluate("() => Game.current.app.showMenu()"); await pg.wait_for_timeout(200)
-        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(700)
-        await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(60); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
-        s = await pg.evaluate(STATE)
-        rows = await pg.evaluate("() => Game.current.app.menu.rows()")
-        check('VERSUS CPU → seleção com lutador, CPU, adversário e mapa', s['menu'] and s['mode'] == 'cpu' and s['allowed'] == ['cpu'] and rows == [0, 2, 3, 4, 5], rows)
-        ui = await pg.evaluate("() => ({ name: document.getElementById('mode-name').textContent, p2: document.getElementById('p2-label').textContent, level: !document.getElementById('row-level').hidden, map: !document.getElementById('pn-map').classList.contains('is-off') })")
-        check('painéis do Versus CPU', ui == {'name': 'Versus CPU', 'p2': 'CPU', 'level': True, 'map': True}, ui)
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        s = await pg.evaluate(STATE)
-        check('Esc volta ao submenu no VERSUS CPU', s['page'] == 'lutar' and s['idx'] == 1, s)
-        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
-        r = await pg.evaluate("""() => { const a = Game.current.app; const m = a.menu;
-          m.sel.char = 'dama'; m.sel.p2 = 'pierre'; m.sel.stage = 'deserto'; m.sel.level = 'hard'; m.render(); m.start();
-          const vs = a.screen; if (a.screen === 'vs') a.vs.finish(); for (let i = 0; i < 30; i++) a.frame(1/60);
-          const f = a.fight; return { vs, screen: a.screen, p1: f.p1.charKey, p2: f.p2.charKey, stage: a.selection.stage, level: f.p2.controller.level || f.opts && f.opts.level,
-            cpu: f.p2.controller instanceof Game.CpuController, p1human: !(f.p1.controller instanceof Game.CpuController) }; }""")
+        # ---- os três modos levam à seleção de personagem nova (detalhes em test_charsel.py)
+        async def open_mode(i):
+            await pg.evaluate("(i) => { const t = Game.current.app.title; t.open(i, 'lutar'); }", i)
+            await pg.wait_for_timeout(150)
+            await pg.keyboard.press('Enter'); await pg.wait_for_timeout(60); await pg.keyboard.press('Enter')
+            for _ in range(60):
+                await pg.wait_for_timeout(25)
+                if await pg.evaluate("() => { const a = Game.current.app; return a.charsel.isOpen && a.charsel.phase === 'idle' && !a.wipe.busy; }"): break
+            return await pg.evaluate("() => { const c = Game.current.app.charsel; return { open: c.isOpen, mode: c.mode, step: c.current(), title: Game.current.app.title.isOpen }; }")
+        modes = {}
+        for i, name in enumerate(['ARCADE', 'VERSUS CPU', 'VERSUS 2P']):
+            r = await open_mode(i)
+            modes[name] = r
+            await pg.keyboard.press('Escape')
+            for _ in range(60):
+                await pg.wait_for_timeout(25)
+                if await pg.evaluate("() => { const a = Game.current.app; return a.title.isOpen && !a.title.busy && !a.wipe.busy; }"): break
+            back = await pg.evaluate(STATE)
+            modes[name]['volta'] = (back['page'], back['idx'])
+        check('ARCADE / VERSUS CPU / VERSUS 2P abrem a seleção no modo certo (um Enter só vale)',
+              [modes[k]['mode'] for k in modes] == ['arcade', 'cpu', 'versus'] and all(m['step'] == 'p1' and not m['title'] for m in modes.values()), modes)
+        check('Esc na seleção volta ao submenu com o modo escolhido', [modes[k]['volta'] for k in modes] == [('lutar', 0), ('lutar', 1), ('lutar', 2)], [m['volta'] for m in modes.values()])
+        # Versus CPU até o resultado e a revanche (luta escolhida na seleção)
+        await open_mode(1)
+        r = await pg.evaluate("""() => new Promise((done) => { const a = Game.current.app; const c = a.charsel;
+          c.cur.p1 = c.keys.indexOf('dama'); c.render(); c.confirm();
+          setTimeout(() => { c.cur.p2 = c.keys.indexOf('pierre'); c.render(); c.confirm();
+            setTimeout(() => { c.stageIdx = c.stages.indexOf('deserto'); a.selectStage('deserto'); c.render(); c.confirm();
+              setTimeout(() => { c.setLevel('hard'); c.confirm(); const t = setInterval(() => { if (a.screen === 'vs' || a.screen === 'fight') { clearInterval(t);
+                const vs = a.screen; if (a.screen === 'vs') a.vs.finish(); for (let i = 0; i < 30; i++) a.frame(1/60);
+                const f = a.fight; done({ vs, screen: a.screen, p1: f.p1.charKey, p2: f.p2.charKey, stage: a.selection.stage, level: f.p2.controller.level,
+                  cpu: f.p2.controller instanceof Game.CpuController, p1human: !(f.p1.controller instanceof Game.CpuController) }); } }, 25); }, 260); }, 260); }, 260); })""")
         check('VERSUS CPU começa com os lutadores, mapa e dificuldade escolhidos', r['vs'] == 'vs' and r['screen'] == 'fight' and r['p1'] == 'dama' and r['p2'] == 'pierre'
-              and r['stage'] == 'deserto' and r['cpu'] and r['p1human'], r)
+              and r['stage'] == 'deserto' and r['level'] == 'hard' and r['cpu'] and r['p1human'], r)
         r = await pg.evaluate("""() => { const app = Game.current.app;
           for (let round = 0; round < 3 && app.screen !== 'result'; round++) {
           const f = app.fight; for (let i = 0; i < 400 && f.state !== 'fight'; i++) app.frame(1/60);
@@ -178,23 +178,13 @@ async def main():
           for (let i = 0; i < 400 && app.screen !== 'result' && f.state === 'fight'; i++) app.frame(1/60);
           for (let i = 0; i < 400 && app.screen !== 'result' && f.state !== 'fight'; i++) app.frame(1/60);
           }
-          return { screen: app.screen, title: document.getElementById('result-title').textContent,
-            buttons: [...document.querySelectorAll('#result-actions button')].map((b) => b.textContent),
+          return { screen: app.screen, buttons: [...document.querySelectorAll('#result-actions button')].map((b) => b.textContent),
             stats: document.getElementById('result-stats').textContent }; }""")
         check('VERSUS CPU termina no resultado com revanche', r['screen'] == 'result' and r['buttons'][0] == 'Revanche' and 'Deserto' in r['stats'], r)
         r = await pg.evaluate("""() => { const a = Game.current.app; [...document.querySelectorAll('#result-actions button')][0].click();
           return { screen: a.screen, p2: a.fight.p2.charKey, cpu: a.fight.p2.controller instanceof Game.CpuController }; }""")
         check('revanche do VERSUS CPU', r['p2'] == 'pierre' and r['cpu'] and r['screen'] in ('fight', 'vs'), r)
-
-        # ---- VERSUS 2P
-        await pg.evaluate("() => Game.current.app.showMenu(0, 'lutar')"); await pg.wait_for_timeout(200)
-        await pg.click('#title .kz-btn[aria-label="VERSUS 2P"]'); await pg.wait_for_timeout(300)
-        s = await pg.evaluate(STATE)
-        rows = await pg.evaluate("() => Game.current.app.menu.rows()")
-        check('VERSUS 2P → seleção dos dois jogadores e do mapa', s['menu'] and s['mode'] == 'versus' and rows == [0, 3, 4, 5], rows)
-        r = await pg.evaluate("""() => { const a = Game.current.app; a.menu.start(); if (a.screen === 'vs') a.vs.finish(); for (let i = 0; i < 30; i++) a.frame(1/60);
-          const f = a.fight; return { screen: a.screen, p1: f.p1.controller === a.vsInputs.p1, p2: f.p2.controller === a.vsInputs.p2 }; }""")
-        check('VERSUS 2P: cada lutador no controle de um jogador', r == {'screen': 'fight', 'p1': True, 'p2': True}, r)
+        await pg.evaluate("() => Game.current.app.showMenu()"); await pg.wait_for_timeout(200)
 
         # ---- Equipes e Fase livre continuam no jogo
         await pg.evaluate("() => Game.current.app.showMenu()"); await pg.wait_for_timeout(200)

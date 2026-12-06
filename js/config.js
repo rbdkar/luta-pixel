@@ -204,9 +204,11 @@ Game.config = {
   zugzwang: { still: 1.2, every: 1.0, hit: { damage: 3, knockback: 50, special: true, unblockable: true, echo: true, stop: 'multi' } },
 
   cpu: {
-    easy:   { think: 0.34, block: 0.22, aggro: 0.35, antiAir: 0.15, special: 0.12, react: 0.32, combo: 0.35 },
-    normal: { think: 0.22, block: 0.48, aggro: 0.55, antiAir: 0.4,  special: 0.22, react: 0.2,  combo: 0.65 },
-    hard:   { think: 0.12, block: 0.72, aggro: 0.7,  antiAir: 0.7,  special: 0.3,  react: 0.12, combo: 0.9 },
+    // think: tempo entre decisões · react: tempo de reação · block: defesa · aggro: movimentação/pressão
+    // antiAir: responder a pulos · special: habilidades · combo: continuar combos · punish: punir golpe que errou
+    easy:   { think: 0.34, block: 0.22, aggro: 0.35, antiAir: 0.15, special: 0.12, react: 0.32, combo: 0.35, punish: 0.25 },
+    normal: { think: 0.22, block: 0.48, aggro: 0.55, antiAir: 0.4,  special: 0.22, react: 0.2,  combo: 0.65, punish: 0.6 },
+    hard:   { think: 0.12, block: 0.72, aggro: 0.7,  antiAir: 0.7,  special: 0.3,  react: 0.12, combo: 0.9,  punish: 0.95 },
   },
 
   camera: {

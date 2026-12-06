@@ -409,18 +409,25 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
     this.start('fwd');
   }
 
-  /** kind: 'fwd' (menu → LUTAR), 'back' (LUTAR → menu) ou 'confirm' (só o piscar, depois then()). */
+  /**
+   * kind: 'fwd' (menu → LUTAR), 'back' (LUTAR → menu), 'confirm' (só o piscar, depois then()),
+   * 'subOut' (botões do LUTAR saem pela esquerda, indo para a seleção de personagem) e
+   * 'subIn' (voltando da seleção: os botões do LUTAR entram pela direita).
+   */
   start(kind, then) {
     if (this.busy) return;
     const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const kz = parseFloat(document.documentElement.style.getPropertyValue('--kz')) || 0.66;
     const px = kz * (window.devicePixelRatio || 1); // pixels da tela por pixel do palco
-    const T = kind === 'back' ? Game.TitleMenu.BACK : Game.TitleMenu.FWD;
+    const T = Game.TitleMenu[{ back: 'BACK', subOut: 'SUBOUT', subIn: 'SUBIN' }[kind] || 'FWD'];
     this.tr = {
       kind, then, reduce, T, t0: performance.now(), px,
       dist: window.innerWidth / kz / 2 + 657 / 2 + 60, // até sair da tela (em pixels do palco)
-      from: kind === 'back' ? this.pages.lutar : this.pages.main,
-      to: kind === 'back' ? this.pages.main : this.pages.lutar,
+      from: { fwd: this.pages.main, confirm: this.pages.main, back: this.pages.lutar, subOut: this.pages.lutar, subIn: null }[kind],
+      to: { fwd: this.pages.lutar, confirm: this.pages.lutar, back: this.pages.main, subOut: null, subIn: this.pages.lutar }[kind],
+      plates: kind === 'fwd' || kind === 'back',
+      outSide: kind === 'back' ? 1 : -1,   // por onde saem
+      inSide: kind === 'back' ? -1 : 1,    // por onde entram
       sel: this.buttons[this.index],
       selIndex: this.index,
       // só o foco de teclado (Tab) passa para a página nova; clique de mouse não deixa foco
@@ -443,17 +450,20 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
       }
       this.backBtn.hidden = true;
       // quem entra começa fora da tela, do lado oposto ao da saída
-      const side = kind === 'fwd' ? 1 : -1;
-      const toIndex = this.landingIndex(kind === 'fwd' ? 'lutar' : 'main');
-      this.tr.to.buttons.forEach((b, i) => {
-        b.style.transform = 'translate(' + this.snap(side * this.tr.dist) + 'px,0)';
-        b.classList.toggle('is-selected', i === toIndex); // já entra com o destaque no lugar certo
-      });
-      this.tr.to.list.hidden = false;
-      const inPlaca = kind === 'fwd' ? this.placas.lutar : this.placas.main;
-      inPlaca.style.clipPath = 'inset(0 50% 0 50%)';
-      inPlaca.hidden = false;
-      if (kind === 'back') for (const f of this.filetes) { f.style.opacity = '0'; f.hidden = false; }
+      if (this.tr.to) {
+        const toIndex = kind === 'subIn' ? this.index : this.landingIndex(kind === 'fwd' ? 'lutar' : 'main');
+        this.tr.to.buttons.forEach((b, i) => {
+          b.style.transform = 'translate(' + this.snap(this.tr.inSide * this.tr.dist) + 'px,0)';
+          b.classList.toggle('is-selected', i === toIndex); // já entra com o destaque no lugar certo
+        });
+        this.tr.to.list.hidden = false;
+      }
+      if (this.tr.plates) {
+        const inPlaca = kind === 'fwd' ? this.placas.lutar : this.placas.main;
+        inPlaca.style.clipPath = 'inset(0 50% 0 50%)';
+        inPlaca.hidden = false;
+        if (kind === 'back') for (const f of this.filetes) { f.style.opacity = '0'; f.hidden = false; }
+      }
     }
     this.step(this.tr.t0);
   }
@@ -490,10 +500,10 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
       if (t >= end) this.finish();
       return;
     }
-    const out = tr.kind === 'fwd' ? -1 : 1; // ida: saem pela esquerda; volta: pela direita
+    const out = tr.outSide; // ida: saem pela esquerda; volta: pela direita
     const D = tr.dist;
     // saída: ordem a partir do botão escolhido; recuo de 8 px e depois acelera para fora
-    tr.from.buttons.forEach((b, i) => {
+    if (tr.from) tr.from.buttons.forEach((b, i) => {
       const order = tr.kind === 'fwd' ? Math.abs(i - tr.selIndex) : i;
       const p = clamp((t - (T.outStart + order * T.outStagger)) / T.outDur);
       let d = 0;
@@ -502,6 +512,11 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
       const y = b === tr.sel ? tr.pressY : 0;
       b.style.transform = 'translate(' + this.snap(out * d) + 'px,' + y + 'px)';
     });
+    if (tr.to) tr.to.buttons.forEach((b, i) => this.slideIn(b, i, t, T, D, tr.inSide));
+    if (!tr.plates) {
+      if (t >= T.end) this.finish();
+      return;
+    }
     // placa: a antiga fecha para o centro, a nova abre do centro (em passos, sem esticar o sprite)
     const oldP = tr.kind === 'fwd' ? this.placas.main : this.placas.lutar;
     const newP = tr.kind === 'fwd' ? this.placas.lutar : this.placas.main;
@@ -519,16 +534,17 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
       f.style.transform = 'translate(' + dx + 'px,0)' + (i === 1 ? ' scaleX(-1)' : '');
       f.style.opacity = String(1 - fq);
     });
-    // entrada pelo lado oposto, um de cada vez: passa 10 px do lugar e assenta
-    tr.to.buttons.forEach((b, i) => {
-      const p = clamp((t - (T.inStart + i * T.inStagger)) / T.inDur);
-      let rem;
-      if (p < 0.7) rem = D * (1 - (1 - (1 - p / 0.7) ** 3));
-      else if (p < 0.85) rem = -10 * ((p - 0.7) / 0.15);
-      else rem = -10 * (1 - (p - 0.85) / 0.15);
-      b.style.transform = 'translate(' + this.snap(-out * rem) + 'px,0)';
-    });
     if (t >= end) this.finish();
+  }
+
+  /** Entrada pelo lado oposto, um de cada vez: passa 10 px do lugar e assenta. */
+  slideIn(b, i, t, T, D, side) {
+    const p = Math.max(0, Math.min(1, (t - (T.inStart + i * T.inStagger)) / T.inDur));
+    let rem;
+    if (p < 0.7) rem = D * (1 - p / 0.7) ** 3;
+    else if (p < 0.85) rem = -10 * ((p - 0.7) / 0.15);
+    else rem = -10 * (1 - (p - 0.85) / 0.15);
+    b.style.transform = 'translate(' + this.snap(side * rem) + 'px,0)';
   }
 
   finish() {
@@ -536,14 +552,14 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
     this.stop();
     if (tr.sel) tr.sel.classList.remove('is-blink');
     this.input.clearPresses(); // o que foi apertado durante a transição não vale
-    if (tr.kind === 'confirm') {
+    if (tr.kind === 'confirm' || tr.kind === 'subOut') {
       if (tr.sel) tr.sel.style.transform = '';
       if (this.isOpen && tr.then) tr.then();
       return;
     }
-    const page = tr.kind === 'fwd' ? 'lutar' : 'main';
+    const page = tr.kind === 'back' ? 'main' : 'lutar';
     this.showPage(page);
-    this.index = this.landingIndex(page);
+    if (tr.kind !== 'subIn') this.index = this.landingIndex(page);
     this.render();
     if (tr.hadFocus) this.buttons[this.index].focus({ preventScroll: true });
   }
@@ -583,6 +599,9 @@ Game.KUROZ_LUTAR = [
  */
 Game.TitleMenu.FWD = { outStart: 100, outStagger: 14, outDur: 130, plateOut: 150, plateIn: 230, inStart: 270, inStagger: 60, inDur: 200, end: 600 };
 Game.TitleMenu.BACK = { outStart: 0, outStagger: 25, outDur: 130, plateOut: 60, plateIn: 140, inStart: 150, inStagger: 26, inDur: 180, end: 520 };
+// LUTAR ↔ seleção de personagem (o resto da transição é a cortina de faixas do app)
+Game.TitleMenu.SUBOUT = { outStart: 0, outStagger: 22, outDur: 120, end: 170 };
+Game.TitleMenu.SUBIN = { inStart: 60, inStagger: 45, inDur: 180, end: 340 };
 Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
   constructor(root, input, opts) {
     super(root, input);

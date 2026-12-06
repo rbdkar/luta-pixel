@@ -69,6 +69,13 @@ Game.App = class App {
     this.scenery = new Game.Scenery(document.getElementById('scenery'));
     this.title = new Game.TitleMenu(document.getElementById('title'), input, { onChoose: (id) => this.chooseTitle(id) });
     this.settingsMenu = new Game.SettingsMenu(document.getElementById('settings'), input, { onBack: () => this.showMenu(6) });
+    // seleção de personagem do LUTAR e a cortina de faixas/blocos entre as telas
+    this.wipe = new Game.Wipe(document.getElementById('wipe'), 64, 36);
+    this.charsel = new Game.CharSelect(document.getElementById('charsel'), { main: input, p1: this.vsInputs.p1, p2: this.vsInputs.p2 }, {
+      onStart: (sel) => this.startFromSelect(sel),
+      onBack: () => this.leaveSelect(),
+      onStage: (key) => this.selectStage(key),
+    });
     const restyle = () => {
       Game.Kuroz.applyTheme();
       this.scenery.use(Game.Kuroz.sceneryId());
@@ -268,6 +275,7 @@ Game.App = class App {
     this.screen = 'menu';
     this.menu.close();
     this.settingsMenu.close();
+    this.charsel.close();
     this.title.open(index, page);
     this.scenery.setActive(true);
     this.renderer.setViewHeight(Game.config.view.fightHeight);
@@ -282,8 +290,13 @@ Game.App = class App {
    * do modo. Equipes fica no TORNEIO e a Fase livre no TREINO (2º modo de cada, ◀ ▶ na seleção).
    */
   chooseTitle(id) {
+    // os três do LUTAR vão para a seleção nova (etapas, retratos, stage no fundo)
+    const lutar = { arcade: 'arcade', versus_cpu: 'cpu', versus_2p: 'versus' };
+    if (lutar[id]) {
+      this.openSelect(lutar[id]);
+      return;
+    }
     const groups = {
-      arcade: ['arcade'], versus_cpu: ['cpu'], versus_2p: ['versus'],
       torneio: ['arcade', 'team'], sobrevivencia: ['survival'], caos: ['chaos'], desafios: ['trials'], treino: ['training', 'free'],
     };
     if (id === 'lutar') { // (o botão LUTAR faz a transição sozinho; isto é para quem chama direto)
@@ -305,6 +318,59 @@ Game.App = class App {
       window.close();
       setTimeout(() => { if (!window.closed) this.ui.toast('Para sair, feche esta aba ou janela.'); }, 150);
     }
+  }
+
+  /**
+   * LUTAR → seleção de personagem: os botões saem, a cortina de faixas fecha, a tela troca atrás dela
+   * (fundo do menu → mapa de combate) e a cortina abre com a entrada da seleção (~0,5 s).
+   */
+  openSelect(mode) {
+    if (this.transit) return;
+    this.transit = true;
+    this.title.start('subOut');
+    this.wipe.run('cover', 'bands', 130, () => {
+      this.title.close();
+      this.scenery.setActive(false);
+      this.screen = 'select';
+      this.charsel.open(mode, Object.assign({}, this.menu.sel, Game.Settings.get('csLast') || {}));
+      this.charsel.enter();
+      this.updateChrome();
+      this.wipe.run('uncover', 'bands', 130, () => { this.transit = false; });
+    }, 30);
+  }
+
+  /** Volta da seleção para o LUTAR (transição inversa), com o modo escolhido ainda selecionado. */
+  leaveSelect() {
+    if (this.transit) return;
+    this.transit = true;
+    const index = { arcade: 0, cpu: 1, versus: 2 }[this.charsel.mode] || 0;
+    this.charsel.leave();
+    this.wipe.run('cover', 'bands', 150, () => {
+      this.showMenu(index, 'lutar');
+      this.title.start('subIn');
+      this.wipe.run('uncover', 'bands', 140, () => { this.transit = false; });
+    }, 60);
+  }
+
+  /** Mapa de combate escolhido em STAGE: vira o fundo da seleção (o jogo desenha, com animação). */
+  selectStage(key) {
+    this.selectKey = key;
+    this.renderer.setViewHeight(Game.config.view.fightHeight);
+    const st = Game.stageScene(key);
+    this.scene = new Game.Scene(st.level, st.opts);
+    this.scene.followCamera(this.renderer.view, 0, true);
+  }
+
+  /** Tudo confirmado: cortina em blocos e a partida começa (a tela VS aparece quando ela abre). */
+  startFromSelect(sel) {
+    this.transit = true;
+    Object.assign(this.menu.sel, sel); // revanche, retomada e as outras telas usam a mesma escolha
+    Game.Settings.set('csLast', { char: sel.char, p2: sel.p2 || this.menu.sel.p2, stage: sel.stage, level: sel.level });
+    this.wipe.run('cover', 'blocks', 200, () => {
+      this.charsel.close();
+      this.begin(Object.assign({}, this.menu.sel, sel));
+      this.wipe.run('uncover', 'blocks', 180, () => { this.transit = false; });
+    });
   }
 
   begin(sel) {
@@ -841,7 +907,10 @@ Game.App = class App {
     const inp = this.input;
     // controles de videogame: no versus cada controle é um jogador
     const versusFight = this.mode === 'versus' && this.screen === 'fight';
-    Game.Pads.poll(versusFight ? [this.vsInputs.p1, this.vsInputs.p2] : [inp, null], inp);
+    // no versus (luta e seleção) cada controle é um jogador; os dois também mandam o "voltar"/Esc geral
+    const versusSelect = this.charsel.isOpen && this.charsel.mode === 'versus';
+    // na seleção do 2P nenhum controle mexe no "geral": o Start de um não desfaz a vez do outro
+    Game.Pads.poll(versusFight || versusSelect ? [this.vsInputs.p1, this.vsInputs.p2] : [inp, null], versusSelect ? null : inp);
 
     if (inp.consumePress('mute')) {
       Game.Sound.unlock();
@@ -868,6 +937,9 @@ Game.App = class App {
     this.menu.frame(dt);
     this.title.frame(dt);
     this.settingsMenu.frame(dt);
+    if (this.charsel.isOpen && this.scene) this.scene.map.update(dt); // mapa do fundo animado (nuvens, efeitos)
+    this.charsel.frame(dt);
+    this.wipe.frame(performance.now());
     this.vs.frame(dt);
     this.result.frame();
     this.ui.update(dt);

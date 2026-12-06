@@ -326,7 +326,7 @@ Game.CpuController = class CpuController {
     const recovering = opp.attack && opp.attack.hitDone && !opp.attack.landed && opp.onGround;
     if (recovering && opp.attack !== this.punishFor && dist < this.reachOf(me) + 6 && !me.attack) {
       this.punishFor = opp.attack;
-      if (this.chance(p.aggro)) this.later(p.react * 0.5, () => this.press('punch'));
+      if (this.chance(p.punish === undefined ? p.aggro : p.punish)) this.later(p.react * 0.5, () => this.press('punch'));
     }
 
     // Conta quantas vezes o adversário defendeu (para decidir agarrar)

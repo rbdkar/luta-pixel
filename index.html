@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/hud.css">
   <link rel="stylesheet" href="css/screens.css">
   <link rel="stylesheet" href="css/kuroz.css">
+  <link rel="stylesheet" href="css/charsel.css">
 </head>
 <body>
   <main id="app">
@@ -136,6 +137,17 @@
     </section>
 
     <!-- Tela inicial: escolha de lutador, modo, mapa e ajustes (js/menu.js; arte em js/menuart.js) -->
+    <!-- KUROZ: seleção de personagem do ARCADE / VERSUS CPU / VERSUS 2P (js/charsel.js; o resto é montado lá) -->
+    <section id="charsel" class="screen cs" aria-label="Seleção de personagem" hidden>
+      <canvas class="cs-bg" aria-hidden="true"></canvas>
+      <canvas class="cs-bgwipe" aria-hidden="true" hidden></canvas>
+      <div class="cs-dim" aria-hidden="true"></div>
+      <div class="cs-stage"></div>
+      <button type="button" class="menu-back cs-back" aria-label="Voltar">&lsaquo; Voltar</button>
+    </section>
+    <!-- transição em faixas / blocos entre as telas -->
+    <canvas id="wipe" class="wipe" aria-hidden="true" hidden></canvas>
+
     <section id="menu" class="screen menu" aria-label="Escolha de lutador" hidden>
       <canvas class="menu-bg" id="menu-bg" aria-hidden="true"></canvas>
       <div class="frame menu-frame">
@@ -354,6 +366,8 @@
   <script src="js/menuart.js"></script>
   <script src="js/kuroz-cenarios.js"></script>
   <script src="js/kuroz.js"></script>
+  <script src="js/kuroz-selecao.js"></script>
+  <script src="js/charsel.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/pads.js"></script>
   <script src="js/app.js"></script>

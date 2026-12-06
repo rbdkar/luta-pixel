@@ -1,0 +1,422 @@
+/* KUROZ: seleção de personagem (js/charsel.js).
+   O palco .cs-stage tem o tamanho da referência (1648×928, 16:9) e escala pela tela (--cs); as peças
+   vêm do atlas do tema (--cs-atlas), em tamanho real, ampliadas sem suavizar. */
+
+.cs {
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  z-index: 22;
+}
+
+/* transição do fundo (troca de stage) e escurecimento discreto do mapa atrás da interface */
+.cs-bg,
+.cs-bgwipe,
+.cs-dim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cs-bg,
+.cs-bgwipe { image-rendering: pixelated; }
+
+.cs-dim {
+  background:
+    linear-gradient(180deg, rgba(6, 4, 10, 0.18) 0%, rgba(6, 4, 10, 0.32) 60%, rgba(6, 4, 10, 0.55) 100%);
+}
+
+.cs-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1648px;
+  height: 928px;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(var(--cs, 0.7));
+}
+
+/* atlas do tema (mesmas posições nos cinco) */
+/* em pé (celular): palco 928×1648 com as mesmas peças empilhadas */
+.cs.is-tall .cs-stage {
+  width: 928px;
+  height: 1648px;
+  transform: translate(-50%, -50%) scale(var(--cs-tall, 0.4));
+}
+
+.cs.is-tall .cs-art { width: 928px; height: 1648px; }
+
+.cs-stepline {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  top: 790px;
+  color: var(--kz-accent2, #ff9a8a);
+  font: 400 34px/1 "Jersey 10", monospace;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-shadow: 3px 3px 0 #08040a;
+}
+
+.cs-piece {
+  position: absolute;
+  background-image: url("../assets/kuroz/selecao/vermelho.png");
+  background-repeat: no-repeat;
+  background-size: var(--cs-atlas-size);
+  background-position: var(--bp);
+  image-rendering: pixelated;
+  --atlas: url("../assets/kuroz/selecao/vermelho.png");
+}
+
+/* painel que ainda não chegou a vez: escurecido por cima da própria peça (máscara = a peça), sem transparência */
+.is-dim .cs-piece::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #06040a;
+  opacity: 0.6;
+  pointer-events: none;
+  -webkit-mask: var(--atlas) var(--bp) / var(--cs-atlas-size) no-repeat;
+  mask: var(--atlas) var(--bp) / var(--cs-atlas-size) no-repeat;
+}
+
+[data-theme="verde"] .cs-piece { background-image: url("../assets/kuroz/selecao/verde.png"); --atlas: url("../assets/kuroz/selecao/verde.png"); }
+[data-theme="roxo"] .cs-piece { background-image: url("../assets/kuroz/selecao/roxo.png"); --atlas: url("../assets/kuroz/selecao/roxo.png"); }
+[data-theme="marrom"] .cs-piece { background-image: url("../assets/kuroz/selecao/marrom.png"); --atlas: url("../assets/kuroz/selecao/marrom.png"); }
+[data-theme="azul"] .cs-piece { background-image: url("../assets/kuroz/selecao/azul.png"); --atlas: url("../assets/kuroz/selecao/azul.png"); }
+
+.cs-fill { left: 0; top: 0; }
+
+/* retratos e lutadores (pixels da tela; desenhados no canvas) */
+.cs-art {
+  position: absolute;
+  inset: 0;
+  width: 1648px;
+  height: 928px;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.cs-title { z-index: 3; }
+
+/* grade: moldura em 9 fatias (cabe qualquer elenco), células na escala calculada */
+.cs-gridpanel {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 10px solid transparent;
+  border-image: url("../assets/kuroz/selecao/painel_grade.png") 10 / 10px stretch;
+  background: rgba(8, 11, 20, 0.9);
+  background-clip: padding-box;
+  image-rendering: pixelated;
+}
+
+.cs-grid {
+  position: absolute;
+  inset: -10px;
+}
+
+.cs-cell {
+  position: absolute;
+  width: 128px;
+  height: 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-origin: 0 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cs-cell:focus { outline: none; }
+.cs-cell:focus-visible { outline: 3px solid var(--kz-accent2, #ff9a8a); outline-offset: -3px; }
+
+.cs-face {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 116px;
+  height: 100px;
+  image-rendering: pixelated;
+}
+
+.cs-cursor {
+  left: 0;
+  top: 0;
+  z-index: 2;
+  animation: cs-blink 0.5s steps(1, end) infinite;
+}
+
+@keyframes cs-blink {
+  0%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0.55; }
+}
+
+/* confirmado: cantos claros + etiqueta (P1 à esquerda, CPU/P2 à direita) */
+.cs-mark {
+  left: 0;
+  top: 0;
+  z-index: 3;
+  animation: cs-pop 0.2s steps(3, end);
+}
+
+.cs-mark b {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  padding: 0 6px;
+  background: #0b0710;
+  color: #f3eadf;
+  font: 400 26px/1.1 "Jersey 10", monospace;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 0 2px var(--kz-accent, #ff3b3b);
+}
+
+.cs-mark.is-p2 b { left: auto; right: 6px; }
+
+@keyframes cs-pop {
+  0% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.cs-gridpanel.is-dim .cs-cell { cursor: default; }
+.cs-gridpanel.is-dim .cs-face { opacity: 0.7; }
+
+/* STAGE e DIFICULDADE */
+.cs-stagepanel,
+.cs-diffpanel {
+  position: absolute;
+  z-index: 3;
+}
+
+.cs-stagepanel { width: 550px; height: 178px; }
+.cs-diffpanel { width: 580px; height: 110px; }
+
+.cs-plaque { z-index: 2; }
+
+.cs-thumb { cursor: pointer; }
+
+.cs-thumbc {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 418px;
+  height: 108px;
+  image-rendering: pixelated;
+}
+
+.cs-stagename {
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+.cs-stagename span {
+  color: #f3eadf;
+  font: 400 27px/1 "Jersey 10", monospace;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 #000;
+}
+
+.cs-arrow,
+.cs-level {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cs-arrow:focus,
+.cs-level:focus { outline: none; }
+
+
+.cs-stagepanel.is-dim .cs-thumbc { opacity: 0.4; } /* o painel atrás é opaco: escurece sem vazar o fundo */
+
+.cs-stagepanel.is-dim .cs-arrow,
+.cs-stagepanel.is-dim .cs-thumb,
+.cs-diffpanel.is-dim .cs-level { pointer-events: none; }
+
+.cs-stagepanel.is-turn .cs-arrow,
+.cs-diffpanel.is-turn .cs-arrow { animation: cs-nudge 0.6s steps(2, end) infinite; }
+.cs-diffpanel.is-dim .cs-arrow { pointer-events: none; }
+
+@keyframes cs-nudge {
+  0% { translate: 0 0; }
+  50% { translate: 0 -3px; }
+}
+
+/* placas P1 / P2 / CPU */
+.cs-plate {
+  position: absolute;
+  z-index: 4;
+  width: 376px;
+  height: 88px;
+}
+
+.cs-badge { z-index: 2; }
+
+.cs-name {
+  position: absolute;
+  top: 10px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  color: #f6eee6;
+  font: 400 46px/1 "Jersey 10", monospace;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  text-shadow: 3px 3px 0 #08040a;
+}
+
+.cs-plate.is-p1 .cs-name { left: 158px; right: 18px; justify-content: center; }
+.cs-plate.is-p2 .cs-name { left: 18px; right: 158px; justify-content: center; }
+
+.cs-ok {
+  position: absolute;
+  bottom: -4px;
+  padding: 0 8px;
+  background: var(--kz-accent, #ff3b3b);
+  color: #0b0710;
+  font: 400 24px/1.15 "Jersey 10", monospace;
+  font-style: normal;
+  letter-spacing: 0.12em;
+  visibility: hidden;
+}
+
+.cs-plate.is-p1 .cs-ok { right: 26px; }
+.cs-plate.is-p2 .cs-ok { left: 26px; }
+.cs-plate.is-ok .cs-ok { visibility: visible; animation: cs-pop 0.2s steps(3, end); }
+.cs-plate.is-turn .cs-badge { animation: cs-blink 0.7s steps(1, end) infinite; }
+
+/* lado ainda sem escolha e o quadro do arcade (no lugar do segundo lutador) */
+.cs-pending,
+.cs-arcade {
+  position: absolute;
+  z-index: 2;
+  left: 1150px;
+  top: 250px;
+  width: 400px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #f3eadf;
+  text-align: center;
+  text-shadow: 3px 3px 0 #08040a;
+  pointer-events: none;
+}
+
+.cs-pending b {
+  font: 400 150px/0.9 "Jersey 10", monospace;
+  color: transparent;
+  -webkit-text-stroke: 3px rgba(243, 234, 223, 0.55);
+  letter-spacing: 0.06em;
+}
+
+.cs-pending span {
+  font: 400 34px/1 "Jersey 10", monospace;
+  letter-spacing: 0.24em;
+  animation: cs-blink 1s steps(1, end) infinite;
+}
+
+.cs-arcade b {
+  font: 400 76px/1 "Jersey 10", monospace;
+  letter-spacing: 0.08em;
+  color: var(--kz-accent2, #ff9a8a);
+}
+
+.cs-arcade span { font: 400 30px/1.1 "Jersey 10", monospace; letter-spacing: 0.04em; max-width: 360px; }
+
+/* barra de comandos */
+.cs-bar { z-index: 4; }
+
+.cs-bar-in {
+  position: absolute;
+  inset: 0 60px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #efe6dc;
+  font: 400 30px/1 "Jersey 10", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cs-step {
+  margin-right: 26px;
+  color: var(--kz-accent2, #ff9a8a);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.cs-key {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  font: 400 28px/1 "Jersey 10", monospace;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.cs-bar-in span + .cs-key { margin-left: 18px; }
+
+/* voltar na tela (mouse e toque) */
+.cs-back { z-index: 6; }
+
+/* ---------- entrada / saída da tela (passos curtos, sem desfoque) */
+.cs.is-enter .cs-title { animation: cs-drop 0.16s steps(4, end) both; }
+.cs.is-enter .cs-gridpanel { animation: cs-rise 0.18s steps(4, end) 0.04s both; }
+.cs.is-enter .cs-plate.is-p1 { animation: cs-from-left 0.16s steps(4, end) 0.14s both; }
+.cs.is-enter .cs-plate.is-p2 { animation: cs-from-right 0.16s steps(4, end) 0.14s both; }
+.cs.is-enter .cs-stagepanel,
+.cs.is-enter .cs-diffpanel,
+.cs.is-enter .cs-bar { animation: cs-up 0.16s steps(4, end) 0.2s both; }
+.cs.is-enter .cs-pending,
+.cs.is-enter .cs-arcade { animation: cs-show 0.16s steps(2, end) 0.18s both; }
+
+.cs.is-leave .cs-title { animation: cs-drop 0.12s steps(3, end) reverse both; }
+.cs.is-leave .cs-gridpanel { animation: cs-rise 0.12s steps(3, end) reverse both; }
+.cs.is-leave .cs-plate.is-p1 { animation: cs-from-left 0.12s steps(3, end) reverse both; }
+.cs.is-leave .cs-plate.is-p2 { animation: cs-from-right 0.12s steps(3, end) reverse both; }
+.cs.is-leave .cs-stagepanel,
+.cs.is-leave .cs-diffpanel,
+.cs.is-leave .cs-bar { animation: cs-up 0.12s steps(3, end) reverse both; }
+.cs.is-leave .cs-pending,
+.cs.is-leave .cs-arcade { animation: cs-show 0.1s steps(2, end) reverse both; }
+
+/* tudo confirmado: placas piscam antes da transição para a luta */
+.cs.is-go .cs-plate .cs-badge { animation: cs-blink 0.12s steps(1, end) infinite; }
+
+@keyframes cs-drop { from { translate: 0 -120px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@keyframes cs-rise { from { translate: 0 40px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@keyframes cs-up { from { translate: 0 180px; } to { translate: 0 0; } }
+@keyframes cs-from-left { from { translate: -480px 0; } to { translate: 0 0; } }
+@keyframes cs-from-right { from { translate: 480px 0; } to { translate: 0 0; } }
+@keyframes cs-show { from { opacity: 0; } to { opacity: 1; } }
+
+/* transição entre telas (faixas / blocos), por cima de tudo */
+.wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.wipe.is-on { pointer-events: auto; }
+
+.touch-mode .cs-bar .cs-key { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cs.is-enter *, .cs.is-leave * { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  .cs-cursor, .cs-pending span, .cs-plate.is-turn .cs-badge, .cs-stagepanel.is-turn .cs-arrow { animation: none; }
+}
