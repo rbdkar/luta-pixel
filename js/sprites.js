@@ -350,6 +350,9 @@ Game.sprites = {
       knightJump: { frames: [15, 12, 12], durations: [0.07, 0.1, 1], loop: false, knight: true },
       knightDrop: { frames: [13], durations: [1], loop: false },
       knightLand: { frames: [15, 15, 3], durations: [0.12, 0.1, 0.08], loop: false },
+      // cópias do Pierre: o arremesso solta o Fio Ceifador; a postura endurece a teia nos punhos
+      webBlade: { frames: [39, 40, 41], durations: [0.08, 0.1, 0.16], loop: false, release: 1, webBlade: true, muzzle: { x: 20, y: -21 } },
+      webFists: { frames: [42, 43, 43], durations: [0.1, 0.18, 0.1], loop: false, release: 1, webFists: true },
       // Leitura: postura do olho rubro; se alguém acertar nela, some em penas e corta pelas costas
       counter: { frames: [42, 43, 43], durations: [0.05, 0.32, 0.26], loop: false, counter: { until: 1 } },
       slash: {

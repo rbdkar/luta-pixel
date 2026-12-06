@@ -35,7 +35,7 @@ async def main():
         pg.on('pageerror', lambda e: errors.append(str(e)))
         await pg.goto(URL)
         await pg.wait_for_timeout(800)
-        kinds = ['energyBall', 'dash', 'book', 'rise', 'iceSpike', 'torch', 'teleport', 'bolt', 'gate', 'kunai', 'bubble', 'rewind', 'blackhole', 'antigrav', 'thread', 'tangle', 'bomb', 'timebomb', 'root', 'armor', 'pawn', 'knight']
+        kinds = ['energyBall', 'dash', 'book', 'rise', 'iceSpike', 'torch', 'teleport', 'bolt', 'gate', 'kunai', 'bubble', 'rewind', 'blackhole', 'antigrav', 'thread', 'tangle', 'bomb', 'timebomb', 'root', 'armor', 'pawn', 'knight', 'webBlade', 'webFists']
         for k in kinds:
             print(await pg.evaluate(JS, k))
         print('errors', errors)

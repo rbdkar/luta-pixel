@@ -1,0 +1,26 @@
+INDICE DOS SPRITES — PIERRE PARRISH
+
+01. pierre_parrish_01_parado.png = Parado / idle (4 frames)
+02. a_clean_sprite_sheet_png_on_a_transparent_checkerb.png = Andando (8 frames)
+03. a_clean_sprite_sheet_on_a_transparent_background_s.png = Primeiro soco / soco sem efeitos
+04. a_clean_sprite_sheet_style_image_on_a_transparent.png = Chute
+05. a_wide_horizontal_sprite_sheet_style_png_on_a_bla.png = Combo de dois socos
+06. a_wide_16_9_ish_horizontal_sprite_sheet_on_a_soli.png = Golpe recebido leve
+07. a_clean_game_sprite_style_pixel_art_sprite_sheet.png = Caído / knockdown
+08. a_clear_high_detail_pixel_art_sprite_sheet_on_a_s.png = Levantando
+09. a_clean_high_detail_2d_pixel_retro_sprite_sheet_o.png = Pulo
+10. pierre_parrish_11_aterrissagem.png = Aterrissagem (2 frames)
+11. pierre_parrish_12_agachado.png = Agachado (2 frames)
+12. a_clean_transparent_black_background_or_solid_bla.png = Defesa em pé
+13. pierre_parrish_14_chute_aereo.png = Chute aéreo (2 frames)
+14. a_clean_transparent_png_sprite_sheet_on_a_checkerb.png = Rasteira
+15. pierre_parrish_16_arremessado.png = Arremessado no ar (3 frames)
+16. pierre_parrish_17_tonto.png = Tonto (2 frames)
+17. pierre_parrish_18_vitoria.png = Vitória (3 frames)
+18. pierre_parrish_19_fio_ceifador.png = Especial: Fio Ceifador (8 frames)
+19. pierre_parrish_19_efeito_fio.png = Efeito separado do Fio Ceifador
+20. pierre_parrish_20_punhos_de_teia_reforcada.png = Especial: Punhos de Teia Reforçada (6 frames)
+21. pierre_parrish_21_transformacao_aracnidea.png = Transformação Aracnídea (12 frames)
+
+Observação:
+Algumas animações não seguem 100% a ordem inicial planejada porque o processo foi adaptado conforme os sprites aprovados durante a conversa.

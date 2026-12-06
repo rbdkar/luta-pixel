@@ -1,0 +1,39 @@
+PIERRE PARRISH — FICHA DO PERSONAGEM
+
+Nome:
+Pierre Parrish
+
+Personalidade:
+Frio, elegante e calculista. Pierre luta com precisão, como se estivesse costurando os movimentos do oponente até prendê-lo no ritmo do combate.
+
+Tema do poder:
+Teia cortante e teia reforçada.
+Seu estilo mistura punhos envolvidos por teia endurecida, fios finos e letais e uma transformação aracnídea temporária.
+
+Marcas visuais do personagem:
+1. Cabelo longo e volumoso, inclinado para trás.
+2. Manto fechado, assimétrico, com trama de teia.
+3. Marca de teia no pescoço, subindo em direção à mandíbula.
+
+Paleta de cores:
+- Roxo escuro (principal)
+- Magenta (detalhes e teia)
+- Grafite / violeta escuro (roupa e botas)
+- Pele em tom natural
+
+Visual base:
+Pierre é um lutador magro, barbudo, de presença ameaçadora. Usa um manto fechado com forro magenta, roupa escura por baixo, botas envolvidas por faixas e cabelo longo com bastante movimento.
+
+Habilidades principais:
+- Socos imbuídos de teia: combo de golpes com os punhos reforçados por teia compactada.
+- Fio Ceifador: lança uma teia fina e afiada como navalha, capaz de cortar até mesmo rochas.
+- Punhos de Teia Reforçada: envolve os punhos com uma camada densa de teia, aumentando a força e o impacto dos golpes.
+
+Transformação:
+Forma Aracnídea.
+Pierre assume uma forma meio humana e meio aranha por um curto período. Nessa forma, a teia sobe pelo rosto e corpo, os punhos ficam mais espessos, os olhos brilham mais e surgem apêndices/estruturas aracnídeas, deixando o visual mais monstruoso.
+
+Observações sobre os sprites:
+- Todos os sprites entregues neste pacote são do Pierre Parrish voltado para a direita.
+- O conjunto foi produzido em partes, com uma animação por arquivo.
+- Alguns arquivos foram ajustados/reaproveitados para contornar inconsistências do gerador, mantendo o máximo possível da identidade visual aprovada.

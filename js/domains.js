@@ -105,6 +105,13 @@ Game.DOMAINS = {
     zugzwang: true,
     perk: 'Zugzwang: o adversário parado apanha; o peão anda duas casas (até três peões) e o Salto do Cavalo sai sem espera',
   },
+  // Pierre Parrish: catedral gótica tomada por teias; fios de seda caem do teto e o chão gruda
+  pierre: {
+    name: 'CATEDRAL DE SEDA', color: '#c43fa0', light: '#ffd6f2', dark: '#120818',
+    layers: ['domPierreFar', 'domPierreMid', 'domPierreFloor'], fx: 'silk', sure: 'cocoon', echo: 'silkCut',
+    slowFoe: 0.82,
+    perk: 'o Fio Ceifador sai em leque de três; os Punhos de Teia duram mais e voltam mais rápido; o chão de seda deixa o adversário lento e um casulo desce sobre ele',
+  },
 };
 
 // Paralaxe das três camadas (0 = parada na tela, 1 = presa ao chão)
@@ -283,6 +290,11 @@ Game.Domain = class Domain {
     if (kind === 'puppetDrop') hit.knockback = 30;
     if (kind === 'mine') hit.knockback = 90;
     if (kind === 'chessDrop') hit.knockback = 70;
+    if (kind === 'cocoon') {
+      hit.root = 0.7; // o casulo prende os pés por um instante
+      hit.rootLabel = 'PRESO NA TEIA!';
+      hit.knockback = 20;
+    }
     if (kind === 'oakRoot') {
       // quanto maior a floresta, mais forte a raiz; com a floresta inteira ela arremessa
       hit.knockback = 70 + this.stage * 20;
@@ -336,7 +348,7 @@ Game.Domain = class Domain {
     if (!kind) return;
     const damage = 2;
     scene.add(new Game.Strike(owner, kind, target.cx, {
-      warn: kind === 'fist' || kind === 'peck' || kind === 'snap' ? 0.07 : kind === 'sparks' || kind === 'tick' || kind === 'pebble' || kind === 'blast' || kind === 'thorn' || kind === 'pawnPop' ? 0.1 : 0.15,
+      warn: kind === 'fist' || kind === 'peck' || kind === 'snap' || kind === 'silkCut' ? 0.07 : kind === 'sparks' || kind === 'tick' || kind === 'pebble' || kind === 'blast' || kind === 'thorn' || kind === 'pawnPop' ? 0.1 : 0.15,
       track: target, small: true,
       hit: { damage, knockback: 30, special: true, unblockable: true, echo: true, stop: 'multi' },
     }));
@@ -563,6 +575,17 @@ Game.Domain = class Domain {
       if (rnd() < dt * 9) {
         add({ x: r.x + rnd() * r.w, y: floor - 6 - rnd() * 110, vx: -4 + rnd() * 8, vy: -5 + rnd() * 10, life: 3, size: 1,
           color: rnd() < 0.5 ? '#8a82c8' : '#ff9ae6', front: rnd() < 0.2 });
+      }
+    } else if (fx === 'silk') {
+      // fiapos de seda descendo do teto e poeira brilhante subindo dos fios do chão
+      if (rnd() < dt * 5) {
+        const front = rnd() < 0.3;
+        add({ x: r.x + rnd() * (r.w + 40) - 20, y: r.y - 4, vx: -6 + rnd() * 12, vy: 10 + rnd() * 10, life: 9, strand: true,
+          len: 3 + Math.floor(rnd() * 4), color: rnd() < 0.6 ? '#f4dcf6' : '#e98ad0', front, sway: rnd() * 8 });
+      }
+      if (rnd() < dt * 8) {
+        add({ x: r.x + rnd() * r.w, y: floor - rnd() * 8, vx: -3 + rnd() * 6, vy: -(6 + rnd() * 8), life: 2 + rnd(), size: 1,
+          color: rnd() < 0.5 ? '#ffffff' : '#c98ae0', front: rnd() < 0.2 });
       }
     } else if (fx === 'stage') {
       // pétalas de rosa jogadas no palco e poeira brilhando no holofote
@@ -1070,6 +1093,15 @@ Game.Domain = class Domain {
           ctx.fillStyle = i < 2 ? '#ffffff' : i < 5 ? 'rgba(255, 214, 244, 0.7)' : 'rgba(255, 150, 230, 0.35)';
           ctx.fillRect(Math.round(p.x - p.vx * 0.006 * i), Math.round(p.y - p.vy * 0.006 * i), 1, 1);
         }
+        continue;
+      }
+      if (p.strand) {
+        // fiapo de seda caindo: linha fina que balança, com a ponta clara
+        const lean = Math.round(Math.sin((this.clock + p.sway) * 2) * 1);
+        ctx.fillStyle = p.color;
+        for (let i = 0; i < p.len; i++) ctx.fillRect(Math.round(p.x) + (i < p.len / 2 ? 0 : lean), Math.round(p.y) - i, 1, 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
         continue;
       }
       if (p.petal) {

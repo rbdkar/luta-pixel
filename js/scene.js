@@ -315,6 +315,11 @@ Game.Scene = class Scene {
     if (owner.armor && hit.damage > 0 && !hit.echo && !hit.sure && !hit.timeDebt) {
       hit = Object.assign({}, hit, { damage: Math.max(1, Math.round(hit.damage * Game.config.armor.power)) });
     }
+    // Punhos de Teia Reforçada (Pierre): golpes do combo mais fortes e que furam a defesa
+    if (owner.webFists > 0 && hit.damage > 0 && !hit.special && !hit.super && !hit.echo && !hit.sure && !hit.throw) {
+      const c = Game.config.webFists;
+      hit = Object.assign({}, hit, { damage: Math.max(1, Math.round(hit.damage * c.damageMul)), knockback: Math.round((hit.knockback || 0) * c.knockMul), web: true });
+    }
     const ts = this.map.tileSize;
     const dir = attacker.facing;
     const midY = rect.y + rect.h / 2;
@@ -344,6 +349,7 @@ Game.Scene = class Scene {
           heavy: !!hit.heavy, target: e, attacker, owner, combo: e.comboTaken || 0, src: Game.hitSource(attacker),
           special: !!hit.special, super: !!hit.super, timeDebt: !!hit.timeDebt,
         });
+        if (hit.web) Game.events.emit('webPunch', { attacker: owner, target: e });
         if (this.domain && e instanceof Game.Fighter) this.domain.onOwnerHit(e, hit, attacker, owner, this);
         // Bolha do Tempo: cada golpe da dona em quem está lá dentro gasta a bolha
         for (const b of this.entities) {

@@ -15,6 +15,7 @@ SIG = {
     'welder': "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(150);",
     'ademoir': "T.tap('special'); T.run(120);",
     'dama': "T.tap('special'); T.run(150);",
+    'pierre': "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(40); T.tap('punch'); T.run(60);",
 }
 def step_for(key, text):
     if text.startswith('Combo'): return "T.tap('punch'); T.run(13); T.tap('punch'); T.run(14); T.tap('punch'); T.run(90);"

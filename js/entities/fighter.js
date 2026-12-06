@@ -997,6 +997,8 @@ Game.Fighter = class Fighter extends Game.Entity {
     // um peão por vez (no Tabuleiro Infinito, até três)
     if (kind === 'pawn' && scene.entities.filter((e) => e instanceof Game.Pawn && e.owner === this && !e.dead).length >= (this.inDomain ? 3 : 1)) return false;
     if (kind === 'armor' && (this.armor || this.armorCd > 0)) return false;
+    if (this.mode === 'fight' && !this.inDomain && kind === 'webBlade' && mine(Game.Projectile, (e) => e.kindName === 'webBlade')) return false;
+    if (kind === 'webFists' && this.webFists > 0) return false;
     if (kind === 'rewind' && this.mode !== 'fight') return false;
     const cancel = !!(this.attack && this.attack.landed); // cancelou um golpe que acertou
     if (this.state === 'dash') this.state = 'idle';
@@ -1129,6 +1131,14 @@ Game.Fighter = class Fighter extends Game.Entity {
         this.specialCooldown = cfg.root.cooldown * (dom ? 0.6 : 1);
         Game.events.emit('rootCast', { fighter: this });
         return true;
+      case 'webBlade':
+        this.startAttack('webBlade');
+        this.specialCooldown = cfg.webBlade.cooldown * (dom ? 0.6 : 1);
+        return true;
+      case 'webFists':
+        this.startAttack('webFists');
+        this.specialCooldown = cfg.webFists.cooldown * (dom ? 0.5 : 1);
+        return true;
       case 'armor':
         this.startAttack('armorCast');
         this.specialCooldown = 0.5;
@@ -1214,6 +1224,15 @@ Game.Fighter = class Fighter extends Game.Entity {
 
   updateSpecial(dt, inp, scene) {
     this.specialCooldown -= dt;
+    if (this.webFists > 0) {
+      this.webFists = Math.max(0, this.webFists - dt);
+      this.webSpark = (this.webSpark || 0) - dt;
+      if (this.webSpark <= 0 && scene && scene.effects) {
+        this.webSpark = 0.07;
+        const reach = this.attack ? 16 : 9;
+        scene.effects.burst(this.cx + this.facing * reach, this.feet - 27 + Math.random() * 6, Game.WEB_COLORS, 1, { speed: 14, lift: 10, gravity: -10 });
+      }
+    }
     if (this.charging) {
       const cfg = Game.config.energyBall;
       this.charging.t += dt;
@@ -1356,6 +1375,20 @@ Game.Fighter = class Fighter extends Game.Entity {
     }
     if (a.def.flame) {
       scene.add(new Game.TorchFlame(this, a));
+      return;
+    }
+    if (a.def.webBlade) {
+      const m = a.def.muzzle || { x: 16, y: -27 };
+      // na Catedral de Seda saem três fios em leque
+      const ys = this.inDomain ? [m.y - 9, m.y, m.y + 9] : [m.y];
+      for (const y of ys) scene.add(new Game.Projectile(this.cx + this.facing * m.x, this.feet + y, this.facing, this, 'webBlade'));
+      Game.events.emit('webBlade', { fighter: this });
+      return;
+    }
+    if (a.def.webFists) {
+      this.webFists = Game.config.webFists.duration * (this.inDomain ? 1.5 : 1);
+      scene.effects.burst(this.cx + this.facing * 10, this.feet - 26, Game.WEB_COLORS, 12, { speed: 60, lift: 30 });
+      Game.events.emit('webFists', { fighter: this });
       return;
     }
     if (a.def.thread) {
@@ -1846,7 +1879,7 @@ Game.Fighter = class Fighter extends Game.Entity {
       this.play(crouched ? 'crouch' : 'block', true);
       if (!crouched) this.setHeight(this.standH);
       this.vx = -dir * fc.pushback.block * (hit.super ? 0.3 : 1);
-      if (hit.special) this.hp = Math.max(1, this.hp - Math.max(1, Math.round(hit.damage * fc.chip)));
+      if (hit.special || hit.web) this.hp = Math.max(1, this.hp - Math.max(1, Math.round(hit.damage * fc.chip)));
       this.pushAttacker(from, dir, scene, fc.pushback.block);
       return 'blocked';
     }
@@ -1895,7 +1928,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     if (hit.burn && this.mode === 'fight') this.burn = { t: hit.burn, tick: 0.4 };
     if (hit.root && this.mode === 'fight') {
       this.rooted = Math.max(this.rooted, hit.root);
-      Game.events.emit('rooted', { target: this });
+      Game.events.emit('rooted', { target: this, label: hit.rootLabel });
     }
     const before = this.hp;
     this.hp = Math.max(0, this.hp - (this.mode === 'fight' ? damage : 0));

@@ -88,6 +88,23 @@ Game.Projectile = class Projectile extends Game.Entity {
   }
 };
 
+Game.WEB_COLORS = ['#ffffff', '#ffd6f2', '#e98ad0', '#b04aa0'];
+
+/** Fio Ceifador: a linha de teia com a ponta afiada (imagem do Pierre), saindo da mão até a ponta. */
+Game.drawWebBlade = function (ctx, x, y, p) {
+  const img = Game.assets.get('pierreFio');
+  const d = 1.4; // densidade dos sprites do Pierre
+  const w = Math.round(img.width / d), h = Math.round(img.height / d);
+  // o fio cresce nos primeiros instantes (sai da mão) e depois voa inteiro
+  const len = Math.min(w, Math.round(w * Math.min(1, p.t / 0.08)));
+  const tip = x + p.facing * Math.round(p.w / 2);
+  ctx.save();
+  ctx.translate(tip, Math.round(y - h / 2));
+  if (p.facing < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, img.width * (1 - len / w), 0, img.width * (len / w), img.height, -len, 0, len, h);
+  ctx.restore();
+};
+
 /** Orbe em pixel art: anel escuro pulsando, roxo, lilás e miolo branco. */
 Game.drawOrb = function (ctx, cx, cy, r, t) {
   const pulse = Math.floor(t * 24) % 2;
@@ -159,6 +176,17 @@ Game.Projectile.KINDS = {
       trail: ['#e2c4ff', '#a46cff', '#6a2fc0'], trailEvery: 0.015,
       debris: ['#ffffff', '#e2c4ff', '#a46cff', '#6a2fc0'], ring: '#e2c4ff', burst: 26, sound: 'explode',
       draw: (ctx, x, y, p) => Game.drawOrb(ctx, x, y, k.radius, p.t),
+    };
+  },
+  webBlade() {
+    // Fio Ceifador (Pierre): fio de teia afiado, desenhado com o efeito do pacote de sprites dele
+    const c = Game.config.webBlade;
+    return {
+      w: c.size.w, h: c.size.h, speed: c.speed, life: c.life, big: false,
+      hit: Object.assign({ breakPower: 1 }, c.hit),
+      trail: null, trailEvery: 1,
+      debris: ['#ffffff', '#ffc4ec', '#e04aa8', '#5a1846'], ring: '#ffc4ec', burst: 10, sound: 'stringSnap',
+      draw: (ctx, x, y, p) => Game.drawWebBlade(ctx, x, y, p),
     };
   },
   book() {

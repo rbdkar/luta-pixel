@@ -25,6 +25,7 @@ Game.assets = {
     ademoirArmor2: 'assets/sprites/ademoir_armor2.png', ademoirArmor2R: 'assets/sprites/ademoir_armor2_r125.png',
     ademoirArmor3: 'assets/sprites/ademoir_armor3.png', ademoirArmor3R: 'assets/sprites/ademoir_armor3_r125.png',
     dama: 'assets/sprites/dama.png',
+    pierre: 'assets/sprites/pierre.png', pierreFio: 'assets/sprites/pierre_fio.png',
     damaR: 'assets/sprites/dama_r125.png', // repaginada (25% a mais de resolução, js/sprites-r125.js)
     // Tiles 16×16
     grassA: 'assets/tiles/grass_a.png',
@@ -87,6 +88,7 @@ Game.assets = {
     domAdemoirMid1: 'assets/domains/ademoir_mid1.png', domAdemoirMid2: 'assets/domains/ademoir_mid2.png',
     domAdemoirMid3: 'assets/domains/ademoir_mid3.png',
     domDamaFar: 'assets/domains/dama_far.png', domDamaMid: 'assets/domains/dama_mid.png', domDamaFloor: 'assets/domains/dama_floor.png',
+    domPierreFar: 'assets/domains/pierre_far.png', domPierreMid: 'assets/domains/pierre_mid.png', domPierreFloor: 'assets/domains/pierre_floor.png',
   },
 
   _cache: {},

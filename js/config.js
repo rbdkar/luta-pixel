@@ -259,6 +259,21 @@ Game.config = {
   },
 
   // Livro do Óculos
+  // Pierre Parrish: Fio Ceifador (fio afiado, rápido e baixo), Punhos de Teia Reforçada e Forma Aracnídea
+  webBlade: {
+    speed: 300,
+    life: 1.1,
+    cooldown: 0.85,
+    size: { w: 26, h: 5 },
+    hit: { damage: 7, knockback: 90, special: true },
+  },
+  webFists: {
+    duration: 6,
+    cooldown: 10,
+    damageMul: 1.35,
+    knockMul: 1.2,
+  },
+
   book: {
     speed: 190,
     life: 1.6,

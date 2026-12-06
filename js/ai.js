@@ -128,7 +128,7 @@ Game.CpuController = class CpuController {
       return this.shotTimer <= 0 && me.specialCooldown <= 0
         && !scene.entities.some((e) => e instanceof Game.Strike && e.kind === 'spike' && e.owner === me && !e.dead);
     }
-    return (s === 'energyBall' || s === 'book') && this.shotTimer <= 0 && me.specialCooldown <= 0
+    return (s === 'energyBall' || s === 'book' || s === 'webBlade') && this.shotTimer <= 0 && me.specialCooldown <= 0
       && (me.inDomain || !this.ownProjectile(me, scene));
   }
 
@@ -390,6 +390,12 @@ Game.CpuController = class CpuController {
   }
 
   think(me, opp, scene, dist, toward) {
+    // Pierre: endurece a teia nos punhos antes de entrar no combo
+    if (me.char.special2 === 'webFists' && !(me.webFists > 0) && me.specialCooldown <= 0 && me.onGround && !me.attack
+        && dist < 80 && this.chance(this.p.special * 0.6)) {
+      this.special2();
+      return;
+    }
     const p = this.p;
     const range = this.reachOf(me);
     const r = Math.random();

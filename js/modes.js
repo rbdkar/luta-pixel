@@ -135,6 +135,7 @@ Game.TRIAL_SIGNATURE = {
   hood: { text: 'Bola de energia carregada', keys: (k) => 'segure ' + k.s, on: 'fireBig' },
   welder: { text: 'Feche o portão de ferro', keys: (k) => '↓ + ' + k.s, on: 'gateSlam' },
   ademoir: { text: 'Raiz de Corte: acerte as duas curvas no boneco', keys: (k) => k.s, on: 'rootWhip', target: true },
+  pierre: { text: 'Punhos de Teia: ligue a teia e acerte o combo no boneco', keys: (k) => '↓ + ' + k.s + ', depois ' + k.p, on: 'webPunch', target: true },
   dama: { text: 'Captura: o peão marcha e salta no boneco', keys: (k) => k.s, on: 'pawnCapture', target: true },
 };
 

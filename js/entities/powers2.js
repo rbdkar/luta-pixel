@@ -823,8 +823,62 @@ Object.assign(Game.STRIKE_KINDS, {
   blast: { from: 'side', w: 12, h: 12, linger: 0.16, sound: 'boomSmall', colors: ['#ffffff', '#ffd166', '#ff7a2f', '#5a4e4e'] },
 });
 
+Object.assign(Game.COPY_NAMES, { webBlade: 'Fio ceifador', webFists: 'Punhos de teia' });
+
+// Catedral de Seda (Pierre): um casulo de seda desce do teto e embrulha o adversário · eco: corte de fio
+Object.assign(Game.STRIKE_KINDS, {
+  cocoon: { from: 'sky', w: 18, h: 34, linger: 0.4, sound: 'puppetCatch', colors: ['#ffffff', '#ffd6f2', '#e98ad0', '#5a1846'] },
+  silkCut: { from: 'side', w: 12, h: 12, linger: 0.14, sound: 'stringSnap', colors: ['#ffffff', '#ffd6f2', '#e98ad0', '#5a1846'] },
+});
+
 Game.STRIKE_DRAW = Game.STRIKE_DRAW || {};
 Game.STRIKE_WARN = Game.STRIKE_WARN || {};
+
+Game.STRIKE_DRAW.cocoon = function (ctx, x, floor, life) {
+  // casulo de seda fechado em volta do alvo, com o fio subindo até o teto
+  // embrulha o corpo do alvo: da cabeça aos joelhos
+  const top = Math.round(this.y + 2);
+  const bottom = Math.round(this.y + this.h * 0.85);
+  ctx.save();
+  ctx.globalAlpha = life > 0.75 ? 1 - (life - 0.75) / 0.25 : 1;
+  Game.pixelLine(ctx, x, top - 120, x, top, '#e7c6f2');
+  for (let y = top; y <= bottom; y++) {
+    const k = (y - top) / (bottom - top);
+    const half = Math.round(2 + Math.sin(k * Math.PI) * 9);
+    ctx.fillStyle = (y + Math.floor(life * 20)) % 3 === 0 ? '#e98ad0' : '#f4dcf6';
+    ctx.fillRect(x - half, y, half * 2 + 1, 1);
+    ctx.fillStyle = '#7a3a8a';
+    ctx.fillRect(x - half - 1, y, 1, 1);
+    ctx.fillRect(x + half + 1, y, 1, 1);
+  }
+  const turns = Math.max(2, Math.floor((bottom - top) / 10));
+  for (let i = 0; i < turns; i++) {          // voltas de fio por cima
+    const y = top + 5 + i * 10;
+    Game.pixelLine(ctx, x - 9, y, x + 9, y + 4, '#ffffff');
+  }
+  ctx.restore();
+};
+
+Game.STRIKE_WARN.cocoon = function (ctx, x, floor, p) {
+  // o fio descendo do teto com o casulo ainda aberto na ponta
+  const tip = Math.round(floor - 170 + p * 110);
+  Game.pixelLine(ctx, x, floor - 200, x, tip, '#e7c6f2');
+  ctx.fillStyle = '#e98ad0';
+  ctx.fillRect(x - 2, tip, 5, 4);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - 1, tip + 1, 3, 2);
+};
+
+Game.STRIKE_DRAW.silkCut = function (ctx, x, floor, life) {
+  // dois fios cortando em X por cima do alvo
+  const y = Math.round(this.y + this.h * 0.4);
+  const s = Math.round(5 + life * 5);
+  ctx.save();
+  ctx.globalAlpha = 1 - life;
+  Game.pixelLine(ctx, x - s, y - s, x + s, y + s, '#ffffff');
+  Game.pixelLine(ctx, x - s, y + s, x + s, y - s, '#e98ad0');
+  ctx.restore();
+};
 
 Game.STRIKE_DRAW.puppetDrop = function (ctx, x, floor, life) {
   // a cruz de controle dá um puxão para cima e solta

@@ -353,10 +353,37 @@ Game.characters = {
     portrait: { frame: 3, x: 40, y: 27, size: 20 },
     quotes: ['Xeque-mate.', 'Eu vi esse lance três jogadas atrás.', 'Peão também vira dama.'],
   },
+  pierre: {
+    name: 'Pierre Parrish',
+    short: 'PIERRE',
+    tip: 'Combo de socos com os punhos de teia e chute · K: Fio Ceifador (fio afiado que corta de longe) · ↓ + K: Punhos de Teia Reforçada (combo mais forte e que fura a defesa por um tempo)',
+    blurb: 'Frio, elegante e calculista: costura o adversário com fios cortantes, endurece a teia nos punhos e, no fim, assume a Forma Aracnídea. No domínio, a Catedral de Seda prende quem pisa nos fios.',
+    sprite: 'pierre',
+    color: '#c43fa0',
+    anims: {
+      idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
+      hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
+    },
+    combo: ['jab', 'cross', 'kick'],
+    comboName: 'Combo: socos imbuídos de teia e chute',
+    airAttack: 'airKick',
+    airAttackName: 'Chute aéreo',
+    special: 'webBlade',
+    specialName: 'Fio Ceifador',
+    special2: 'webFists',
+    special2Name: 'Punhos de Teia Reforçada',
+    super: 'arachnid',
+    superName: 'FORMA ARACNÍDEA',
+    domain: 'CATEDRAL DE SEDA',
+    intro: 'intro',
+    guardTime: 1.2,
+    portrait: { frame: 0, x: 21, y: 4, size: 20 },
+    quotes: ['Cada movimento seu já estava costurado.', 'Fio por fio, você caiu na teia.', 'Elegância também corta.'],
+  },
 };
 
 // Ordem na tela de seleção e na troca (Q, só na fase livre).
-Game.characterOrder = ['hood', 'glasses', 'welder', 'brasa', 'gelida', 'trovao', 'corvo', 'ampulheta', 'orbita', 'marionete', 'pavio', 'ademoir', 'dama'];
+Game.characterOrder = ['hood', 'glasses', 'welder', 'brasa', 'gelida', 'trovao', 'corvo', 'ampulheta', 'orbita', 'marionete', 'pavio', 'ademoir', 'dama', 'pierre'];
 
 // A versão sombria (chefe do arcade) tem frases próprias
 Game.shadowQuotes = ['Eu sou o que você esconde.', 'Cada golpe seu, eu já conhecia.', 'Ninguém foge da própria sombra.'];

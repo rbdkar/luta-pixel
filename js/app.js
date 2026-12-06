@@ -122,6 +122,7 @@ Game.App = class App {
       timeStop: 'timeStop', timeResume: 'timeResume', blackHole: 'blackHole', holeCollapse: 'holeCollapse',
       antigravCast: 'antigravCast', floatUp: 'floatUp', gravSlam: 'gravSlam', starGrow: 'starGrow', starThrow: 'starThrow',
       novaHold: 'novaHold', supernova: 'supernova', counterHit: 'counterHit', bounce: 'bounce',
+      webBlade: 'threadShot', webFists: 'stringAttach', arachnid: 'puppetCatch', arachnidLash: 'stringSnap',
       threadShot: 'threadShot', stringAttach: 'stringAttach', stringSnap: 'stringSnap', yank: 'yank', tangle: 'tangle',
       inverted: 'inverted', curtain: 'curtain', puppetCatch: 'puppetCatch', puppetCut: 'puppetCut',
       bombThrow: 'bombThrow', bombBounce: 'bombBounce', boom: 'boom', boomSmall: 'boomSmall', boomBig: 'boomBig',
