@@ -191,11 +191,12 @@ Game.CharSelect = class CharSelect {
     const S = this.stageEl;
     const L = this.L;
     document.documentElement.style.setProperty('--cs-atlas-size', this.data.atlasSize[0] + 'px ' + this.data.atlasSize[1] + 'px');
-    // retratos e lutadores (um canvas só, atrás dos painéis)
+    // retratos e lutadores (um canvas só, atrás dos painéis). Cobre a tela inteira, não só o palco 16:9:
+    // assim o retrato gigante encosta na parede de verdade em qualquer proporção de tela.
     this.art = document.createElement('canvas');
     this.art.className = 'cs-art';
     this.artCtx = this.art.getContext('2d');
-    S.appendChild(this.art);
+    S.parentNode.insertBefore(this.art, S);
     // lado ainda sem escolha (CPU/P2 antes da vez) e o quadro do arcade
     this.pending = document.createElement('div');
     this.pending.className = 'cs-pending';
@@ -450,6 +451,9 @@ Game.CharSelect = class CharSelect {
         diff: [L.difficulty_panel[0], m === 'arcade' ? 580 : L.difficulty_panel[1]],
         plates: { p1: L.p1_nameplate, p2: L.p2_nameplate }, bar: L.commands,
         bust: { p1: 270, p2: 1648 - 270, top: 40, h: 600 },
+        // retrato gigante (como a referência): rosto virado para o centro, cortado pela borda da tela;
+        // front = onde fica a frente do retrato do P1 (o do P2 é o espelho), atrás da grade
+        por: { artH: 940, artTop: -6, bustH: 760, bustTop: 40, bustFront: 590 },
         feet: { p1: [L.p1_sprite_zone[0] + L.p1_sprite_zone[2] / 2, L.p1_sprite_zone[1] + L.p1_sprite_zone[3]],
           p2: [L.p2_sprite_zone[0] + L.p2_sprite_zone[2] / 2, L.p2_sprite_zone[1] + L.p2_sprite_zone[3]] },
         ks: 10, side: [1150, 250],
@@ -460,6 +464,7 @@ Game.CharSelect = class CharSelect {
       stage: [189, m === 'versus' ? 1300 : 1222], diff: [174, m === 'arcade' ? 1270 : 1420],
       plates: { p1: [16, 700, 376, 88], p2: [536, 700, 376, 88] }, bar: null,
       bust: { p1: 220, p2: 928 - 220, top: 130, h: 430 },
+      por: { artH: 580, artTop: 130, bustH: 470, bustTop: 120, bustFront: 480 },
       feet: { p1: [250, 716], p2: [678, 716] }, ks: 8, side: [500, 320],
     };
   }
@@ -719,7 +724,9 @@ Game.CharSelect = class CharSelect {
       const p = this.plates[s];
       const key = this.keys[this.cur[s]];
       const vis = s === 'p1' || p2Visible;
-      p.name.textContent = vis ? Game.characters[key].name.toUpperCase() : '———';
+      const chn = Game.characters[key];
+      // nome que cabe na placa (o curto, se o completo for comprido)
+      p.name.textContent = vis ? (chn.name.length > 10 && chn.short ? chn.short : chn.name).toUpperCase() : '———';
       p.el.classList.toggle('is-ok', this.lock[s]);
       p.el.classList.toggle('is-turn', st === s);
     }
@@ -885,7 +892,7 @@ Game.CharSelect = class CharSelect {
     return undefined;
   }
 
-  /** O canvas dos retratos tem os pixels da tela (desenho nítido); tamanho em pixels do palco. */
+  /** O canvas dos retratos tem os pixels da tela (desenho nítido) e cobre a tela toda; o palco fica no meio. */
   sizeArt() {
     const tall = window.innerHeight > window.innerWidth * 1.1;
     if (tall !== this.tall) {
@@ -895,18 +902,33 @@ Game.CharSelect = class CharSelect {
     const G = this.geo();
     const k = parseFloat(document.documentElement.style.getPropertyValue(tall ? '--cs-tall' : '--cs')) || 0.7;
     const dpr = window.devicePixelRatio || 1;
-    const w = Math.round(G.W * k * dpr);
-    const h = Math.round(G.H * k * dpr);
+    const w = Math.round((this.root.clientWidth || G.W * k) * dpr);
+    const h = Math.round((this.root.clientHeight || G.H * k) * dpr);
     if (this.art.width !== w || this.art.height !== h) {
       this.art.width = w;
       this.art.height = h;
     }
-    this.px = w / G.W; // pixels do canvas por pixel do palco
+    this.px = k * dpr; // pixels do canvas por pixel do palco
+    this.ox = Math.round((w - G.W * this.px) / 2); // canto do palco dentro do canvas
+    this.oy = Math.round((h - G.H * this.px) / 2);
+    this.wallL = -this.ox / this.px; // paredes (bordas da tela) em pixels do palco
+    this.wallR = G.W + this.ox / this.px;
   }
 
   /** Busto do retrato em pixels da arte, com a base sumindo em pontilhado (sem degradê nem desfoque). */
   bustOf(key) {
-    if (this.busts[key]) return this.busts[key];
+    const art = Game.characters[key].art;
+    const ak = art && art.src && this.tall ? key + ':alto' : key; // em pé o topo da arte aparece e some em degraus
+    if (this.busts[ak]) return this.busts[ak];
+    if (art && art.src) {
+      const im = Game.CharSelect.image(art.src);
+      if (!im.complete) return null;            // ainda carregando
+      if (im.naturalWidth) {
+        this.busts[ak] = Game.CharSelect.artCanvas(im, art, this.tall);
+        return this.busts[ak];
+      }
+      // arte que falhou: segue com o recorte do sprite
+    }
     const r = this.retrato(key);
     let custom = r.src ? Game.CharSelect.image(r.src) : null;
     if (custom && custom.complete && !custom.naturalWidth) custom = null;   // arte própria falhou: usa o recorte do sprite
@@ -934,6 +956,40 @@ Game.CharSelect = class CharSelect {
     return c;
   }
 
+  /**
+   * Arte de retrato (ch.art = { src, facing: 'left'|'right', cut: 'front'|'back' }), virada de modo que o
+   * lado cortado da imagem fique à esquerda: no P1 ele encosta na parede (borda da tela) e no P2, espelhado,
+   * na parede da direita. cut: de que lado a imagem foi cortada — 'front' (atravessa o rosto, como a do
+   * Madara: o rosto fica colado na parede) ou 'back' (atrás da cabeça, como na referência).
+   */
+  static artCanvas(im, art, fadeTop = false) {
+    const c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const cut = art.cut || 'front';
+    if ((art.facing === 'left') !== (cut === 'front')) {
+      ctx.translate(c.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(im, 0, 0);
+    // topo da arte (cabelo cortado reto) some em 4 degraus quando aparece (celular, abaixo do título)
+    if (fadeTop) {
+      const band = Math.max(4, Math.round(c.height * 0.1));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = 'rgba(0,0,0,' + (1 - i / 4) + ')';
+        ctx.fillRect(0, Math.round((band * i) / 4), c.width, Math.round((band * (i + 1)) / 4) - Math.round((band * i) / 4));
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    c.isArt = true;
+    c.cut = cut;
+    return c;
+  }
+
   static image(src) {
     Game.CharSelect._imgs = Game.CharSelect._imgs || {};
     if (!Game.CharSelect._imgs[src]) {
@@ -952,6 +1008,8 @@ Game.CharSelect = class CharSelect {
     ctx.clearRect(0, 0, this.art.width, this.art.height);
     ctx.imageSmoothingEnabled = false;
     const G = this.geo();
+    const ox = this.ox;
+    const oy = this.oy;
     const snap = (v) => Math.round(v * k) / k;
     // entrada/saída da tela: os lados entram pelas bordas depois do título e da grade
     const enter = this.phase === 'enter' ? Math.min(1, Math.max(0, (this.phaseT - 0.06) / 0.18)) : this.phase === 'leave' ? Math.max(0, 1 - this.phaseT / 0.12) : 1;
@@ -974,13 +1032,29 @@ Game.CharSelect = class CharSelect {
       // retrato gigante: base na linha das placas, rosto virado para o centro
       const bust = this.bustOf(s.key);
       if (bust) {
-        const bk = Math.max(1, Math.round(G.bust.h / bust.height));
-        const bw = bust.width * bk;
-        const bh = bust.height * bk;
-        const bx = snap(Math.max(-bw * 0.25, Math.min(G.bust[slot] - bw / 2, G.W - bw * 0.75)) + off);
-        const by = snap(G.bust.top);
+        // retrato gigante virado para o centro (P1 como está; P2 espelhado), cortado pela borda da tela
+        const P = G.por;
+        let bw;
+        let bh;
+        let x1; // posição do retrato do P1 (o do P2 é o espelho)
+        let by;
+        if (bust.isArt) {
+          bh = P.artH;
+          bw = (bust.width * bh) / bust.height;
+          // colado na parede (o lado cortado da arte é a borda da tela); art.hide = fração escondida atrás dela
+          x1 = this.wallL - bw * (Game.characters[s.key].art.hide || 0);
+          by = P.artTop;
+        } else {
+          const bk = Math.max(1, Math.round(P.bustH / bust.height));
+          bw = bust.width * bk;
+          bh = bust.height * bk;
+          x1 = P.bustFront - bw;
+          by = P.bustTop;
+        }
+        const bx = snap((slot === 'p1' ? x1 : G.W - x1 - bw) + off);
+        by = snap(by);
         ctx.save();
-        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.setTransform(k, 0, 0, k, ox, oy);
         if (slot === 'p2') {
           ctx.translate(bx + bw, by);
           ctx.scale(-1, 1);
@@ -993,11 +1067,12 @@ Game.CharSelect = class CharSelect {
       // lutador de corpo inteiro na frente (escala inteira igual para todos: proporções do jogo)
       const sheet = this.sheetOf(s.key);
       const def = sheet.def;
-      const ks = G.ks;
+      const big = ch.body && ch.body.h ? ch.body.h / Game.config.player.hitbox.h : 1;
+      const ks = big > 1 ? (G.ks / big) * 1.2 : G.ks;
       const fx = G.feet[slot][0] + off * 0.6;
       const fy = G.feet[slot][1];
       const hop = s.pop > 0.12 ? -10 : 0; // pulinho ao confirmar
-      ctx.setTransform(k * ks, 0, 0, k * ks, Math.round((fx - def.anchor.x * ks) * k), Math.round((fy + hop - def.anchor.y * ks) * k));
+      ctx.setTransform(k * ks, 0, 0, k * ks, ox + Math.round((fx - def.anchor.x * ks) * k), oy + Math.round((fy + hop - def.anchor.y * ks) * k));
       sheet.draw(ctx, s.anim.frame, 0, 0, slot === 'p2');
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);

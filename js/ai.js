@@ -367,7 +367,7 @@ Game.CpuController = class CpuController {
   dodge(proj, me, opp) {
     if (proj.dead || !me.canAct() || !me.onGround) return;
     const toward = me.dirTo(opp);
-    const duckable = proj.y + proj.h <= me.feet - Game.config.fight.crouchHeight - 0.5;
+    const duckable = proj.y + proj.h <= me.feet - (me.crouchH || Game.config.fight.crouchHeight) - 0.5;
     const gap = Math.abs(proj.cx - me.cx);
     const r = Math.random();
     // Dama: o Salto do Cavalo passa por cima do projétil (no ar ela não leva golpe) e pisa em quem atirou
@@ -543,7 +543,7 @@ Game.CpuController = class CpuController {
       return;
     }
     // perto: rasteira em quem fica em pé (principalmente em quem defende em pé)
-    const oppStanding = opp.onGround && !opp.attack && opp.h > Game.config.fight.crouchHeight + 2;
+    const oppStanding = opp.onGround && !opp.attack && opp.h > (opp.crouchH || Game.config.fight.crouchHeight) + 2;
     if (oppStanding && this.hasSweep(me) && dist < this.sweepReach(me) && !me.attack
         && this.chance((opp.state === 'block' || this.oppBlocked > 0 ? 0.4 : 0.14) * (0.5 + p.aggro))) {
       this.oppBlocked = 0;

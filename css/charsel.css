@@ -46,7 +46,6 @@
   transform: translate(-50%, -50%) scale(var(--cs-tall, 0.4));
 }
 
-.cs.is-tall .cs-art { width: 928px; height: 1648px; }
 
 .cs-stepline {
   position: absolute;
@@ -90,12 +89,12 @@
 
 .cs-fill { left: 0; top: 0; }
 
-/* retratos e lutadores (pixels da tela; desenhados no canvas) */
+/* retratos e lutadores (pixels da tela; desenhados no canvas que cobre a tela toda, atrás do palco) */
 .cs-art {
   position: absolute;
   inset: 0;
-  width: 1648px;
-  height: 928px;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   image-rendering: pixelated;
 }

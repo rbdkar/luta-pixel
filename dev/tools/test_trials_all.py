@@ -22,6 +22,7 @@ def step_for(key, text):
     if text.startswith('Rasteira'): return "T.inp('down', true); T.run(2); T.tap('punch'); T.run(20); T.inp('down', false); T.run(80);"
     if text.startswith('Especial'): return "T.tap('special'); T.run(100);"
     if text.startswith('Segundo'): return "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(90);"
+    if text.startswith('Chute a'): return "f.p1.placeAt(190, app.scene.floorY); T.run(1); T.tap('jump'); T.run(14); T.tap('punch'); T.run(90);"
     if text.startswith('Agarr'): return "T.inp('right', true); T.run(1); T.tap('punch'); T.inp('right', false); T.run(120);"
     if text.startswith('Cancele'): return "T.tap('punch'); T.run(13); T.tap('punch'); T.run(9); T.tap('special'); T.run(90);"
     if text.startswith('Super') and key == 'ampulheta': return "T.tap('super'); T.run(50); T.tap('punch'); T.run(13); T.tap('punch'); T.run(14); T.tap('punch'); T.run(400);"
@@ -47,12 +48,8 @@ async def main():
         fails = []
         for idx, key in enumerate(order):
             if ONLY and key not in ONLY: continue
-            await pg.evaluate("() => Game.current.app.showMenu()")
-            await pg.wait_for_timeout(150)
-            await pg.click('#row-mode [data-value=trials]')
-            cards = await pg.query_selector_all('#roster .card')
-            await cards[idx].click()
-            await pg.click('#start-btn')
+            # o menu antigo (cartões + Começar) não é mais a entrada do jogo: começa os desafios direto
+            await pg.evaluate("(k) => { const a = Game.current.app; a.title.close(); a.scenery.setActive(false); a.begin({ mode: 'trials', char: k, stage: 'dojo' }); }", key)
             await pg.wait_for_timeout(200)
             texts = await pg.evaluate("""() => { const app = Game.current.app; window.T = {
               run: (n) => { for (let i = 0; i < n; i++) app.frame(1/60); },

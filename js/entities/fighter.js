@@ -98,6 +98,17 @@ Game.Fighter = class Fighter extends Game.Entity {
     if (!ch) throw new Error('Personagem "' + key + '" não existe em characters.js.');
     this.charKey = key;
     this.char = ch;
+    // corpo (caixa de colisão e de dano): o padrão de config.player.hitbox, ou o do lutador (ch.body),
+    // para lutadores desenhados em outra escala (Madara). Mantém os pés e o centro no lugar.
+    const body = ch.body || {};
+    const feet = this.y + this.h;
+    const cx = this.x + this.w / 2;
+    this.standH = body.h || this.cfg.hitbox.h;
+    this.crouchH = body.crouch || this.fc.crouchHeight;
+    this.w = body.w || this.cfg.hitbox.w;
+    this.h = this.standH;
+    this.x = cx - this.w / 2;
+    this.y = feet - this.h;
     const sheetKey = ch.sprite + (this.shadow ? ':sombra' : '');
     if (!this.sheets[sheetKey]) {
       const image = this.shadow ? Game.shadowImage(ch.sprite) : null;
@@ -862,7 +873,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     if (crouching) {
       this.state = 'crouch';
       this.vx = 0;
-      this.setHeight(fc.crouchHeight);
+      this.setHeight(this.crouchH);
       return 1;
     }
     this.setHeight(this.standH);
@@ -938,7 +949,7 @@ Game.Fighter = class Fighter extends Game.Entity {
         this.attack.air = true;
       } else if (this.onGround && low) {
         this.comboIndex = -1;
-        this.setHeight(this.fc.crouchHeight);
+        this.setHeight(this.crouchH);
         this.startAttack('sweep');
       } else if (this.onGround) {
         if (this.comboTimer <= 0) this.comboIndex = -1;
@@ -951,7 +962,7 @@ Game.Fighter = class Fighter extends Game.Entity {
       if (low) {
         // soco, soco, ↓ + soco: o combo termina na rasteira
         this.comboIndex = -1;
-        this.setHeight(this.fc.crouchHeight);
+        this.setHeight(this.crouchH);
         this.startAttack('sweep');
       } else {
         this.startAttack(next()); // golpe recolhendo: emenda o próximo do combo
@@ -971,7 +982,7 @@ Game.Fighter = class Fighter extends Game.Entity {
   }
 
   trySpecial(scene, instant) {
-    if (!this.canSpecial()) return false;
+    if (!this.char.special || !this.canSpecial()) return false; // lutador sem especial (personagem de teste)
     let kind = this.char.special;
     if (kind === 'copy') kind = this.copied || 'kunai'; // Corvo: usa o que o olho copiou
     return this.performSpecial(kind, scene, instant);

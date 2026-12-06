@@ -12,7 +12,8 @@ Game.SpriteSheet = class SpriteSheet {
     // densidade: pixels de arte por pixel do jogo (folhas detalhadas = 2,5). Tamanhos, âncora e
     // caixas do def ficam sempre em pixels do jogo; só o recorte na imagem é multiplicado.
     this.density = def.density || 1;
-    this.columns = Math.max(1, Math.floor(this.image.width / (def.frameWidth * this.density)));
+    // folga de arredondamento: 2090 / (110 × 1,9000000000000001) dá 9,99999 e não pode virar 9 colunas
+    this.columns = Math.max(1, Math.floor(this.image.width / (def.frameWidth * this.density) + 1e-6));
   }
 
   /** Retângulo do quadro na imagem (em pixels da arte). */

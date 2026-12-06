@@ -819,12 +819,12 @@ Game.App = class App {
       const moves = [
         [ch.comboName || 'Combo: soco, soco, chute', k.p + ' ' + k.p + ' ' + k.p],
         [ch.airAttackName || (ch.airAttack === 'airKick' ? 'Chute aéreo' : 'Soco aéreo'), k.p + ' no ar'],
-        [ch.specialName + (ch.special === 'energyBall' ? ' (segure para carregar)' : ch.special === 'teleport' ? ' (com ' + k.bk + ': para trás)'
+        ch.special && [ch.specialName + (ch.special === 'energyBall' ? ' (segure para carregar)' : ch.special === 'teleport' ? ' (com ' + k.bk + ': para trás)'
           : ch.special === 'thread' ? ' (preso: ' + k.s + ' de novo puxa)' : ch.special === 'bomb' ? ' (mira sozinha · ' + k.bk + ' perto · ' + k.fw + ' longe)'
           : ch.special === 'root' ? ' (1ª curva por baixo, 2ª por cima)'
           : ch.special === 'pawn' ? ' (captura na diagonal; no fim vira dama · um golpe quebra)' : ''),
           free ? k.s : k.s + '  ou  ↓ ↘ → + ' + k.p],
-      ];
+      ].filter(Boolean);
       if (!free) moves.push(['Rasteira (só se defende agachado)', '↓ + ' + k.p]);
       if (ch.special2 && !free) {
         const note = ch.special2 === 'tangle' ? ' (de perto, ou pelo fio)' : ch.special2 === 'timebomb' ? ' (acerte o outro para passar)'
@@ -834,10 +834,9 @@ Game.App = class App {
       }
       if (ch.float && !free) moves.push(['Planar (cai devagar no ar)', 'segure ' + (touch ? 'PULO' : k.up || '↑') + ' no ar']);
       if (!free) {
+        if (ch.superName) moves.push(['Super: ' + ch.superName.toLowerCase() + ' (meia barra)', k.x]);
+        if (dom) moves.push(['Domínio: ' + dom.name.toLowerCase() + ' (barra cheia)', k.d], ['No domínio', dom.perk]);
         moves.push(
-          ['Super: ' + ch.superName.toLowerCase() + ' (meia barra)', k.x],
-          ['Domínio: ' + dom.name.toLowerCase() + ' (barra cheia)', k.d],
-          ['No domínio', dom.perk],
           ch.castle ? ['Roque (agarrão: troca de lugar e a torre cai)', k.fw + ' ou ' + k.bk + ' + ' + k.p + ' colado']
             : ['Agarrão (frente / trás)', k.fw + ' + ' + k.p + '  /  ' + k.bk + ' + ' + k.p + ' colado'],
           ['Escapar do agarrão · embate', k.p + ' na hora · ' + k.p + ' sem parar'],

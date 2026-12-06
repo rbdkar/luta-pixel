@@ -151,8 +151,14 @@ Game.Trials = class Trials {
     const m = [
       { text: 'Combo: soco, soco, chute', keys: k.p + ' ' + k.p + ' ' + k.p, test: (e) => e.type === 'hit' && e.src === 'kick' && e.combo >= 3 },
       { text: 'Rasteira no boneco', keys: '↓ + ' + k.p, test: (e) => e.type === 'hit' && e.src === 'sweep' },
-      { text: 'Especial: ' + ch.specialName, keys: k.s, test: (e) => e.type === 'specialUsed' && !e.second },
     ];
+    if (!ch.special) {
+      // personagem de teste (só golpes básicos): missões com o que ele tem
+      m.push({ text: 'Chute aéreo no boneco', keys: k.p + ' no ar', test: (e) => e.type === 'hit' && e.src === ch.airAttack });
+      m.push({ text: 'Agarrão', keys: k.fw + ' + ' + k.p + ' colado', test: (e) => e.type === 'toss' });
+      return m;
+    }
+    m.push({ text: 'Especial: ' + ch.specialName, keys: k.s, test: (e) => e.type === 'specialUsed' && !e.second });
     if (ch.special2) m.push({ text: 'Segundo especial: ' + ch.special2Name, keys: '↓ + ' + k.s, test: (e) => e.type === 'specialUsed' && e.second });
     else m.push({ text: 'Agarrão', keys: k.fw + ' + ' + k.p + ' colado', test: (e) => e.type === 'toss' });
     m.push({ text: 'Cancele o combo no especial', keys: k.p + ' ' + k.p + ' ' + k.s, test: (e) => e.type === 'specialUsed' && e.cancel });

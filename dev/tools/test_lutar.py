@@ -163,7 +163,7 @@ async def main():
           c.cur.p1 = c.keys.indexOf('dama'); c.render(); c.confirm();
           setTimeout(() => { c.cur.p2 = c.keys.indexOf('pierre'); c.render(); c.confirm();
             setTimeout(() => { c.stageIdx = c.stages.indexOf('deserto'); a.selectStage('deserto'); c.render(); c.confirm();
-              setTimeout(() => { c.setLevel('hard'); c.confirm(); const t = setInterval(() => { if (a.screen === 'vs' || a.screen === 'fight') { clearInterval(t);
+              setTimeout(() => { c.setLevel('hard'); c.confirm(); const t = setInterval(() => { if ((a.screen === 'vs' || a.screen === 'fight') && !a.transit) { clearInterval(t); // espera a cortina abrir
                 const vs = a.screen; if (a.screen === 'vs') a.vs.finish(); for (let i = 0; i < 30; i++) a.frame(1/60);
                 const f = a.fight; done({ vs, screen: a.screen, p1: f.p1.charKey, p2: f.p2.charKey, stage: a.selection.stage, level: f.p2.controller.level,
                   cpu: f.p2.controller instanceof Game.CpuController, p1human: !(f.p1.controller instanceof Game.CpuController) }); } }, 25); }, 260); }, 260); }, 260); })""")

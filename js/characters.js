@@ -381,10 +381,38 @@ Game.characters = {
     portrait: { frame: 0, x: 31, y: 14, size: 20 },
     quotes: ['Cada movimento seu já estava costurado.', 'Fio por fio, você caiu na teia.', 'Elegância também corta.'],
   },
+  // personagem de TESTE: só os golpes básicos (sem especial, super ou domínio por enquanto);
+  // sprites de dev/art/madara/build.py, retrato grande da seleção em assets/retratos/madara.png
+  madara: {
+    name: 'Madara',
+    short: 'MADARA',
+    test: true,
+    tip: 'Personagem de teste: combo de socos e chute, chute aéreo, rasteira e agarrão',
+    blurb: 'Lutador de rua de cicatriz no rosto. Personagem de teste: por enquanto só os golpes básicos.',
+    sprite: 'madara',
+    color: '#b0574a',
+    anims: {
+      idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
+      hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
+      walkBack: 'walkBack',
+    },
+    combo: ['jab', 'cross', 'kick'],
+    comboName: 'Combo: jab, direto e chute alto',
+    airAttack: 'airKick',
+    airAttackName: 'Chute aéreo',
+    intro: 'intro',
+    guardTime: 1.2,
+    // desenhado maior (escala do KUROZ): corpo maior também, para apanhar e bater na altura certa
+    body: { w: 18, h: 40, crouch: 22 },
+    portrait: { frame: 6, x: 43.7, y: 10.5, size: 27.4 }, // recalculado em js/sprites-madara.js
+    // retrato grande da seleção: arte própria (virada para a esquerda; o lado cortado fica atrás da grade)
+    art: { src: 'assets/retratos/madara.png', facing: 'left', hide: 0.14 }, // um pouco menos da metade do rosto à mostra
+    quotes: ['Essa cicatriz tem história. Você não.', 'Levanta. Ainda não terminei.', 'Rua é rua.'],
+  },
 };
 
 // Ordem na tela de seleção e na troca (Q, só na fase livre).
-Game.characterOrder = ['hood', 'glasses', 'welder', 'brasa', 'gelida', 'trovao', 'corvo', 'ampulheta', 'orbita', 'marionete', 'pavio', 'ademoir', 'dama', 'pierre'];
+Game.characterOrder = ['hood', 'glasses', 'welder', 'brasa', 'gelida', 'trovao', 'corvo', 'ampulheta', 'orbita', 'marionete', 'pavio', 'ademoir', 'dama', 'pierre', 'madara'];
 
 // A versão sombria (chefe do arcade) tem frases próprias
 Game.shadowQuotes = ['Eu sou o que você esconde.', 'Cada golpe seu, eu já conhecia.', 'Ninguém foge da própria sombra.'];
@@ -405,4 +433,5 @@ Game.SKILLS = {
   ademoir: { combo: 'Estocada, lado e cima', special: 'Raiz em duas curvas', special2: 'Cajado vira armadura', super: 'Investida do carvalho', domain: 'Floresta que fortalece' },
   dama: { combo: 'Soco, direto e chute alto', special: 'Peão que captura', special2: 'Salto em L e pisão', super: 'Mate das peças', domain: 'Parado é proibido' },
   pierre: { combo: 'Socos com teia e chute', special: 'Fio que corta de longe', special2: 'Combo que fura defesa', super: 'Patadas de aranha', domain: 'Leque de fios e casulo' },
+  madara: { combo: 'Jab, direto e chute alto' },
 };

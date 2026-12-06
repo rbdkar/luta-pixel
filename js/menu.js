@@ -247,7 +247,7 @@ Game.Menu = class Menu {
     if (el.infoName.dataset.key !== this.sel.char) {
       el.infoName.dataset.key = this.sel.char;
       el.infoName.textContent = ch.name;
-      el.infoSpecial.textContent = ch.specialName;
+      el.infoSpecial.textContent = ch.specialName || 'Só golpes básicos (teste)';
       el.info.textContent = ch.blurb;
       el.info.title = ch.blurb;
       this.root.style.setProperty('--fighter', ch.color);
@@ -340,10 +340,10 @@ Game.Menu = class Menu {
     const sk = (Game.SKILLS && Game.SKILLS[this.sel.char]) || {};
     const rows = [
       ['combo', 'Combo', 'J', sk.combo],
-      ['special', ch.specialName, 'K', sk.special],
+      ch.special ? ['special', ch.specialName, 'K', sk.special] : null,
       ch.special2 ? ['special2', ch.special2Name, '↓ K', sk.special2] : null,
-      ['super', Game.Menu.title(ch.superName), 'L', sk.super || 'Super: meia barra'],
-      ['domain', Game.Menu.title(ch.domain), 'I', sk.domain || 'Expansão de domínio: barra cheia'],
+      ch.superName ? ['super', Game.Menu.title(ch.superName), 'L', sk.super || 'Super: meia barra'] : null,
+      ch.domain ? ['domain', Game.Menu.title(ch.domain), 'I', sk.domain || 'Expansão de domínio: barra cheia'] : null,
     ].filter(Boolean);
     const ul = this.el.skills;
     ul.innerHTML = '';
