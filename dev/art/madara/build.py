@@ -56,6 +56,14 @@ PLAN = {
     'intro': [(4, 4, c) for c in range(1, 7)],
 }
 BBOX_CENTER = {'down'}    # sem pés no chão: centra pela caixa
+# pés plantados: cada quadro alinhado pelo meio dos pés (antes, alinhar pelo tronco fazia os pés
+# escorregarem: até 24 px no tonto, 8–10 px no jab e no direto)
+FEET_ALIGN = {'idle', 'stance', 'dizzy', 'jab', 'cross', 'hurtAll', 'crouchAll', 'block', 'crouchBlock', 'grab', 'win', 'intro'}
+# andar: os pés mudam de lugar a cada quadro; alinha pelo quadril (faixa da cintura), para o corpo não sambar
+HIPS_ALIGN = {'walk'}
+# deslocamento vertical (px da arte, negativo = para cima): o quadro encolhido do pulo ficava com os pés
+# no chão do quadro e o corpo "caía" 27 px no alto do pulo; sobe para o centro do corpo seguir a curva
+DY = {(1, 4, 5): -27}
 
 
 # ------------------------------------------------------------------ folha → arte reduzida
@@ -138,6 +146,15 @@ def feet_center(img):
     return (xs.min() + xs.max() + 1) / 2
 
 
+def hips_center(img, h_stand):
+    """Meio do quadril: centro de massa da faixa da cintura (35–55% da altura em pé, a partir do topo)."""
+    op = img[..., 3] > 0
+    top = np.nonzero(op.any(1))[0].min()
+    band = op[top + int(h_stand * 0.35):top + int(h_stand * 0.55)]
+    xs = np.nonzero(band)[1]
+    return float(xs.mean()) if len(xs) else feet_center(img)
+
+
 def upper(img, h_stand):
     """Máscara da parte de cima do corpo (cabeça e tronco), alinhada pelo pé (linha de baixo = chão)."""
     op = img[..., 3] > 0
@@ -165,15 +182,15 @@ def register(img, ref, ref_ax, h_stand):
     return ref_ax - bx
 
 
-def place(img, ax, CW, CH, AX):
-    """Põe o desenho numa célula CW×CH com a âncora em AX e os pés na última linha."""
+def place(img, ax, CW, CH, AX, dy=0):
+    """Põe o desenho numa célula CW×CH com a âncora em AX e os pés na última linha (dy: sobe/desce)."""
     op = img[..., 3] > 0
     ys = np.nonzero(op.any(1))[0]
     img = img[:ys.max() + 1]
     cell = np.zeros((CH, CW, 4), np.uint8)
     h, w = img.shape[:2]
     ox = int(round(AX - ax))
-    oy = CH - h
+    oy = CH - h + int(dy)
     sx0, sy0 = max(0, -ox), max(0, -oy)
     dx0, dy0 = max(0, ox), max(0, oy)
     ww, hh = min(w - sx0, CW - dx0), min(h - sy0, CH - dy0)
@@ -223,6 +240,11 @@ def build(preview=False):
                 op = img[..., 3] > 0
                 xs = np.nonzero(op.any(0))[0]
                 anchors[ref] = (xs.min() + xs.max() + 1) / 2
+            elif anim in FEET_ALIGN:
+                anchors[ref] = feet_center(img)
+            elif anim in HIPS_ALIGN:
+                # quadril no mesmo lugar do primeiro quadro (que fica com os pés centrados)
+                anchors[ref] = hips_center(img, h_stand) - (hips_center(first, h_stand) - feet_center(first))
             elif k == 0:
                 anchors[ref] = feet_center(img)
             else:
@@ -237,7 +259,7 @@ def build(preview=False):
         ys = np.nonzero(op.any(1))[0]
         left = max(left, anchors[ref] - xs.min())
         right = max(right, xs.max() + 1 - anchors[ref])
-        up = max(up, ys.max() + 1 - ys.min())
+        up = max(up, ys.max() + 1 - ys.min() - DY.get(ref, 0))
     half = int(np.ceil(max(left, right))) + 2
     # tamanho da célula em px do jogo precisa ser exato: arredonda para múltiplo que a densidade divida
     CW, CH = 2 * half, int(np.ceil(up)) + 2
@@ -252,10 +274,19 @@ def build(preview=False):
         for ref in refs:
             if ref not in index:
                 index[ref] = len(cells)
-                cells.append(place(frames[ref], anchors[ref], CW, CH, AX))
+                cells.append(place(frames[ref], anchors[ref], CW, CH, AX, DY.get(ref, 0)))
             idx.append(index[ref])
         order.append((anim, idx))
     cells = quantize(cells)
+    # pixels soltos (1–2 px separados do desenho, sobras do recorte da folha) somem
+    for c in cells:
+        op = c[..., 3] > 0
+        lab, n = ndimage.label(op, structure=np.ones((3, 3)))
+        if n > 1:
+            sz = ndimage.sum(op, lab, range(1, n + 1))
+            for i, v in enumerate(sz, 1):
+                if v <= 2:
+                    c[lab == i] = 0
     rows = (len(cells) + COLS - 1) // COLS
     sheet = np.zeros((rows * CH, COLS * CW, 4), np.uint8)
     for k, c in enumerate(cells):
@@ -331,34 +362,42 @@ def write_def(cells, I, CW, CH, AX, d):
         return dict({'frame': k, 'x': 2, 'y': y, 'w': max(w0, round(r(name, k) - 2, 1)), 'h': h}, **kw)
 
     J, C, K, A, S = I['jump' + 'All'], I['crouchAll'], I['kick'], I['airKick'], I['sweep']
+    Id, Wk = I['idle'], I['walk']
+    # parado: respiração de ida e volta com os quadros parecidos (o 3º olhava para cima e o 5º para baixo:
+    # piscavam a cabeça a cada volta)
+    idle = [Id[0], Id[1], Id[3], Id[5], Id[3], Id[1]]
+    # andar: passo e perna no ar alternados (a folha vinha passo, ar, passo, passo, ar, ar, passo, passo)
+    walk = [Wk[0], Wk[4], Wk[3], Wk[1], Wk[6], Wk[5]]
     anims = {
-        'idle': {'frames': I['idle'], 'fps': 6},
+        'idle': {'frames': idle, 'fps': 5},
         'stance': {'frames': I['stance'], 'fps': 7},
-        'walk': {'frames': I['walk'], 'fps': 12},
-        'walkBack': {'frames': I['walk'][::-1], 'fps': 14},
+        'walk': {'frames': walk, 'fps': 10},
+        'walkBack': {'frames': walk[::-1], 'fps': 11},
         'jump': {'frames': J[1:3], 'durations': [0.14, 1], 'loop': False},
         'fall': {'frames': J[3:4], 'fps': 1},
         'land': {'frames': [J[0], I['stance'][0]], 'durations': [0.08, 0.06], 'loop': False},
-        'crouch': {'frames': C[1:2], 'fps': 1},
+        'crouch': {'frames': C[0:2], 'durations': [0.05, 1], 'loop': False},   # desce em 2 quadros
         'block': {'frames': I['block'], 'fps': 1},
         'crouchBlock': {'frames': I['crouchBlock'], 'fps': 1},
         'hurt': {'frames': I['hurtAll'][0:1], 'fps': 1},
         'hurtHeavy': {'frames': I['hurtAll'][1:2], 'fps': 1},
-        'knockFly': {'frames': I['down'][0:2], 'fps': 6},
+        # arremessado e depois caindo (em laço os dois ficavam piscando entre as poses)
+        'knockFly': {'frames': I['down'][0:2], 'durations': [0.18, 1], 'loop': False},
         'lie': {'frames': I['down'][2:3], 'fps': 1},
         'getup': {'frames': I['down'][3:6], 'durations': [0.14, 0.12, 0.1], 'loop': False},
         'dizzy': {'frames': I['dizzy'], 'fps': 5},
-        # golpes: o quadro esticado (índice 2 do jab/kick/airKick, 3 do cross/sweep) é o que acerta
+        # golpes: o quadro esticado (índice 2 do jab/kick/cross/sweep, 1 do airKick) é o que acerta
         'jab': {'frames': I['jab'], 'durations': [0.04, 0.04, 0.08, 0.08], 'loop': False,
                 'hit': hit('jab', 2, 24, 16, down=-12, damage=5, knockback=70)},
-        'cross': {'frames': I['cross'], 'durations': [0.04, 0.04, 0.05, 0.09, 0.1], 'loop': False, 'lunge': 50,
-                  'hit': hit('cross', 3, 26, 18, down=-12, damage=7, knockback=120, heavy=True)},
+        # o 1º quadro da folha vinha de frente para a câmera (pulava do 3/4 da guarda): fica de fora
+        'cross': {'frames': I['cross'][1:], 'durations': [0.05, 0.05, 0.09, 0.1], 'loop': False, 'lunge': 50,
+                  'hit': dict(hit('cross', 3, 26, 18, down=-12, damage=7, knockback=120, heavy=True), frame=2)},
         'kick': {'frames': K, 'durations': [0.04, 0.05, 0.1, 0.08, 0.09], 'loop': False, 'lunge': 95,
                  'hit': hit('kick', 2, 30, 20, down=-12, damage=10, knockback=160, heavy=True, launch=True)},
         'airKick': {'frames': A[1:4], 'durations': [0.06, 0.2, 0.1], 'loop': False,
-                    'hit': hit('airKick', 1, 26, 34, damage=8, knockback=120, heavy=True, lastFrame=2, sweep=True)},
+                    'hit': dict(hit('airKick', 2, 26, 34, damage=8, knockback=120, heavy=True, lastFrame=2, sweep=True), frame=1)},
         'sweep': {'frames': S[1:6], 'durations': [0.05, 0.06, 0.12, 0.08, 0.1], 'loop': False,
-                  'hit': hit('sweep', 2, 30, 12, -12, damage=8, knockback=110, heavy=True, launch=True, trip=True, low=True)},
+                  'hit': dict(hit('sweep', 3, 30, 12, -12, damage=8, knockback=110, heavy=True, launch=True, trip=True, low=True), frame=2)},
         'grab': {'frames': I['grab'][3:5], 'durations': [0.08, 0.3], 'loop': False},
         'win': {'frames': I['win'][0:4] + I['win'][4:6], 'durations': [0.15, 0.15, 0.2, 0.5, 0.25, 0.6]},
         'intro': {'frames': I['intro'], 'durations': [0.15, 0.12, 0.15, 0.3, 0.3, 0.2], 'loop': False},
@@ -366,8 +405,8 @@ def write_def(cells, I, CW, CH, AX, d):
         'superPose': {'frames': I['win'][4:6], 'fps': 6},
         'domain': {'frames': I['win'][5:6], 'fps': 1},
     }
-    # o golpe do airKick vale do quadro esticado até o último
-    anims['airKick']['hit']['frame'] = 1
+    # (hit mede o alcance no quadro da folha; a animação começa um quadro depois no airKick e na rasteira,
+    #  por isso o índice medido é um a mais que o 'frame' da animação)
     d_ = {'image': 'madara', 'frameWidth': fw, 'frameHeight': fh, 'density': d,
           'anchor': {'x': round(fw / 2, 4), 'y': fh}, 'animations': anims}
     js = ('/*\n * Madara (personagem de teste; folhas do ChatGPT convertidas por dev/art/madara/build.py).\n'
@@ -380,25 +419,83 @@ def write_def(cells, I, CW, CH, AX, d):
     open(os.path.join(ROOT, 'js', 'sprites-madara.js'), 'w', encoding='utf-8').write(js)
 
 
+PORTRAIT_GRID = 5.0   # tamanho (px da arte original) de cada pixel "de verdade" do retrato
+PORTRAIT_COLORS = 48
+
+
 def portrait():
-    """Retrato grande da seleção: alfa binário (sem halo), cortado no desenho."""
-    a = np.array(Image.open(os.path.join(SRC, 'rosto_madara.png')).convert('RGBA'))
-    op = a[..., 3] >= 128
-    a[..., 3] = op * 255
-    a[~op] = 0
-    ys, xs = np.nonzero(op)
-    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    os.makedirs(os.path.join(ROOT, 'assets', 'retratos'), exist_ok=True)
-    # paleta de 128 cores (sem pontilhado) e alfa só 0/255: arquivo bem menor, mesma cara
-    im = Image.fromarray(a)
-    q = im.convert('RGB').quantize(colors=127, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    pal = q.getpalette()[:127 * 3] + [0, 0, 0]
+    """Retrato grande da seleção, refeito numa grade de pixels limpa.
+
+    A arte original (gerada) não tem grade fixa (blocos de 2 a 9 px) e tem um halo escuro borrado em volta
+    do cabelo: cortado no alfa, o contorno virava uma curva lisa com pedaços soltos, e reduzida com
+    vizinho-mais-próximo na tela (0,6×) pulava linhas e colunas. Aqui cada célula de 5×5 vira um pixel
+    (a cor mais comum dela), o halo fica de fora (alfa >= 160), pontinhos soltos somem e o contorno vira
+    1 pixel escuro por fora. O jogo amplia com escala inteira (js/charsel.js), sem borrar.
+    """
+    from scipy import ndimage as ndi
+    im = Image.open(os.path.join(SRC, 'rosto_madara.png')).convert('RGBA')
+    a = np.array(im)
+    H, W = a.shape[:2]
+    n_pal = 64
+    q = im.convert('RGB').quantize(colors=n_pal, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = np.array(q.getpalette()[:n_pal * 3]).reshape(-1, 3)
     idx = np.array(q)
-    idx[~(a[..., 3] > 0)] = 127
-    out = Image.fromarray(idx.astype(np.uint8), 'P')
-    out.putpalette(pal)
-    out.info['transparency'] = 127
-    out.save(os.path.join(ROOT, 'assets', 'retratos', 'madara.png'), optimize=True, transparency=127)
+    solid = a[..., 3] >= 160
+    w, h = int(round(W / PORTRAIT_GRID)), int(round(H / PORTRAIT_GRID))
+    xs = np.linspace(0, W, w + 1).round().astype(int)
+    ys = np.linspace(0, H, h + 1).round().astype(int)
+    out = np.zeros((h, w, 4), np.uint8)
+    for j in range(h):
+        for i in range(w):
+            sl = (slice(ys[j], ys[j + 1]), slice(xs[i], xs[i + 1]))
+            s = solid[sl]
+            if s.mean() < 0.5:
+                continue
+            out[j, i, :3] = pal[np.bincount(idx[sl][s], minlength=n_pal).argmax()]
+            out[j, i, 3] = 255
+    op = out[..., 3] > 0
+    lab, n = ndi.label(op)
+    sz = ndi.sum(op, lab, range(1, n + 1))
+    op = np.isin(lab, 1 + np.nonzero(sz >= 3)[0])
+    out[~op] = 0
+    # pixel isolado (cor que nenhum dos 8 vizinhos tem) vira a cor mais comum em volta
+    rgb = out[..., :3].astype(int)
+    key = (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
+    fixed = out.copy()
+    for j in range(1, h - 1):
+        for i in range(1, w - 1):
+            if not op[j, i]:
+                continue
+            nb = [(j + dj, i + di) for dj in (-1, 0, 1) for di in (-1, 0, 1) if dj or di]
+            nb = [(y, x) for y, x in nb if op[y, x]]
+            keys = [key[y, x] for y, x in nb]
+            if len(keys) >= 7 and key[j, i] not in keys:
+                vals, cnt = np.unique(keys, return_counts=True)
+                if cnt.max() >= 4:
+                    k = int(vals[cnt.argmax()])
+                    fixed[j, i, :3] = ((k >> 16) & 255, (k >> 8) & 255, k & 255)
+    out = fixed
+    # retoque: os cantos da boca vinham cinza-arroxeados (mesma cor do cabelo); viram um marrom escuro
+    if PORTRAIT_GRID == 5.0:
+        for (y0, y1), (x0, x1) in (((171, 173), (2, 6)), ((171, 173), (28, 32))):
+            blk = out[y0:y1, x0:x1]
+            purple = (blk[..., 0] < 130) & (blk[..., 3] > 0)   # (98,59,65): a paleta final jogava no tom do cabelo
+            blk[purple, :3] = (112, 48, 40)
+    # contorno escuro de 1 pixel por fora do desenho
+    ring = ndi.binary_dilation(op, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool)) & ~op
+    out[ring, :3] = (14, 11, 20)   # o mesmo escuro do contorno do cabelo na arte
+    out[ring, 3] = 255
+    op = out[..., 3] > 0
+    img = Image.fromarray(out)
+    qq = img.convert('RGB').quantize(colors=PORTRAIT_COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal2 = qq.getpalette()[:PORTRAIT_COLORS * 3] + [0, 0, 0]
+    ii = np.array(qq)
+    ii[~op] = PORTRAIT_COLORS
+    res = Image.fromarray(ii.astype(np.uint8), 'P')
+    res.putpalette(pal2 + [0, 0, 0] * (256 - PORTRAIT_COLORS - 1))
+    os.makedirs(os.path.join(ROOT, 'assets', 'retratos'), exist_ok=True)
+    res.save(os.path.join(ROOT, 'assets', 'retratos', 'madara.png'), optimize=True, transparency=PORTRAIT_COLORS)
+    return res.size
 
 
 if __name__ == '__main__':

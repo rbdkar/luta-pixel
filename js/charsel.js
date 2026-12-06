@@ -454,9 +454,9 @@ Game.CharSelect = class CharSelect {
         // retrato gigante (como a referência): rosto virado para o centro, cortado pela borda da tela;
         // front = onde fica a frente do retrato do P1 (o do P2 é o espelho), atrás da grade
         por: { artH: 940, artTop: -6, bustH: 760, bustTop: 40, bustFront: 590 },
-        feet: { p1: [L.p1_sprite_zone[0] + L.p1_sprite_zone[2] / 2, L.p1_sprite_zone[1] + L.p1_sprite_zone[3]],
-          p2: [L.p2_sprite_zone[0] + L.p2_sprite_zone[2] / 2, L.p2_sprite_zone[1] + L.p2_sprite_zone[3]] },
-        ks: 10, side: [1150, 250],
+        // pés do lutador = centro do topo da base; a base fica inteira acima da placa de nome
+        feet: { p1: [372, 684], p2: [1648 - 372, 684] },
+        ks: 10, ped: 3.5, side: [1150, 250],
       };
     }
     return {
@@ -465,7 +465,7 @@ Game.CharSelect = class CharSelect {
       plates: { p1: [16, 700, 376, 88], p2: [536, 700, 376, 88] }, bar: null,
       bust: { p1: 220, p2: 928 - 220, top: 130, h: 430 },
       por: { artH: 580, artTop: 130, bustH: 470, bustTop: 120, bustFront: 480 },
-      feet: { p1: [250, 716], p2: [678, 716] }, ks: 8, side: [500, 320],
+      feet: { p1: [244, 650], p2: [928 - 244, 650] }, ks: 8, ped: 3.2, side: [500, 320],
     };
   }
 
@@ -990,6 +990,103 @@ Game.CharSelect = class CharSelect {
     return c;
   }
 
+  /**
+   * Base do lutador na seleção (pixel art desenhada pixel a pixel): disco de pedra visto de cima, com
+   * anel e faixa na cor do tema — apagados (cor escura do tema) até o jogador confirmar, acesos depois.
+   * cx/cy = centro do topo, onde ficam os pés.
+   */
+  static pedestal(t, lit) {
+    const cache = (Game.CharSelect.peds = Game.CharSelect.peds || {});
+    const key = t.id + (lit ? ':aceso' : ':apagado');
+    if (cache[key]) return cache[key];
+    const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+    const accent = hex(t.accent);
+    const accent2 = hex(t.accent2);
+    const deep = hex(t.deep);
+    const black = [7, 4, 10];
+    const stone = mix([58, 50, 66], deep, 0.22);
+    const W = 74;
+    const H = 26;
+    const cx = W / 2;
+    const cy = 9.5;
+    const rx = 35;
+    const ry = 8;
+    const D = 6; // altura da lateral
+    const half = (px) => {
+      const u = (px - cx) / rx;
+      return u * u > 1 ? -1 : Math.sqrt(1 - u * u) * ry;
+    };
+    const inShape = (x, y) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      const e = half(x + 0.5);
+      return e >= 0 && y + 0.5 >= cy - e && y + 0.5 <= cy + D + e;
+    };
+    const inTop = (x, y) => {
+      const e = half(x + 0.5);
+      return e >= 0 && Math.abs(y + 0.5 - cy) <= e;
+    };
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        let col = null;
+        const px = x + 0.5;
+        const py = y + 0.5;
+        if (inShape(x, y)) {
+          const hx = (px - cx) / rx;
+          if (inTop(x, y)) {
+            const v = ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2;
+            col = v < 0.46 ? mix(stone, black, 0.16) : stone;
+            const ring = v >= 0.46 && v <= 0.6;
+            if (ring) col = lit ? accent : mix(deep, stone, 0.3);
+            if (ring && lit && py < cy) col = mix(accent, accent2, 0.45);
+            if (!inTop(x, y - 1) && py < cy) col = mix([138, 125, 146], accent2, 0.3); // borda de cima (luz)
+            else if (!inTop(x, y + 1)) col = mix([96, 84, 104], accent2, 0.12); // quina da frente
+            if (hx < -0.7 && v > 0.62) col = mix(col, [255, 255, 255], 0.08);
+          } else {
+            const depth = py - (cy + half(px)); // 0 no alto da lateral, D embaixo
+            col = mix([40, 32, 46], deep, 0.2);
+            if (depth >= 2 && depth < 3.2) col = lit ? accent : deep;
+            if (depth >= D - 1) col = mix(col, black, 0.45);
+            if (hx < -0.55) col = mix(col, [255, 255, 255], 0.1);
+            else if (hx > 0.55) col = mix(col, black, 0.25);
+          }
+        } else if (inShape(x - 1, y) || inShape(x + 1, y) || inShape(x, y - 1) || inShape(x, y + 1)) {
+          col = black; // contorno de 1 pixel
+        }
+        if (!col) continue;
+        const i = (y * W + x) * 4;
+        img.data[i] = col[0];
+        img.data[i + 1] = col[1];
+        img.data[i + 2] = col[2];
+        img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    c.cx = cx;
+    c.cy = cy;
+    cache[key] = c;
+    return c;
+  }
+
+  /** Cópia ampliada m× sem suavizar (guardada na própria arte; refeita só quando m muda). */
+  static upscaled(c, m) {
+    if (m <= 1) return c;
+    if (c.up && c.up.m === m) return c.up.c;
+    const u = document.createElement('canvas');
+    u.width = c.width * m;
+    u.height = c.height * m;
+    const x = u.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.drawImage(c, 0, 0, u.width, u.height);
+    c.up = { m, c: u };
+    return u;
+  }
+
   static image(src) {
     Game.CharSelect._imgs = Game.CharSelect._imgs || {};
     if (!Game.CharSelect._imgs[src]) {
@@ -1038,9 +1135,13 @@ Game.CharSelect = class CharSelect {
         let bh;
         let x1; // posição do retrato do P1 (o do P2 é o espelho)
         let by;
+        let src = bust;
         if (bust.isArt) {
+          // a arte é pequena (pixels de verdade): amplia com vizinho-mais-próximo até o inteiro logo acima do
+          // tamanho da tela e reduz suave o resto. Todos os pixels saem do mesmo tamanho, sem linhas puladas.
           bh = P.artH;
           bw = (bust.width * bh) / bust.height;
+          src = Game.CharSelect.upscaled(bust, Math.max(1, Math.ceil((bh * k) / bust.height - 0.02)));
           // colado na parede (o lado cortado da arte é a borda da tela); art.hide = fração escondida atrás dela
           x1 = this.wallL - bw * (Game.characters[s.key].art.hide || 0);
           by = P.artTop;
@@ -1055,12 +1156,16 @@ Game.CharSelect = class CharSelect {
         by = snap(by);
         ctx.save();
         ctx.setTransform(k, 0, 0, k, ox, oy);
+        if (src !== bust) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+        }
         if (slot === 'p2') {
           ctx.translate(bx + bw, by);
           ctx.scale(-1, 1);
-          ctx.drawImage(bust, 0, 0, bw, bh);
+          ctx.drawImage(src, 0, 0, bw, bh);
         } else {
-          ctx.drawImage(bust, bx, by, bw, bh);
+          ctx.drawImage(src, bx, by, bw, bh);
         }
         ctx.restore();
       }
@@ -1071,6 +1176,16 @@ Game.CharSelect = class CharSelect {
       const ks = big > 1 ? (G.ks / big) * 1.2 : G.ks;
       const fx = G.feet[slot][0] + off * 0.6;
       const fy = G.feet[slot][1];
+      // base (suporte) onde o lutador fica em pé: pixel art nas cores do tema, acende ao confirmar
+      const ped = Game.CharSelect.pedestal(Game.Kuroz.theme(), !!this.lock[slot]);
+      const pp = G.ped;
+      ctx.save();
+      ctx.setTransform(k, 0, 0, k, ox, oy);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(Game.CharSelect.upscaled(ped, Math.max(1, Math.ceil(pp * k - 0.02))),
+        snap(fx - ped.cx * pp), snap(fy - ped.cy * pp), ped.width * pp, ped.height * pp);
+      ctx.restore();
       const hop = s.pop > 0.12 ? -10 : 0; // pulinho ao confirmar
       ctx.setTransform(k * ks, 0, 0, k * ks, ox + Math.round((fx - def.anchor.x * ks) * k), oy + Math.round((fy + hop - def.anchor.y * ks) * k));
       sheet.draw(ctx, s.anim.frame, 0, 0, slot === 'p2');
