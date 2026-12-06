@@ -69,7 +69,7 @@ cenário animado de fundo ficam em **Configurações**.
 Jogador 2 usa as setas, `K` soco, `L` especial, `Ç` super, `O` domínio (ou `1 2 3 0` do teclado numérico).
 Com controles conectados, o primeiro é do Jogador 1 e o segundo do Jogador 2.
 
-Nos menus: setas escolhem; `Enter`, `Espaço` ou `J` confirmam. Tudo também funciona com mouse e toque.
+Nos menus: setas escolhem; `Enter`, `Espaço` ou `J` confirmam; `Esc` volta (no controle, `B`). Tudo também funciona com mouse e toque.
 O jogo pausa sozinho se você trocar de aba ou de janela no meio da luta.
 
 ## Regras da luta

@@ -5,6 +5,7 @@
  * Modos:
  *   arcade    4 lutas: três adversários sorteados e, no fim, a SOMBRA (cópia sombria
  *             do seu lutador, no telhado, à noite, com a CPU um nível mais difícil)
+ *   cpu       VERSUS CPU: uma luta contra a CPU (adversário, mapa e dificuldade escolhidos)
  *   versus    2 jogadores no mesmo teclado (ou com controles)
  *   survival  lutas seguidas de 1 round; a vida só volta um pouco; recorde salvo
  *   training  arena com boneco configurável, vida infinita e zonas de ataque visíveis

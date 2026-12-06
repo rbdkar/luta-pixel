@@ -434,7 +434,7 @@ Game.Menu = class Menu {
     inp.consumePress('jump'); // Espaço confirma (pela ação confirm); o pulo é descartado
     // o Start do controle manda "pausa" e "confirmar" juntos: confirmar ganha; Esc sozinho volta
     const ok = inp.consumePress('confirm');
-    const back = inp.consumePress('pause');
+    const back = inp.consumePress('pause') | inp.consumePress('back'); // Esc ou B do controle
     if (ok) {
       if (this.sel.mode === 'team' && this.row === 0) this.toggleTeam(this.sel.char); // Equipes: J/Enter põe ou tira
       else this.start();

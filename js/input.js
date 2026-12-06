@@ -43,7 +43,10 @@ Game.Input = class Input {
     const code = e.code || Game.keyFallback[e.key];
     const actions = this.codeToActions[code];
     if (!actions) return;
-    if (e.target && e.target.closest && e.target.closest('button') && (code === 'Enter' || code === 'Space')) return;
+    if (e.target && e.target.closest && e.target.closest('button') && (code === 'Enter' || code === 'Space')) {
+      if (e.repeat) e.preventDefault(); // segurar a tecla não aperta o botão de novo (nem o da tela seguinte)
+      return;
+    }
     e.preventDefault(); // evita rolar a página com espaço/setas
     if (isDown) {
       if (!this.down.has(code)) {

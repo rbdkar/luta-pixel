@@ -23,7 +23,7 @@ async def main():
         await pg.evaluate("() => Game.current.app.chooseTitle('configuracoes')")
         await pg.wait_for_timeout(600)
         await pg.screenshot(path=f'{OUT}/k_config.png')
-        await pg.evaluate("() => { const a = Game.current.app; a.settingsMenu.back(); a.chooseTitle('lutar'); }")
+        await pg.evaluate("() => { const a = Game.current.app; a.settingsMenu.back(); a.chooseTitle('torneio'); }")
         await pg.wait_for_timeout(1200)
         await pg.screenshot(path=f'{OUT}/k_selecao.png')
         print('erros', errors[:6])

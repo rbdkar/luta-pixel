@@ -64,16 +64,19 @@ async def main():
         check('Enter no LUTAR → submenu com ARCADE selecionado', s['open'] and s['page'] == 'lutar' and s['idx'] == 0 and not s['menu'] and s['mainHidden'] and not s['subHidden'], s)
         check('ordem ARCADE, VERSUS CPU, VERSUS 2P', s['sub'] == ['ARCADE', 'VERSUS CPU', 'VERSUS 2P'], s['sub'])
         check('teclas durante a transição não valem (sem confirmação dupla)', not s['menu'] and s['idx'] == 0, s)
-        check('transição de ida entre 400 e 700 ms', 400 <= r['ms'] <= 700, r)
         check('logo, moldura e barra parados', not r['moved'], r)
         check('fundo continua (sem reiniciar) durante a transição', r['sameStart'] and r['sameScenery'] and r['active'] and r['draws'] >= r['frames'] * 0.7, r)
-        check('fluidez: quadros sem engasgo', r['frames'] >= r['ms'] / 1000 * 40 and r['maxGap'] < 70, r)
 
         # ---- volta (Esc) com LUTAR selecionado
         r = await pg.evaluate(WATCH, 'esc')
         s = await pg.evaluate(STATE)
         check('Esc no submenu → menu principal com LUTAR selecionado', s['page'] == 'main' and s['idx'] == 0 and s['subHidden'] and not s['mainHidden'], s)
         check('transição de volta entre 350 e 700 ms', 350 <= r['ms'] <= 700 and not r['moved'] and r['sameStart'], r)
+        # ida de novo, sem teclas no meio: duração e fluidez (o Playwright apertando teclas atrapalha a medida)
+        r = await pg.evaluate(WATCH, 'enter')
+        check('transição de ida entre 400 e 700 ms', 400 <= r['ms'] <= 700 and not r['moved'] and r['sameStart'], r)
+        check('fluidez: quadros sem engasgo', r['frames'] >= r['ms'] / 1000 * 40 and r['maxGap'] < 70, r)
+        await pg.evaluate(WATCH, 'esc')
 
         # ---- mouse: dois cliques rápidos no LUTAR e um clique no meio da transição
         await pg.click('#title .kz-btn[aria-label="LUTAR"]')
@@ -93,6 +96,27 @@ async def main():
         s = await pg.evaluate(STATE)
         check('mouse por cima seleciona', s['idx'] == 2, s)
         await pg.mouse.move(5, 5)
+
+        # ---- voltar sem teclado: botão na tela (mouse/toque) e B do controle
+        back = await pg.evaluate("() => !document.querySelector('#title .kz-back').hidden")
+        await pg.click('#title .kz-back'); await pg.wait_for_timeout(700)
+        s = await pg.evaluate(STATE)
+        hiddenMain = await pg.evaluate("() => document.querySelector('#title .kz-back').hidden")
+        check('botão Voltar na tela volta ao menu principal', back and s['page'] == 'main' and s['idx'] == 0 and hiddenMain, s)
+        await pg.evaluate("() => Game.current.app.title.open(0, 'lutar')")
+        await pg.evaluate("() => { const i = Game.current.input; i.setVirtual('back', true); }"); await pg.wait_for_timeout(50)
+        await pg.evaluate("() => { const i = Game.current.input; i.setVirtual('back', false); }"); await pg.wait_for_timeout(700)
+        s = await pg.evaluate(STATE)
+        check('B do controle volta do submenu', s['page'] == 'main' and s['idx'] == 0, s)
+        # Enter segurado com o foco (Tab) no LUTAR: entra no submenu e para ali
+        await pg.focus('#title .kz-btn[aria-label="LUTAR"]')
+        await pg.keyboard.down('Enter')
+        for _ in range(25):
+            await pg.wait_for_timeout(40); await pg.keyboard.down('Enter')
+        await pg.keyboard.up('Enter'); await pg.wait_for_timeout(300)
+        s = await pg.evaluate(STATE)
+        check('Enter segurado não confirma duas vezes', s['page'] == 'lutar' and not s['menu'] and s['idx'] == 0, s)
+        await pg.evaluate("() => document.activeElement && document.activeElement.blur()")
 
         # ---- os 5 temas: sprites do tema certo, carregados, em tamanho real
         themes = {}

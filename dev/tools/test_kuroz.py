@@ -75,7 +75,7 @@ async def main():
         # um laço só, mesmo indo e voltando várias vezes; parado durante a luta
         loops = await pg.evaluate("""async () => { const app = Game.current.app; const sc = app.scenery; let calls = 0; const orig = sc.frame.bind(sc);
           sc.frame = (t) => { calls++; orig(t); };
-          for (let i = 0; i < 6; i++) { app.chooseTitle('configuracoes'); app.settingsMenu.back(); app.chooseTitle('lutar'); app.menu.back(); }
+          for (let i = 0; i < 6; i++) { app.chooseTitle('configuracoes'); app.settingsMenu.back(); app.chooseTitle('torneio'); app.menu.back(); }
           calls = 0; await new Promise((r) => setTimeout(r, 1000)); const perSec = calls;
           app.chooseTitle('torneio'); app.menu.start(); await new Promise((r) => setTimeout(r, 300)); app.vs.finish();
           calls = 0; await new Promise((r) => setTimeout(r, 600)); const inFight = calls;

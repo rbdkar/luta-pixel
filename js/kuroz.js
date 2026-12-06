@@ -246,6 +246,7 @@ Game.KzScreen = class KzScreen {
       b.appendChild(im);
     }
     b.addEventListener('focus', () => {
+      if (this.busy) return;
       const i = this.buttons.indexOf(b);
       if (i >= 0 && i !== this.index) {
         this.index = i;
@@ -300,7 +301,7 @@ Game.KzScreen = class KzScreen {
     inp.consumePress('jump');
     // o Start do controle manda "pausa" e "confirmar" juntos: confirmar ganha; Esc sozinho volta
     const ok = inp.consumePress('confirm');
-    const back = inp.consumePress('pause');
+    const back = inp.consumePress('pause') | inp.consumePress('back'); // Esc ou B do controle
     if (ok) this.activate();
     else if (back) this.back();
   }
@@ -324,6 +325,12 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
     this.pages = { main: { list: lists[0], buttons: [] }, lutar: { list: lists[1], buttons: [] } };
     this.placas = { main: root.querySelector('.kz-placa.is-main'), lutar: root.querySelector('.kz-placa.is-lutar') };
     this.filetes = [...root.querySelectorAll('.kz-filete')];
+    this.backBtn = root.querySelector('.kz-back');
+    this.backBtn.addEventListener('click', (e) => {
+      if (this.busy || this.page !== 'lutar') return;
+      this.back();
+      if (e.detail > 0) this.backBtn.blur();
+    });
     this.build('main', Game.KUROZ_MENU.ordem, (item) => {
       Game.Sound.unlock();
       Game.Sound.play('confirm');
@@ -338,12 +345,11 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
     this.showPage('main');
     // os sprites do submenu ficam escondidos até a transição: decodifica antes para não engasgar ao aparecer
     Game.Settings.on('uiTheme', () => setTimeout(() => this.warm(), 0));
-    this.warm();
   }
 
   warm() {
     for (const im of this.root.querySelectorAll('.kz-sub img, .kz-placa.is-lutar')) {
-      if (im.decode) im.decode().catch(() => {});
+      if (im.decode && im.getAttribute('src')) im.decode().catch(() => {});
     }
   }
 
@@ -359,6 +365,7 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
     this.stop();
     this.showPage(page);
     super.open(index);
+    this.warm();
   }
 
   close() {
@@ -375,6 +382,8 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
     this.placas.main.hidden = lutar;
     this.placas.lutar.hidden = !lutar;
     for (const f of this.filetes) f.hidden = lutar; // a referência do LUTAR não tem os filetes
+    this.backBtn.hidden = !lutar;
+    for (const pg of Object.values(this.pages)) pg.list.style.clipPath = '';
     for (const el of [...this.pages.main.buttons, ...this.pages.lutar.buttons, this.placas.main, this.placas.lutar, ...this.filetes]) {
       el.style.transform = '';
       el.style.clipPath = '';
@@ -420,6 +429,19 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
     this.busy = true;
     this.root.classList.add('is-busy');
     if (kind !== 'confirm' && !reduce) {
+      // os botões somem na linha de dentro da moldura (24 px da fatia de 72, na escala da tela)
+      const fr = this.root.querySelector('.kz-frame').getBoundingClientRect();
+      const edge = 24 * kz;
+      for (const pg of Object.values(this.pages)) {
+        const was = pg.list.hidden;
+        pg.list.hidden = false;
+        const r = pg.list.getBoundingClientRect();
+        pg.list.hidden = was;
+        const l = (r.left - fr.left - edge) / kz;
+        const rr = (fr.right - edge - r.right) / kz;
+        pg.list.style.clipPath = 'inset(-40px ' + -rr + 'px -40px ' + -l + 'px)';
+      }
+      this.backBtn.hidden = true;
       // quem entra começa fora da tela, do lado oposto ao da saída
       const side = kind === 'fwd' ? 1 : -1;
       const toIndex = this.landingIndex(kind === 'fwd' ? 'lutar' : 'main');
@@ -559,8 +581,8 @@ Game.KUROZ_LUTAR = [
  * Logo, moldura, barra de comandos e o fundo animado não mexem. Deslocamentos arredondados para pixels
  * inteiros da tela (contorno nítido). Com "reduzir movimento" do sistema só sobra o piscar.
  */
-Game.TitleMenu.FWD = { blink: 120, outStart: 100, outStagger: 14, outDur: 130, plateOut: 150, plateIn: 230, inStart: 270, inStagger: 60, inDur: 200, end: 600 };
-Game.TitleMenu.BACK = { blink: 0, outStart: 0, outStagger: 25, outDur: 130, plateOut: 60, plateIn: 140, inStart: 150, inStagger: 26, inDur: 180, end: 520 };
+Game.TitleMenu.FWD = { outStart: 100, outStagger: 14, outDur: 130, plateOut: 150, plateIn: 230, inStart: 270, inStagger: 60, inDur: 200, end: 600 };
+Game.TitleMenu.BACK = { outStart: 0, outStagger: 25, outDur: 130, plateOut: 60, plateIn: 140, inStart: 150, inStagger: 26, inDur: 180, end: 520 };
 Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
   constructor(root, input, opts) {
     super(root, input);
@@ -689,7 +711,7 @@ Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
       const box = this.controls;
       if (inp.consumePress('down')) box.scrollTop += 40;   // as setas rolam a lista
       if (inp.consumePress('up')) box.scrollTop -= 40;
-      if (inp.consumePress('pause') || inp.consumePress('confirm')) this.showControls(false);
+      if (inp.consumePress('pause') | inp.consumePress('back') | inp.consumePress('confirm')) this.showControls(false);
       return;
     }
     super.frame();

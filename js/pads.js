@@ -3,7 +3,7 @@
  * transforma os botões em ações de Game.Input, como se fossem teclas:
  *   direcional ou analógico esquerdo  andar / pular (cima) / agachar (baixo)
  *   A ou X                            soco (A também confirma nos menus)
- *   B                                 especial
+ *   B                                 especial (nos menus: voltar, como o Esc; Select também)
  *   Y                                 pular
  *   RB ou RT                          super
  *   LB ou LT                          Expansão de Domínio
@@ -27,7 +27,7 @@ Game.Pads = {
       // qualquer controle também navega nos menus e pausa
       if (menuInput && menuInput !== targets[i]) {
         this.apply(i + ':menu', menuInput, {
-          left: a.left, right: a.right, up: a.up, down: a.down, confirm: a.confirm, pause: a.pause,
+          left: a.left, right: a.right, up: a.up, down: a.down, confirm: a.confirm, pause: a.pause, back: a.back,
         });
       }
     }
@@ -51,6 +51,7 @@ Game.Pads = {
       domain: b(4) || b(6),
       pause: b(9),
       confirm: b(0) || b(9),
+      back: b(1) || b(8),
     };
   },
 

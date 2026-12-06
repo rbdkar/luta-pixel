@@ -23,11 +23,10 @@
 }
 
 /* moldura externa fatiada em 9 (os cantos ficam inteiros em qualquer proporção de tela);
-   fica por cima do palco: na transição os botões passam por baixo dela ao sair da tela */
+   na transição os botões somem na linha de dentro dela (recorte em js/kuroz.js) */
 .kz-frame {
   position: absolute;
   inset: 0;
-  z-index: 2;
   border: calc(72px * var(--kzs)) solid transparent;
   border-image: url("../assets/kuroz/menus/vermelho/moldura_externa.png") 72 / calc(72px * var(--kzs)) stretch;
   pointer-events: none;
@@ -255,6 +254,12 @@
 }
 
 .menu-back:hover { background: var(--kz-deep, #7a0d14); }
+
+/* voltar do submenu LUTAR (mouse e toque; teclado usa Esc, controle usa B) */
+.kz-back {
+  top: calc(var(--kzs) * 96px);
+  right: calc(var(--kzs) * 110px);
+}
 
 :root {
   --ui-mag0: var(--kz-deep, #8e1a5e);
