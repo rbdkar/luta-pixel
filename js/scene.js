@@ -315,6 +315,11 @@ Game.Scene = class Scene {
     if (owner.armor && hit.damage > 0 && !hit.echo && !hit.sure && !hit.timeDebt) {
       hit = Object.assign({}, hit, { damage: Math.max(1, Math.round(hit.damage * Game.config.armor.power)) });
     }
+    // Forma Aracnídea (Pierre): transformado, tudo bate mais forte
+    if (owner.spider > 0 && hit.damage > 0 && !hit.super && !hit.echo && !hit.sure && !hit.timeDebt) {
+      const c = Game.config.arachnid;
+      hit = Object.assign({}, hit, { damage: Math.max(1, Math.round(hit.damage * c.damageMul)), knockback: Math.round((hit.knockback || 0) * c.knockMul) });
+    }
     // Punhos de Teia Reforçada (Pierre): golpes do combo mais fortes e que furam a defesa
     if (owner.webFists > 0 && hit.damage > 0 && !hit.special && !hit.super && !hit.echo && !hit.sure && !hit.throw) {
       const c = Game.config.webFists;
@@ -350,6 +355,7 @@ Game.Scene = class Scene {
           special: !!hit.special, super: !!hit.super, timeDebt: !!hit.timeDebt,
         });
         if (hit.web) Game.events.emit('webPunch', { attacker: owner, target: e });
+        if (owner.spider > 0) Game.events.emit('arachnidHit', { attacker: owner, target: e });
         if (this.domain && e instanceof Game.Fighter) this.domain.onOwnerHit(e, hit, attacker, owner, this);
         // Bolha do Tempo: cada golpe da dona em quem está lá dentro gasta a bolha
         for (const b of this.entities) {

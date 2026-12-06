@@ -141,6 +141,7 @@ Game.TRIAL_SIGNATURE = {
 
 // supers que pedem algo a mais do jogador (o texto da missão explica)
 Game.TRIAL_SUPER = {
+  pierre: { text: 'Super: vire aranha e acerte o boneco transformado', keys: (k) => k.x + ', depois ' + k.p },
   ampulheta: { text: 'Super: pare o tempo e bata no boneco parado', keys: (k) => k.x + ', depois ' + k.p + ' ' + k.p + ' ' + k.p },
 };
 
@@ -198,6 +199,7 @@ Game.Trials = class Trials {
       Game.events.on('toss', (d) => { if (d.attacker === p1) push({ type: 'toss' }); }),
       Game.events.on('sureHit', (d) => { if (d.attacker === p1) push({ type: 'sureHit' }); }),
       Game.events.on('puppetCatch', (d) => { if (d.attacker === p1) push({ type: 'superHit' }); }),
+      Game.events.on('arachnidHit', (d) => { if (d.attacker === p1 && d.target === p2) push({ type: 'superHit' }); }),
       Game.events.on('timeResume', (d) => { if (d.owner === p1 && d.debt > 0) push({ type: 'superHit' }); }),
     ];
     for (const ev of new Set(Object.values(Game.TRIAL_SIGNATURE).map((s) => s.on))) {

@@ -60,6 +60,8 @@ Game.Fighter = class Fighter extends Game.Entity {
     this.freezeImmune = 0;                // logo depois de sair do gelo não congela de novo
     this.rooted = 0;                      // pés soldados no chão (segundos)
     this.copied = null;                   // Corvo: especial copiado pelo olho
+    this.webFists = 0;                    // Pierre: Punhos de Teia Reforçada (segundos)
+    this.spider = 0;                      // Pierre: Forma Aracnídea (segundos)
     this.eyeFlash = 0;                    // Corvo: brilho do olho ao copiar
     this.history = [];                    // posições e vida recentes (Rebobinar)
     this.histTimer = 0;
@@ -216,6 +218,8 @@ Game.Fighter = class Fighter extends Game.Entity {
     this.freezeImmune = 0;
     this.rooted = 0;
     this.copied = null;
+    this.webFists = 0;
+    this.spider = 0;
     this.eyeFlash = 0;
     this.history = [];
     this.floating = false;
@@ -247,7 +251,7 @@ Game.Fighter = class Fighter extends Game.Entity {
 
   /** 1 nível da barra: super. */
   get superReady() {
-    return this.meter >= this.fc.meter.superCost;
+    return this.meter >= this.fc.meter.superCost && !(this.spider > 0);
   }
 
   /** As 2 barras cheias: Expansão de Domínio. */
@@ -308,6 +312,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     this.stateTime += dt;
     this.flash = Math.max(0, this.flash - dt);
     this.invuln = Math.max(0, this.invuln - dt);
+    if (this.webFists > 0 || this.spider > 0) this.updateWeb(dt, scene);
     this.switchCooldown -= dt;
     this.dashCooldown -= dt;
     this.aura = Math.max(0, this.aura - dt);
@@ -874,7 +879,7 @@ Game.Fighter = class Fighter extends Game.Entity {
       this.guarding = true;
     } else if (dir !== 0) {
       // pés soldados: segurar para trás ainda defende, mas o corpo não sai do lugar
-      const want = rooted ? 0 : dir * (dir === this.facing ? fc.walkForward : fc.walkBack) * this.speedMult;
+      const want = rooted ? 0 : dir * (dir === this.facing ? fc.walkForward : fc.walkBack) * this.speedMult * (this.spider > 0 ? Game.config.arachnid.speed : 1);
       this.vx = ice ? this.vx + (want * 1.15 - this.vx) * Math.min(1, dt * 2.6) : want; // gelo: demora a pegar velocidade
       this.state = rooted ? 'idle' : 'walk';
     } else {
@@ -997,7 +1002,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     // um peão por vez (no Tabuleiro Infinito, até três)
     if (kind === 'pawn' && scene.entities.filter((e) => e instanceof Game.Pawn && e.owner === this && !e.dead).length >= (this.inDomain ? 3 : 1)) return false;
     if (kind === 'armor' && (this.armor || this.armorCd > 0)) return false;
-    if (this.mode === 'fight' && !this.inDomain && kind === 'webBlade' && mine(Game.Projectile, (e) => e.kindName === 'webBlade')) return false;
+    if (this.mode === 'fight' && !this.inDomain && !(this.spider > 0) && kind === 'webBlade' && mine(Game.Projectile, (e) => e.kindName === 'webBlade')) return false;
     if (kind === 'webFists' && this.webFists > 0) return false;
     if (kind === 'rewind' && this.mode !== 'fight') return false;
     const cancel = !!(this.attack && this.attack.landed); // cancelou um golpe que acertou
@@ -1133,7 +1138,7 @@ Game.Fighter = class Fighter extends Game.Entity {
         return true;
       case 'webBlade':
         this.startAttack('webBlade');
-        this.specialCooldown = cfg.webBlade.cooldown * (dom ? 0.6 : 1);
+        this.specialCooldown = cfg.webBlade.cooldown * (dom ? 0.6 : 1) * (this.spider > 0 ? cfg.arachnid.bladeCd : 1);
         return true;
       case 'webFists':
         this.startAttack('webFists');
@@ -1211,6 +1216,45 @@ Game.Fighter = class Fighter extends Game.Entity {
   }
 
   /** Corvo: o olho rubro copia o especial que acabou de ver. */
+  /** Pierre: tempo dos Punhos de Teia e da Forma Aracnídea, com os fiapos de seda soltando. */
+  updateWeb(dt, scene) {
+    const fx = scene && scene.effects;
+    if (this.webFists > 0) {
+      this.webFists = Math.max(0, this.webFists - dt);
+      this.webSpark = (this.webSpark || 0) - dt;
+      if (this.webSpark <= 0 && fx) {
+        this.webSpark = 0.07;
+        const reach = this.attack ? 16 : 9;
+        fx.burst(this.cx + this.facing * reach, this.feet - 27 + Math.random() * 6, Game.WEB_COLORS, 1, { speed: 14, lift: 10, gravity: -10 });
+      }
+    }
+    if (this.spider > 0) {
+      this.spider = Math.max(0, this.spider - dt);
+      // brilho do olho e fios caindo das patas
+      if (fx && Math.random() < dt * 6) fx.burst(this.cx - this.facing * (10 + Math.random() * 14), this.feet - 34 + Math.random() * 14, Game.WEB_COLORS, 1, { speed: 10, lift: 6, gravity: 30 });
+      if (this.spider === 0) {
+        // a forma se desfaz: a teia estoura em fiapos e ele volta ao normal
+        if (fx) {
+          fx.burst(this.cx, this.feet - 24, Game.WEB_COLORS, 26, { speed: 120, lift: 90, gravity: 160 });
+          fx.ring(this.cx, this.feet - 24, '#ffd6f2', 14);
+        }
+        Game.events.emit('arachnidEnd', { fighter: this });
+      }
+    }
+  }
+
+  /** Forma Aracnídea: a folha transformada (mesmos quadros da base), também na versão Sombra. */
+  formSheet() {
+    const key = this.char.sprite + ':forma';
+    const sheetKey = key + (this.shadow ? ':sombra' : '');
+    if (!this.sheets[sheetKey]) {
+      const base = Game.sprites[this.char.sprite];
+      if (!Game.sprites[key]) Game.sprites[key] = Object.assign({}, base, { image: base.formImage });
+      this.sheets[sheetKey] = new Game.SpriteSheet(Game.sprites[key], this.shadow ? Game.shadowImage(key) : null);
+    }
+    return this.sheets[sheetKey];
+  }
+
   learnCopy(kind, scene) {
     if (this.copied === kind) {
       this.eyeFlash = Math.max(this.eyeFlash, 0.25);
@@ -1224,15 +1268,6 @@ Game.Fighter = class Fighter extends Game.Entity {
 
   updateSpecial(dt, inp, scene) {
     this.specialCooldown -= dt;
-    if (this.webFists > 0) {
-      this.webFists = Math.max(0, this.webFists - dt);
-      this.webSpark = (this.webSpark || 0) - dt;
-      if (this.webSpark <= 0 && scene && scene.effects) {
-        this.webSpark = 0.07;
-        const reach = this.attack ? 16 : 9;
-        scene.effects.burst(this.cx + this.facing * reach, this.feet - 27 + Math.random() * 6, Game.WEB_COLORS, 1, { speed: 14, lift: 10, gravity: -10 });
-      }
-    }
     if (this.charging) {
       const cfg = Game.config.energyBall;
       this.charging.t += dt;
@@ -1380,7 +1415,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     if (a.def.webBlade) {
       const m = a.def.muzzle || { x: 16, y: -27 };
       // na Catedral de Seda saem três fios em leque
-      const ys = this.inDomain ? [m.y - 9, m.y, m.y + 9] : [m.y];
+      const ys = this.inDomain ? [m.y - 9, m.y, m.y + 9] : this.spider > 0 ? [m.y - 5, m.y + 5] : [m.y];
       for (const y of ys) scene.add(new Game.Projectile(this.cx + this.facing * m.x, this.feet + y, this.facing, this, 'webBlade'));
       Game.events.emit('webBlade', { fighter: this });
       return;
@@ -1925,6 +1960,8 @@ Game.Fighter = class Fighter extends Game.Entity {
       strained = damage;
       damage = Math.max(1, Math.round(damage * Game.config.armor.defense));
     }
+    // Forma Aracnídea: a carapaça de seda segura parte do golpe
+    if (this.spider > 0 && this.mode === 'fight' && !hit.timeDebt) damage = Math.max(1, Math.round(damage * Game.config.arachnid.defense));
     if (hit.burn && this.mode === 'fight') this.burn = { t: hit.burn, tick: 0.4 };
     if (hit.root && this.mode === 'fight') {
       this.rooted = Math.max(this.rooted, hit.root);
@@ -2243,7 +2280,8 @@ Game.Fighter = class Fighter extends Game.Entity {
     const flash = this.flash > 0;
     const ar = this.armor;
     if (!ar) {
-      this.sheet.draw(ctx, frame, x, y, flip, flash);
+      const spider = this.spider > 0 && this.sheet.def.formImage && !(this.spider < 1.5 && Math.floor(this.clock * 10) % 2 === 0);
+      (spider ? this.formSheet() : this.sheet).draw(ctx, frame, x, y, flip, flash);
       if (this.webFists > 0 && !flash) this.drawWebFists(ctx, frame, x, y, flip);
       return;
     }

@@ -27,6 +27,7 @@ Game.assets = {
     dama: 'assets/sprites/dama.png',
     pierre: 'assets/sprites/pierre.png', pierreFio: 'assets/sprites/pierre_fio.png',
     pierreTeia: 'assets/sprites/pierre_teia.png',
+    pierreAranha: 'assets/sprites/pierre_aranha.png',
     damaR: 'assets/sprites/dama_r125.png', // repaginada (25% a mais de resolução, js/sprites-r125.js)
     // Tiles 16×16
     grassA: 'assets/tiles/grass_a.png',

@@ -184,7 +184,7 @@ Game.FightHud = class FightHud {
       }
       // 2 níveis: metade da barra = super; cheia = domínio
       const meter = Math.min(1, f.meter / f.maxMeter);
-      const meterKey = meter.toFixed(3) + (f.inDomain ? 'd' : '');
+      const meterKey = meter.toFixed(3) + (f.inDomain ? 'd' : '') + (f.spider > 0 ? 's' : '');
       if (force || s.last.meter !== meterKey) {
         s.superFill.style.transform = 'scaleX(' + meter.toFixed(3) + ')';
         const level = f.domainReady ? 2 : f.superReady ? 1 : 0;
@@ -194,7 +194,8 @@ Game.FightHud = class FightHud {
         s.last.meter = meterKey;
       }
       // Corvo: mostra o especial que o olho copiou (é o que sai no K)
-      const tag = f.char.special === 'copy' ? 'CÓPIA: ' + (f.copied ? Game.COPY_NAMES[f.copied].toUpperCase() : 'KUNAI') : '';
+      const tag = f.char.special === 'copy' ? 'CÓPIA: ' + (f.copied ? Game.COPY_NAMES[f.copied].toUpperCase() : 'KUNAI')
+        : f.spider > 0 ? 'FORMA ARACNÍDEA · ' + Math.ceil(f.spider) + 's' : '';
       if (force || s.last.tag !== tag) {
         s.tag.hidden = !tag;
         s.tag.textContent = tag;

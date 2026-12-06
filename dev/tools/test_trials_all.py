@@ -25,6 +25,7 @@ def step_for(key, text):
     if text.startswith('Agarr'): return "T.inp('right', true); T.run(1); T.tap('punch'); T.inp('right', false); T.run(120);"
     if text.startswith('Cancele'): return "T.tap('punch'); T.run(13); T.tap('punch'); T.run(9); T.tap('special'); T.run(90);"
     if text.startswith('Super') and key == 'ampulheta': return "T.tap('super'); T.run(50); T.tap('punch'); T.run(13); T.tap('punch'); T.run(14); T.tap('punch'); T.run(400);"
+    if text.startswith('Super') and key == 'pierre': return "T.tap('super'); T.run(100); T.tap('punch'); T.run(60);"
     if text.startswith('Super'): return "T.tap('super'); T.run(320);"
     if text.startswith('Dom'): return "T.tap('domain'); T.run(560);"
     return SIG[key]
