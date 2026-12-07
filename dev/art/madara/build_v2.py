@@ -8,6 +8,7 @@ Ajustes de pixel (cabelo preto, cuia, efeitos soltos) ficam em retouch_v2.py e s
 
   python3 dev/art/madara/build_v2.py          gera tudo
   python3 dev/art/madara/build_v2.py prev     só as folhas de conferência em /tmp/v2/
+  python3 dev/art/madara/build_v2.py refazer  refaz também as animações aprovadas (regrava corrigidos/)
 """
 import json
 import os
@@ -250,16 +251,29 @@ def _hue_mask(img, lab):
 
 
 def _scan_mask(img, lab, frac):
-    """Folha 01 (cabelo e calça com a mesma cor): o escuro acima do primeiro claro (pele/camisa) de cada coluna."""
+    """Folha 01 (cabelo e colete com a mesma cor): o escuro acima do primeiro claro (pele/camisa) de cada
+    coluna. Nas colunas sem nenhum claro (as costas, atrás do braço), o cabelo para na linha do ombro:
+    abaixo dela o escuro é o colete."""
     m = img[..., 3] > 0
     light = m & (lab[..., 0] > 45)
     ys = np.nonzero(m.any(1))[0]
     top, h = ys.min(), ys.max() - ys.min()
     lim = top + int(h * frac)
+    # linha do ombro: o claro mais alto (manga/ombro) nas colunas de trás da cabeça
+    head_cols = np.nonzero(m[top:top + int(h * 0.12)].any(0))[0]
+    head_cx = (head_cols.min() + head_cols.max()) / 2 if len(head_cols) else m.shape[1] / 2
+    firsts = []
+    for x in range(m.shape[1]):
+        if x >= head_cx - 4:
+            continue
+        lt = np.nonzero(light[top + int(h * 0.12):lim, x])[0]
+        if len(lt):
+            firsts.append(top + int(h * 0.12) + lt[0])
+    shoulder = min(firsts) + 2 if firsts else lim
     out = np.zeros_like(m)
     for x in range(m.shape[1]):
         lt = np.nonzero(light[:lim, x])[0]
-        stop = lt[0] if len(lt) else lim
+        stop = lt[0] if len(lt) else min(lim, shoulder)
         out[:stop, x] = m[:stop, x] & (lab[:stop, x, 0] > 6)
     return out
 
@@ -283,30 +297,85 @@ def _keep_head(mask, upright, top, h):
     return keep
 
 
+K8 = np.ones((3, 3), int)
+K8[1, 1] = 0
+
+
+LYING = {'down', 'getup'}     # quadros com a cabeça de lado (o resto tem a cabeça em cima)
+
+
+def shoulder_line(m, light, top, h):
+    """Linha do ombro: o claro mais alto (manga, ombro, gola) nas colunas de trás da cabeça."""
+    head_cols = np.nonzero(m[top:top + max(3, int(h * 0.12))].any(0))[0]
+    head_cx = (head_cols.min() + head_cols.max()) / 2 if len(head_cols) else m.shape[1] / 2
+    y0 = top + int(h * 0.12)
+    firsts = []
+    for x in range(int(head_cx) - 4):
+        lt = np.nonzero(light[y0:top + int(h * 0.6), x])[0]
+        if len(lt):
+            firsts.append(y0 + lt[0])
+    return (min(firsts) if firsts else top + int(h * 0.3)), head_cx
+
+
 def hair_mask(key, img):
+    """Máscara do cabelo:
+    1. núcleo: tom roxo do cabelo (folhas 02–08) ou o escuro acima da pele/ombro (folha 01);
+    2. só os pedaços ligados à cabeça;
+    3. com a cabeça em cima (quase todos os quadros), nos 55% de cima: pixels escuros/médios de tom
+       marrom-avermelhado ligados ao núcleo também são cabelo (mechas e pontas); o colete, de tom mais
+       amarelado, não entra. Na folha 01 o cabelo para na linha do ombro;
+    4. deitado (queda, levantar): o núcleo cresce 2 px só para escuros com tom de cabelo;
+    5. reflexos: pixel que não é pele clara e está cercado de cabelo (5 de 8 vizinhos) vira cabelo;
+       buraquinhos fechados (até 12 px, sem claros) também."""
     lab = labof(img)
     m = img[..., 3] > 0
+    L = lab[..., 0]
+    C = np.hypot(lab[..., 1], lab[..., 2])
+    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
     ys = np.nonzero(m.any(1))[0]
     top, h = ys.min(), ys.max() - ys.min()
-    up = key[0] in UPRIGHT
     rows = np.arange(m.shape[0])[:, None]
+    light = m & (L > 45)
+    skin_light = (L > 62) | ((L > 48) & (hue > 35) & (hue < 80) & (C > 18))
+    lying = key[0] in LYING
+    up = not lying
     if SHEET_OF[key[0]] == '01':
         base = _scan_mask(img, lab, 0.30)
     else:
         base = _hue_mask(img, lab)
-        if up:
-            base &= rows < top + 0.5 * h
-    base = _keep_head(base, up, top, h)
-    dark = m & (lab[..., 0] < 32) & (lab[..., 0] > 6)
-    for _ in range(2):
-        base |= ndimage.binary_dilation(base) & dark
-    # reflexos claros arroxeados colados no cabelo também entram (viram o degrau mais claro)
-    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
-    shine = m & (lab[..., 0] >= 32) & (lab[..., 0] < 80) & (hue < 12) & (np.hypot(lab[..., 1], lab[..., 2]) > 4)
-    base |= ndimage.binary_dilation(base) & shine
     if up:
-        base &= rows < top + 0.5 * h
-    return base
+        zone = rows < top + 0.55 * h
+        if SHEET_OF[key[0]] == '01':
+            # folha 01: cabelo e colete da mesma cor; o cabelo não desce abaixo da linha do ombro
+            sh, _ = shoulder_line(m, light, top, h)
+            zone &= rows < sh + 2
+        base &= zone
+        base = _keep_head(base, True, top, h)
+        # mechas de tom marrom-avermelhado ligadas ao cabelo; o colete (tom mais amarelado) fica de fora
+        region = m & zone & ~skin_light & (L > 6) & (L < 56) & (hue < 26) & (C >= 5)
+        lab_r, n_r = ndimage.label(region | base, structure=np.ones((3, 3)))
+        touch = np.unique(lab_r[base])
+        base |= np.isin(lab_r, touch[touch > 0]) & region
+    else:
+        zone = np.ones_like(m)
+        base = _keep_head(base, False, top, h)
+        hairish = m & (L > 6) & (L < 40) & ((C < 7) | (hue < 20))
+        for _ in range(2):
+            base |= ndimage.binary_dilation(base) & hairish
+    for _ in range(3):
+        nb = ndimage.convolve(base.astype(int), K8, mode='constant')
+        # cercado de cabelo: 5 vizinhos bastam; reflexo laranja (tom de pele) precisa de 6 e não pode ser claro
+        add = m & zone & ~base & (((nb >= 5) & ~skin_light) | ((nb >= 6) & (L <= 66)))
+        if not add.any():
+            break
+        base |= add
+    holes = ndimage.binary_fill_holes(base) & ~base & m
+    hl, hn = ndimage.label(holes)
+    for k in range(1, hn + 1):
+        comp = hl == k
+        if comp.sum() <= 12 and not (comp & skin_light).any():
+            base |= comp
+    return base & m
 
 
 def black_hair(img, mask):
@@ -401,7 +470,7 @@ def anchors_for(frames, h_stand):
     return anchors
 
 
-def build(preview=False):
+def build(preview=False, redo=False):
     raw, extra, scale, ref = extract()
     frames, hair, log = retouch(raw)
     h_stand = height(frames[('stance', 0)])
@@ -456,7 +525,7 @@ def build(preview=False):
             for i, v in enumerate(sz, 1):
                 if v <= 2:
                     c[lab == i] = 0
-    kept = keep_approved(cells, order, CW, CH)
+    kept = [] if redo else keep_approved(cells, order, CW, CH)
     log['quadros aprovados mantidos sem mudança'] = kept
     rows = (len(cells) + B.COLS - 1) // B.COLS
     sheet = np.zeros((rows * CH, B.COLS * CW, 4), np.uint8)
@@ -476,7 +545,7 @@ def build(preview=False):
         print(json.dumps(log, default=str, ensure_ascii=False, indent=1))
         return cells, order, info
     B.save_indexed(sheet, os.path.join(ROOT, 'assets', 'sprites', 'madara.png'))
-    save_strips(cells, order, CW, CH)
+    save_strips(cells, order, CW, CH, overwrite=redo)
     write_def(cells, order, CW, CH, AX, density)
     B.portrait()
     portrait_black_hair()
@@ -516,7 +585,7 @@ def keep_approved(cells, order, CW, CH):
     return kept
 
 
-def save_strips(cells, order, CW, CH):
+def save_strips(cells, order, CW, CH, overwrite=False):
     """Cópia dos sprites refinados, uma tira por animação (pasta separada; os originais ficam em src_v2)."""
     out = os.path.join(HERE, 'corrigidos')
     os.makedirs(out, exist_ok=True)
@@ -525,7 +594,7 @@ def save_strips(cells, order, CW, CH):
         for i, k in enumerate(idx):
             strip[:, i * CW:(i + 1) * CW] = cells[k]
         path = strip_path(n, anim)
-        if not os.path.exists(path):        # tira aprovada não é regravada
+        if overwrite or not os.path.exists(path):   # tira aprovada só é regravada com 'refazer'
             B.save_indexed(strip, path)
 
 
@@ -644,7 +713,9 @@ def write_def(cells, I, CW, CH, AX, d):
         # agarrão: avança e agarra (o 3º quadro segura até o arremesso, que começa no 4º: throwFrom)
         'grab': {'frames': I['grab'], 'durations': [0.03, 0.03, 1, 0.08, 0.12, 0.12], 'loop': False, 'throwFrom': 3},
         'win': {'frames': I['win'], 'durations': [0.2, 0.2, 0.25, 0.6, 0.35, 0.8]},
-        'intro': {'frames': I['intro'], 'durations': [0.18, 0.15, 0.35, 0.18, 0.15, 0.2], 'loop': False},
+        # entrada: a versão nova, com o gole pela bomba (mesmos quadros do Gole Revigorante); a entrada
+        # antiga (folha 07, linha 2) continua na folha, sem uso, caso queira voltar
+        'intro': {'frames': I['chimarrao'], 'durations': [0.18, 0.15, 0.3, 0.3, 0.15, 0.2], 'loop': False},
         # Gole Revigorante: tira a cuia, toma pela bomba (quadros 3 e 4: a cura e a aura), guarda e volta à guarda
         'chimarrao': {'frames': I['chimarrao'], 'durations': [0.1, 0.12, 0.35, 0.35, 0.14, 0.1], 'loop': False,
                       'heal': {'from': 2, 'to': 3}},
@@ -669,4 +740,4 @@ def write_def(cells, I, CW, CH, AX, d):
 
 if __name__ == '__main__':
     os.makedirs('/tmp/v2', exist_ok=True)
-    build(preview=len(sys.argv) > 1 and sys.argv[1] == 'prev')
+    build(preview='prev' in sys.argv[1:], redo='refazer' in sys.argv[1:])

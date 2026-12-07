@@ -312,13 +312,17 @@ Armadura de Carvalho (tempo, resistência, defesa e força da forma) e a Fúria 
 
 - **Garoto**: saiu do jogo; a arte dele está guardada em `dev/arquivo/garoto/`.
 - **Madara** (`madara.png`, `assets/retratos/madara.png`): o primeiro lutador do estilo novo, com a cuia
-  de chimarrão na cintura (na vitória e na entrada ele toma um gole). São 112 quadros em 20 animações,
+  de chimarrão na cintura. Na vitória e na entrada ele toma um gole; a entrada usa os quadros novos, com
+  o gole pela bomba, iguais aos do Gole Revigorante. São 112 quadros em 20 animações,
   gerados no ChatGPT (`dev/art/madara/src_v2/`, guardados sem mexer) e montados pelo
   `dev/art/madara/build_v2.py`. O script recorta os quadros por componente, porque as folhas não
   seguem a grade, e iguala a escala (a folha da vitória veio maior). Os retoques são feitos por regra,
   sem redesenhar:
   - mesmo tom de roupa e pele em todas as folhas;
-  - cabelo preto (preto, carvão e reflexos cinza), também no retrato grande;
+  - cabelo preto (preto, carvão e reflexos cinza), também no retrato grande. A máscara do cabelo
+    parte do tom roxo do cabelo original e inclui as mechas marrom-avermelhadas ligadas a ele e os
+    reflexos laranja cercados de cabelo. O colete, de tom mais amarelado, fica de fora; na folha 01, em
+    que cabelo e colete têm a mesma cor, o cabelo para na linha do ombro;
   - bombilha prata e sem sobras do fundo magenta;
   - riscos de efeito removidos;
   - uma paleta única de 40 cores.
