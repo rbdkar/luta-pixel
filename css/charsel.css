@@ -86,16 +86,14 @@
   z-index: 3;
   box-sizing: border-box;
   overflow: hidden;
-  border: 9px solid transparent;
-  border-image: url("../assets/kuroz/selecao/painel_grade_vermelho.png") 9 / 9px stretch;
-  background: rgba(10, 6, 12, 0.88);
-  background-clip: padding-box;
+  border: 15px solid transparent;
+  border-image: url("../assets/kuroz/selecao/painel_grade_vermelho.png") 15 fill / 15px stretch;
   image-rendering: pixelated;
 }
 
 .cs-grid {
   position: absolute;
-  inset: -9px;
+  inset: -15px;
 }
 
 /* moldura da grade em pixel art, uma por tema (dev/art/rapaginada/pixelar_selecao.py) */
@@ -121,10 +119,10 @@
 
 .cs-face {
   position: absolute;
-  left: 6px;
-  top: 6px;
-  width: 116px;
-  height: 100px;
+  left: 9px;
+  top: 9px;
+  width: 110px;
+  height: 94px;
   image-rendering: pixelated;
 }
 
@@ -196,10 +194,10 @@
 
 .cs-thumbc {
   position: absolute;
-  left: 4px;
-  top: 4px;
-  width: 418px;
-  height: 108px;
+  left: 9px;
+  top: 10px;
+  width: 408px;
+  height: 96px;
   image-rendering: pixelated;
 }
 
@@ -220,6 +218,7 @@
 .cs-level {
   padding: 0;
   border: 0;
+  background-color: transparent; /* sem o cinza padrão do botão atrás da peça */
   cursor: pointer;
   touch-action: manipulation;
 }

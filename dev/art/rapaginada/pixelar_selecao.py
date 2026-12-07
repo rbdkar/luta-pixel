@@ -35,16 +35,29 @@ def rows(H):
 
 
 def panel(theme, W, H, k=5):
+    """Painel: contorno, borda do tema com luz no alto, sulco escuro, filete interno e miolo em duas
+    faixas; rebites 2×2 nos quatro cantos (acabamento de peça montada, não de caixa de texto)."""
     R = pixel.ramp(theme)
     m = octagon(W, H, k)
-    (r0, r1, r2), inner = rings(m, 3)
+    (r0, r1, r2, r3), inner = rings(m, 4)
     a = blank(W, H)
-    base = pixel.mix([14, 9, 16], pixel.hexrgb(pixel.THEMES[theme]['deep']), 0.28)
-    put(a, inner | r2, base)
-    put(a, r2 & (rows(H) < H / 2), pixel.mix(base, R['border'], 0.3))   # filete claro por dentro, no alto
+    deep = pixel.hexrgb(pixel.THEMES[theme]['deep'])
+    base = pixel.mix([12, 8, 14], deep, 0.26)
+    low = pixel.mix([12, 8, 14], deep, 0.16)
+    put(a, inner, base)
+    put(a, inner & (rows(H) > H * 0.55), low)
+    put(a, r3, pixel.mix(base, R['border'], 0.35))
+    put(a, r3 & (rows(H) > H / 2), pixel.mix(low, R['border'], 0.2))
+    put(a, r2, R['outline'])
     put(a, r1, R['border'])
-    put(a, r1 & (rows(H) <= 1), pixel.mix(R['border'], R['shine'], 0.45))
+    put(a, r1 & (rows(H) <= 1), pixel.mix(R['border'], R['shine'], 0.55))
+    put(a, r1 & (rows(H) >= H - 2), pixel.mix(R['border'], R['outline'], 0.35))
     put(a, r0, R['outline'])
+    for (x, y) in ((k + 3, 4), (W - k - 5, 4), (k + 3, H - 6), (W - k - 5, H - 6)):
+        a[y:y + 2, x:x + 2, :3] = R['border_sel']
+        a[y, x, :3] = R['shine']
+        a[y + 2, x:x + 2, :3] = R['outline']
+        a[y:y + 3, x:x + 2, 3] = 255
     return a
 
 
@@ -73,6 +86,8 @@ def tab(theme, W, H, label):
     a = blank(W, H)
     put(a, inner, R['fill_sel'])
     put(a, inner & (rows(H) < H / 2), R['fill_sel_hi'])
+    put(a, inner & (rows(H) == 1), R['shine'])
+    put(a, inner & (rows(H) == H - 2), pixel.mix(R['fill_sel'], R['outline'], 0.45))
     put(a, r0, R['outline'])
     return pixel.stamp_text(a, label, R['text_sel'], shadow=R['shadow'])
 
@@ -90,14 +105,63 @@ def frame_rect(theme, W, H, dark_border=False):
     return a
 
 
-def cell(theme, W, H):
+def grid_panel(theme, W, H):
+    """Moldura da grade (9 fatias de 5 px): contorno, borda do tema com luz no alto, sulco, filete e o
+    miolo nas duas faixas dos outros painéis (esticado sem suavizar, as faixas continuam retas)."""
+    R = pixel.ramp(theme)
+    m = octagon(W, H, 3)
+    (r0, r1, r2, r3), inner = rings(m, 4)
+    a = blank(W, H)
+    deep = pixel.hexrgb(pixel.THEMES[theme]['deep'])
+    base = pixel.mix([12, 8, 14], deep, 0.26)
+    low = pixel.mix([12, 8, 14], deep, 0.16)
+    put(a, inner, base)
+    put(a, inner & (rows(H) > H * 0.55), low)
+    put(a, r3, pixel.mix(base, R['border'], 0.35))
+    put(a, r3 & (rows(H) > H / 2), pixel.mix(low, R['border'], 0.2))
+    put(a, r2, R['outline'])
+    put(a, r1, R['border'])
+    put(a, r1 & (rows(H) <= 1), pixel.mix(R['border'], R['shine'], 0.55))
+    put(a, r1 & (rows(H) >= H - 2), pixel.mix(R['border'], R['outline'], 0.35))
+    put(a, r0, R['outline'])
+    return a
+
+
+def preview_frame(theme, W, H):
+    """Moldura da prévia do stage: contorno, borda acesa, sulco escuro; cantos em L claros."""
     R = pixel.ramp(theme)
     m = octagon(W, H, 1)
-    (r0, r1), _ = rings(m, 2)
+    (r0, r1, r2), _ = rings(m, 3)
     a = blank(W, H)
     put(a, r0, R['outline'])
-    put(a, r1, pixel.mix(R['outline'], R['border'], 0.35))
-    put(a, r1 & (rows(H) <= 1), pixel.mix(R['outline'], R['border'], 0.6))
+    put(a, r1, R['border_sel'])
+    put(a, r1 & (rows(H) >= H - 2), pixel.mix(R['border_sel'], R['outline'], 0.4))
+    put(a, r2, R['outline'])
+    L = 5
+    for (x0, y0, sx, sy) in ((1, 1, 1, 1), (W - 2, 1, -1, 1), (1, H - 2, 1, -1), (W - 2, H - 2, -1, -1)):
+        for i in range(L):
+            a[y0, x0 + sx * i, :3] = R['shine']
+            a[y0 + sy * i, x0, :3] = R['shine']
+    return a
+
+
+def cell(theme, W, H):
+    """Célula da grade: um nicho — contorno, borda escura do tema, miolo em duas faixas (o rosto fica
+    na frente) com sombra no alto e luz embaixo, como um buraco na placa."""
+    R = pixel.ramp(theme)
+    m = octagon(W, H, 1)
+    (r0, r1, r2), inner = rings(m, 3)
+    a = blank(W, H)
+    deep = pixel.hexrgb(pixel.THEMES[theme]['deep'])
+    top = pixel.mix([16, 11, 20], deep, 0.38)
+    bot = pixel.mix([16, 11, 20], deep, 0.22)
+    put(a, inner | r2, top)
+    put(a, (inner | r2) & (rows(H) > H * 0.6), bot)
+    put(a, r2 & (rows(H) < 3), pixel.mix(top, [0, 0, 0], 0.45))           # sombra no alto (fundo do nicho)
+    put(a, r2 & (rows(H) >= H - 3), pixel.mix(bot, R['border'], 0.4))      # luz embaixo
+    put(a, r1, pixel.mix(R['outline'], R['border'], 0.5))
+    put(a, r1 & (rows(H) >= H - 2), pixel.mix(R['outline'], R['border'], 0.75))
+    put(a, r0, R['outline'])
     return a
 
 
@@ -183,7 +247,7 @@ def build_piece(theme, name, W, H):
     if name == 'painel_stage' or name == 'painel_dificuldade':
         return panel(theme, W, H, 6)
     if name == 'moldura_previa_stage':
-        return frame_rect(theme, W, H)
+        return preview_frame(theme, W, H)
     if name == 'celula_personagem':
         return cell(theme, W, H)
     if name.startswith('cursor_'):
@@ -212,7 +276,7 @@ def build_piece(theme, name, W, H):
     if name.startswith('tecla_'):
         return key(theme, W, H)
     if name == 'placa_nome_stage':
-        return plate(theme, W, H, 3)
+        return plate(theme, W, H, 3, lit=True)
     raise KeyError(name)
 
 
@@ -245,10 +309,10 @@ def main():
             atlas[y:y + h, x:x + w] = up(art, w, h, u)
         pixel.save(atlas, os.path.join(OUT, theme + '.png'))
         print('ok', theme)
-    # painel da grade (igual nos temas no original; aqui segue o vermelho como neutro? não: cor do tema
-    # entra pelo CSS por tema — um arquivo por tema)
+    # painel da grade: o mesmo acabamento dos painéis de STAGE e DIFICULDADE, em 9 fatias de 5 pixels
+    # (15 unidades) com o miolo preenchido (border-image ... fill): um arquivo por tema
     for theme in data['temas']:
-        g = frame_rect(theme, 540 // U, 372 // U)
+        g = grid_panel(theme, 540 // U, 372 // U)
         pixel.save(up(g, 540, 372), os.path.join(OUT, 'painel_grade_' + theme + '.png'))
     print('painel_grade ok')
 

@@ -242,8 +242,8 @@ Game.CharSelect = class CharSelect {
     this.thumbBox = this.at(this.piece('moldura_previa_stage', 'cs-thumb'), L.stage_thumbnail[0] - sx, L.stage_thumbnail[1] - sy);
     this.thumb = document.createElement('canvas');
     this.thumb.className = 'cs-thumbc';
-    this.thumb.width = 418;
-    this.thumb.height = 108;
+    this.thumb.width = 408; // dentro da moldura (3 pixels de borda de 3 unidades), sem cobrir a borda
+    this.thumb.height = 96;
     this.thumbBox.appendChild(this.thumb);
     this.thumbBox.addEventListener('click', () => { if (this.current() === 'stage' && !this.isBusy()) this.confirm(); });
     this.stagePanel.appendChild(this.thumbBox);
@@ -409,7 +409,7 @@ Game.CharSelect = class CharSelect {
     const n = this.keys.length;
     const maxW = 640;
     const maxH = 372;
-    const pad = { x: 8, y: 14 };
+    const pad = { x: 20, y: 20 }; // por dentro da moldura de 15 unidades
     const gap = 4;
     let best = null;
     for (let cols = 3; cols <= Math.max(3, n); cols++) {
