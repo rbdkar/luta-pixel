@@ -15,9 +15,9 @@ window.Game = window.Game || {};
 Game.UIScale = {
   update() {
     const dpr = window.devicePixelRatio || 1;
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const v = (H > W ? Math.min(W * 1.06, H * 0.62) : Math.min(H, W * 0.5625)) / 100;
+    const W = Game.Viewport.w; // área do jogo (só paisagem, 4:3 a 16:9)
+    const H = Game.Viewport.h;
+    const v = Math.min(H, W * 0.5625) / 100;
     const u = Math.min(H, W * 0.5625) / 100;
     // design: tamanho que a peça ocupa no layout (px de CSS); art: tamanho dela em pixels de arte
     const fit = (design, art, floor) => {
@@ -36,11 +36,10 @@ Game.UIScale = {
     set('--s-face', fit(17 * v, 117));         // retrato do lutador (moldura pela metade)
     set('--s-vs', fit(34 * v, 234));           // retratos da tela VS
     set('--s-hud', fit(4.4 * u, 23));          // HUD da luta
-    // KUROZ: o palco do menu tem o tamanho da referência (1448×1086); em pé, cabe pela largura do conteúdo
-    root.setProperty('--kz', String(Math.min(H / 1086, W / (H > W ? 960 : 1448))));
+    // KUROZ: o palco do menu tem o tamanho da referência (1448×1086)
+    root.setProperty('--kz', String(Math.min(H / 1086, W / 1448)));
     // seleção de personagem: palco 16:9 da referência (1648×928) no mesmo lugar da área do jogo
     root.setProperty('--cs', String(Math.min(H / 928, W / 1648)));
-    root.setProperty('--cs-tall', String(Math.min(H / 1648, W / 928))); // em pé: 928×1648
     // fundo da seleção (384×256): cobre a tela toda com pixels inteiros
     set('--s-bg', Math.ceil(Math.max(W / 384, H / 256) * dpr) / dpr);
   },

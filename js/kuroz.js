@@ -89,8 +89,9 @@ Game.Scenery = class Scenery {
     this.py = 0;
     this.lastPointer = -1e9;
     const move = (e) => {
-      this.mx = (2 * e.clientX) / window.innerWidth - 1;
-      this.my = (2 * e.clientY) / window.innerHeight - 1;
+      const vp = Game.Viewport;
+      this.mx = (2 * (e.clientX - vp.x)) / vp.w - 1;
+      this.my = (2 * (e.clientY - vp.y)) / vp.h - 1;
       this.lastPointer = performance.now();
     };
     window.addEventListener('pointermove', move, { passive: true });
@@ -438,7 +439,7 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
     const T = Game.TitleMenu[{ back: 'BACK', subOut: 'SUBOUT', subIn: 'SUBIN' }[kind] || 'FWD'];
     this.tr = {
       kind, then, reduce, T, t0: performance.now(), px,
-      dist: window.innerWidth / kz / 2 + 657 / 2 + 60, // até sair da tela (em pixels do palco)
+      dist: Game.Viewport.w / kz / 2 + 657 / 2 + 60, // até sair da tela (em pixels do palco)
       from: { fwd: this.pages.main, confirm: this.pages.main, back: this.pages.lutar, subOut: this.pages.lutar, subIn: null }[kind],
       to: { fwd: this.pages.lutar, confirm: this.pages.lutar, back: this.pages.main, subOut: null, subIn: this.pages.lutar }[kind],
       plates: kind === 'fwd' || kind === 'back',

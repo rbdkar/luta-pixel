@@ -300,20 +300,25 @@ async def main():
         mono = all((params[0][i] > params[1][i] > params[2][i]) if i < 2 else (params[0][i] < params[1][i] < params[2][i]) for i in range(8))
         check('IA: reação, decisão, defesa, movimentação, combos, especiais e punição mudam com o nível (vida e dano não)', mono, params)
 
-        # ---------------- resoluções: 16:10, 4:3, em pé (celular)
-        for w, h in [(1920, 1080), (1440, 900), (1024, 768), (412, 915)]:
+        # ---------------- resoluções: 16:9, 16:10, 4:3 e janelas fora delas (barras pretas: 21:9 e 5:4)
+        for w, h in [(1920, 1080), (1440, 900), (1024, 768), (2560, 1080), (1280, 1024)]:
             await pg.set_viewport_size({'width': w, 'height': h}); await wait(250)
             await enter_mode(1)
             r = await pg.evaluate("""() => { const c = Game.current.app.charsel; const st = c.stageEl.getBoundingClientRect();
               const ins = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= st.left - 1 && r.right <= st.right + 1 && r.top >= st.top - 1 && r.bottom <= st.bottom + 1; };
               const over = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return !(x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top); };
-              return { tall: c.tall, inside: [c.title, c.gridPanel, c.stagePanel, c.diffPanel, c.plates.p1.el, c.plates.p2.el].every(ins),
+              return { inside: [c.title, c.gridPanel, c.stagePanel, c.diffPanel, c.plates.p1.el, c.plates.p2.el].every(ins),
                 overlap: over(c.gridPanel, c.stagePanel) || over(c.stagePanel, c.diffPanel) || over(c.title, c.gridPanel),
                 cell: Math.round(c.cells[0].el.getBoundingClientRect().width), bg: c.bg.width > 0 }; }""")
             await pg.screenshot(path=f'/home/claude/work/review/charsel/res_{w}x{h}.png')
-            r['blocos'] = await pg.evaluate("() => { const w = Game.current.app.charsel.bgWipe; w.run('cover', 'blocks', 10); w.stop(); const c = w.canvas; return Math.round((innerWidth / c.width) / (innerHeight / c.height) * 100) / 100; }")
-            check(f'{w}×{h}: tudo dentro da tela, sem sobreposição, células tocáveis, blocos quadrados', r['inside'] and not r['overlap'] and r['cell'] >= 28 and r['bg']
-                  and 0.8 <= r['blocos'] <= 1.25, r)
+            r['blocos'] = await pg.evaluate("() => { const w = Game.current.app.charsel.bgWipe; w.run('cover', 'blocks', 10); w.stop(); const c = w.canvas; const vp = Game.Viewport; return Math.round((vp.w / c.width) / (vp.h / c.height) * 100) / 100; }")
+            r['area'] = await pg.evaluate("() => { const r = document.getElementById('app').getBoundingClientRect(); return Math.round(r.width / r.height * 1000) / 1000; }")
+            check(f'{w}×{h}: área entre 4:3 e 16:9, tudo dentro, sem sobreposição, células tocáveis, blocos quadrados', r['inside'] and not r['overlap'] and r['cell'] >= 28 and r['bg']
+                  and 0.8 <= r['blocos'] <= 1.25 and 1.332 <= r['area'] <= 1.779, r)
+        # em pé: o jogo não roda deitado — aviso de girar por cima, área escondida
+        await pg.set_viewport_size({'width': 412, 'height': 915}); await wait(250)
+        r = await pg.evaluate("() => ({ aviso: !document.getElementById('rotate').hidden, area: getComputedStyle(document.getElementById('app')).visibility, texto: document.querySelector('#rotate .rotate-text').textContent })")
+        check('tela em pé: aviso de girar o aparelho e o jogo escondido', r['aviso'] and r['area'] == 'hidden' and r['texto'] == 'GIRE O APARELHO', r)
         await pg.set_viewport_size({'width': 1280, 'height': 720}); await wait(200)
 
         check('sem erros no console', not errors, errors[:5])

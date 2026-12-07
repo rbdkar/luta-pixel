@@ -38,8 +38,9 @@ Game.Wipe = class Wipe {
 
   /** dir: 'cover' (a tela some) ou 'uncover'; style: 'bands' (faixas) ou 'blocks' (blocos). */
   run(dir, style, ms, done, delay = 0) {
-    // colunas pela proporção da tela: os blocos ficam quadrados também em pé (celular)
-    const aspect = (this.canvas.clientWidth || window.innerWidth) / (this.canvas.clientHeight || window.innerHeight) || 16 / 9;
+    // colunas pela proporção da área do jogo: os blocos ficam quadrados em 16:9, 16:10 e 4:3
+    const vp = Game.Viewport; // canvas ainda escondido: mede pela área do jogo (não pela janela)
+    const aspect = (this.canvas.clientWidth || vp.w) / (this.canvas.clientHeight || vp.h) || 16 / 9;
     const cols = Math.max(8, Math.round(this.rows * aspect));
     if (cols !== this.cols) {
       this.cols = cols;
@@ -325,11 +326,6 @@ Game.CharSelect = class CharSelect {
     this.barIn.className = 'cs-bar-in';
     this.bar.appendChild(this.barIn);
     S.appendChild(this.bar);
-    // em pé (celular) a barra não cabe: a etapa aparece numa linha acima da grade
-    this.stepLine = document.createElement('div');
-    this.stepLine.className = 'cs-stepline';
-    this.stepLine.hidden = true;
-    S.appendChild(this.stepLine);
   }
 
   /** Textos fixos da tela em pixel art (js/pixeltext.js); refeitos quando a fonte termina de carregar. */
@@ -411,7 +407,7 @@ Game.CharSelect = class CharSelect {
    */
   layoutGrid() {
     const n = this.keys.length;
-    const maxW = this.tall ? 860 : 640;
+    const maxW = 640;
     const maxH = 372;
     const pad = { x: 8, y: 14 };
     const gap = 4;
@@ -453,15 +449,11 @@ Game.CharSelect = class CharSelect {
     this.gridPanel.style.top = G.grid + 'px';
   }
 
-  /**
-   * Arranjo do palco: deitado (1648×928, o da referência) ou em pé (928×1648, celular): as mesmas peças,
-   * empilhadas — retratos e lutadores em cima, grade, STAGE e DIFICULDADE embaixo.
-   */
+  /** Arranjo do palco (1648×928, o da referência; o jogo só roda deitado). */
   geo() {
     const L = this.L;
     const m = this.mode;
-    if (!this.tall) {
-      return {
+    return {
         W: 1648, H: 928, cx: 824, grid: L.roster_panel[1], title: L.title,
         stage: [L.stage_panel[0], m === 'versus' ? 566 : L.stage_panel[1]],
         diff: [L.difficulty_panel[0], m === 'arcade' ? 580 : L.difficulty_panel[1]],
@@ -473,22 +465,12 @@ Game.CharSelect = class CharSelect {
         // pés do lutador = centro do topo da base; a base fica inteira acima da placa de nome
         feet: { p1: [372, 684], p2: [1648 - 372, 684] },
         ks: 10, ped: 3.5, side: [1150, 250],
-      };
-    }
-    return {
-      W: 928, H: 1648, cx: 464, grid: 830, title: [188, 34, 552, 72],
-      stage: [189, m === 'versus' ? 1300 : 1222], diff: [174, m === 'arcade' ? 1270 : 1420],
-      plates: { p1: [16, 700, 376, 88], p2: [536, 700, 376, 88] }, bar: null,
-      bust: { p1: 220, p2: 928 - 220, top: 130, h: 430 },
-      por: { artH: 580, artTop: 130, bustH: 470, bustTop: 120, bustFront: 480 },
-      feet: { p1: [244, 650], p2: [928 - 244, 650] }, ks: 8, ped: 3.2, side: [500, 320],
     };
   }
 
-  /** Posiciona tudo conforme o modo e a orientação (chamado ao abrir e quando a tela gira). */
+  /** Posiciona tudo conforme o modo (chamado ao abrir). */
   applyLayout() {
     const G = this.geo();
-    this.root.classList.toggle('is-tall', this.tall);
     this.at(this.title, G.title[0], G.title[1]);
     this.layoutGrid();
     this.at(this.stagePanel, G.stage[0], G.stage[1]);
@@ -498,7 +480,6 @@ Game.CharSelect = class CharSelect {
     if (G.bar) this.at(this.bar, G.bar[0], G.bar[1]);
     this.at(this.pending, G.side[0], G.side[1]);
     this.at(this.arcadeInfo, G.side[0], G.side[1]);
-    this.stepLine.hidden = !this.tall;
   }
 
   /* ---------------------------------------------------------------- etapas */
@@ -534,7 +515,6 @@ Game.CharSelect = class CharSelect {
     this.level = ['easy', 'normal', 'hard'].includes(sel.level) ? sel.level : 'normal';
     this.side = { p1: this.sideState(), p2: this.sideState() };
     this.root.dataset.mode = this.mode;
-    this.tall = window.innerHeight > window.innerWidth * 1.1;
     this.root.classList.remove('is-go', 'is-enter', 'is-leave');
     this.phase = 'idle';
     this.root.hidden = false;
@@ -829,7 +809,6 @@ Game.CharSelect = class CharSelect {
     } else {
       keys = [['← ↑ ↓ →', 'navegar'], ['Enter', 'confirmar'], ['Esc', 'voltar']];
     }
-    Game.PixelText.set(this.stepLine, step, { scale: 2 });
     const sig = step + '|' + JSON.stringify(keys) + '|' + Game.PixelText.gen;
     if (sig === this.barSig) return;
     this.barSig = sig;
@@ -919,13 +898,8 @@ Game.CharSelect = class CharSelect {
 
   /** O canvas dos retratos tem os pixels da tela (desenho nítido) e cobre a tela toda; o palco fica no meio. */
   sizeArt() {
-    const tall = window.innerHeight > window.innerWidth * 1.1;
-    if (tall !== this.tall) {
-      this.tall = tall;
-      if (this.steps.length) this.applyLayout();
-    }
     const G = this.geo();
-    const k = parseFloat(document.documentElement.style.getPropertyValue(tall ? '--cs-tall' : '--cs')) || 0.7;
+    const k = parseFloat(document.documentElement.style.getPropertyValue('--cs')) || 0.7;
     const dpr = window.devicePixelRatio || 1;
     const w = Math.round((this.root.clientWidth || G.W * k) * dpr);
     const h = Math.round((this.root.clientHeight || G.H * k) * dpr);
@@ -943,13 +917,13 @@ Game.CharSelect = class CharSelect {
   /** Busto do retrato em pixels da arte, com a base sumindo em pontilhado (sem degradê nem desfoque). */
   bustOf(key) {
     const art = Game.characters[key].art;
-    const ak = art && art.src && this.tall ? key + ':alto' : key; // em pé o topo da arte aparece e some em degraus
+    const ak = key;
     if (this.busts[ak]) return this.busts[ak];
     if (art && art.src) {
       const im = Game.CharSelect.image(art.src);
       if (!im.complete) return null;            // ainda carregando
       if (im.naturalWidth) {
-        this.busts[ak] = Game.CharSelect.artCanvas(im, art, this.tall);
+        this.busts[ak] = Game.CharSelect.artCanvas(im, art);
         return this.busts[ak];
       }
       // arte que falhou: segue com o recorte do sprite
@@ -987,7 +961,7 @@ Game.CharSelect = class CharSelect {
    * na parede da direita. cut: de que lado a imagem foi cortada — 'front' (atravessa o rosto, como a do
    * Madara: o rosto fica colado na parede) ou 'back' (atrás da cabeça, como na referência).
    */
-  static artCanvas(im, art, fadeTop = false) {
+  static artCanvas(im, art) {
     const c = document.createElement('canvas');
     c.width = im.naturalWidth;
     c.height = im.naturalHeight;
@@ -999,17 +973,6 @@ Game.CharSelect = class CharSelect {
       ctx.scale(-1, 1);
     }
     ctx.drawImage(im, 0, 0);
-    // topo da arte (cabelo cortado reto) some em 4 degraus quando aparece (celular, abaixo do título)
-    if (fadeTop) {
-      const band = Math.max(4, Math.round(c.height * 0.1));
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < 4; i++) {
-        ctx.fillStyle = 'rgba(0,0,0,' + (1 - i / 4) + ')';
-        ctx.fillRect(0, Math.round((band * i) / 4), c.width, Math.round((band * (i + 1)) / 4) - Math.round((band * i) / 4));
-      }
-      ctx.globalCompositeOperation = 'source-over';
-    }
     c.isArt = true;
     c.cut = cut;
     return c;
@@ -1229,7 +1192,7 @@ Game.CharSelect = class CharSelect {
 
   /**
    * Fundo: o mapa que o jogo desenha (céu + cena, área 16:9) ampliado para cobrir a tela toda,
-   * sem suavizar — em pé (celular) ou numa janela de outra proporção não sobra faixa preta.
+   * sem suavizar — em 4:3 ou 16:10 não sobra faixa preta dentro da área do jogo.
    */
   drawBg() {
     const src = [document.getElementById('backdrop'), document.getElementById('screen')];
@@ -1251,7 +1214,7 @@ Game.CharSelect = class CharSelect {
     const dw = Math.round(sw * s);
     const dh = Math.round(sh * s);
     const dx = Math.round((w - dw) / 2);
-    const dy = Math.round((h - dh) * 0.7); // em pé, mostra mais do chão que do céu
+    const dy = Math.round((h - dh) * 0.7); // sobra na vertical (4:3): mostra mais do chão que do céu
     for (const im of src) ctx.drawImage(im, dx, dy, dw, dh);
   }
 

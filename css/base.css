@@ -1,10 +1,10 @@
 /* Base visual do Luta Pixel: paleta, tipografia, palco e as peças que se repetem
    (botões, fichas, painéis, teclas, cortina de transição).
 
-   Duas unidades de medida, para tudo crescer e encolher junto com a tela:
+   Área do jogo: só paisagem, proporção entre 4:3 e 16:9 (js/viewport.js põe o #app nesse tamanho,
+   com barras pretas fora). Duas unidades de medida, para tudo crescer e encolher junto:
      --u  1% da altura do palco 16:9 (definida pelo renderer.js) → HUD e avisos da luta
-     --v  1% da altura de um quadro 16:9 que cabe na janela → telas (título, menus...)
-   No celular em pé as telas empilham e --v passa a seguir a largura.
+     --v  1% da altura de um quadro 16:9 que cabe na área (js/viewport.js) → telas antigas
 
    Paleta (fliperama à noite):
      noite  #0d0b1e  fundo            tinta  #1b1740  painéis
@@ -49,9 +49,7 @@
   :root { --v: min(1dvh, 0.5625vw); }
 }
 
-@media (orientation: portrait) {
-  :root { --v: min(1.06vw, 0.62vh); }
-}
+
 
 [hidden] { display: none !important; }
 
@@ -59,6 +57,7 @@ html,
 body {
   height: 100%;
   margin: 0;
+  background: #000; /* barras fora da área do jogo */
 }
 
 body {
@@ -70,12 +69,44 @@ body {
   -webkit-font-smoothing: none;
 }
 
+/* área do jogo (posição e tamanho em js/viewport.js); o transform faz dela a referência dos filhos
+   com position: fixed, que assim ficam dentro da área e não na janela inteira */
 #app {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
+  overflow: hidden;
+  background: var(--noite);
+  transform: translateZ(0);
 }
+
+/* tela em pé: aviso de girar por cima de tudo (o jogo some atrás) */
+.rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+  background: #07040a;
+  text-align: center;
+}
+
+.rotate-icon {
+  width: 160px;
+  height: 112px;
+  image-rendering: pixelated;
+  animation: rotate-tilt 1.6s steps(1, end) infinite;
+}
+
+@keyframes rotate-tilt { 50% { rotate: -90deg; } }
+
+.rotate p { margin: 0; color: #f3eadf; }
+.rotate .rotate-sub { color: #b9a3bd; }
+html.is-portrait #app { visibility: hidden; }
 
 button {
   font-family: var(--font-ui);
@@ -121,7 +152,7 @@ canvas { image-rendering: pixelated; }
   -webkit-user-select: none;
 }
 
-/* quadro 16:9 onde a tela é composta (em pé: a janela toda) */
+/* quadro 16:9 onde a tela é composta (dentro da área do jogo) */
 .frame {
   position: relative;
   width: calc(var(--v) * 177.78);
@@ -129,14 +160,7 @@ canvas { image-rendering: pixelated; }
   box-sizing: border-box;
 }
 
-@media (orientation: portrait) {
-  .screen { overflow-y: auto; }
-  .frame {
-    width: 100%;
-    height: auto;
-    min-height: 100%;
-  }
-}
+
 
 /* Fundo animado das telas de menu (desenhado em js/screens.js) */
 .bgfx {

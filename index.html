@@ -322,11 +322,17 @@
         </button>
       </div>
     </div>
-    <p class="rotate-hint">Vire o celular para jogar com a tela maior</p>
   </main>
+  <!-- tela em pé: o jogo só roda deitado (16:9, 16:10 e 4:3); aviso em pixel art (js/app.js) -->
+  <div id="rotate" class="rotate" role="alert" hidden>
+    <canvas class="rotate-icon" width="40" height="28" aria-hidden="true"></canvas>
+    <p class="rotate-text">Gire o aparelho</p>
+    <p class="rotate-sub">O jogo é jogado com a tela deitada</p>
+  </div>
 
   <!-- Ordem importa: configuração e dados primeiro, depois as classes, por último o main -->
   <script src="js/config.js"></script>
+  <script src="js/viewport.js"></script>
   <script src="js/events.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/audio.js"></script>

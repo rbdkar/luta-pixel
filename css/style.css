@@ -538,27 +538,8 @@ kbd + kbd { margin-left: 3px; }
   box-shadow: 0 0 0 3px var(--edge), inset 0 5px 0 rgba(0, 0, 0, 0.3), 0 0 0 7px rgba(255, 255, 255, 0.35);
 }
 
-/* Celular em pé: a área 16:9 fica pequena, então sugerimos girar */
-.rotate-hint {
-  display: none;
-  position: fixed;
-  top: max(20px, env(safe-area-inset-top));
-  left: 16px;
-  right: 16px;
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.3;
-  text-align: center;
-  opacity: 0.85;
-}
 
-@media (orientation: portrait) {
-  .tbtn-domain { right: 50%; bottom: 82%; }
-  .touch-mode .rotate-hint { display: block; }
-  /* em pé: jogo no alto, controles embaixo, longe um do outro */
-  .touch-mode #app { align-items: start; padding-top: max(96px, 12vh); box-sizing: border-box; }
-  .touch { height: min(44vh, 330px); }
-}
+
 
 
 /* animações reduzidas: só quando o jogador escolhe (Configurações → ANIMAÇÕES) */

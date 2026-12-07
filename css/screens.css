@@ -815,49 +815,6 @@ kbd {
   .menu-note { -webkit-line-clamp: 1; }
 }
 
-/* celular em pé: tudo empilhado, a tela rola */
-@media (orientation: portrait) {
-  .menu { display: block; overflow-y: auto; }
-  .menu-bg { position: fixed; }
-  .menu-frame { margin: 0 auto; }
-  .menu-frame {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-    padding: 10px 10px 28px;
-    font-size: 13px;
-  }
-  .menu-head,
-  .pn-roster,
-  .showcase,
-  .pn-info,
-  .pn-mode,
-  .pn-map,
-  .pn-config,
-  .start-btn,
-  .menu-keys {
-    position: relative;
-    inset: auto;
-    width: auto;
-    height: auto;
-  }
-  .logo { font-size: 44px; }
-  .menu-sub { font-size: 12px; }
-  .showcase { order: 1; height: 42vw; }
-  .pn-roster { order: 2; padding: 18px 8px 8px; }
-  .pn-info { order: 3; padding: 14px; }
-  .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 34px; height: auto; overflow: visible; }
-  .pn-mode { order: 4; }
-  .pn-map { order: 5; }
-  .pn-config { order: 6; }
-  .start-btn { order: 7; position: sticky; bottom: 12px; z-index: 3; align-self: center; width: min(80vw, 340px); height: 52px; }
-  .pn-mode, .pn-map, .pn-config { padding: 20px 12px 10px; gap: 8px; }
-  .map-thumb { width: 40vw; }
-  .skills { grid-template-columns: 1fr; }
-  .info-face { width: 64px; height: 64px; }
-  .info-name { font-size: 30px; }
-}
-
 /* ======================= VS ======================= */
 .vs { background: rgba(8, 4, 12, 0.94); }
 

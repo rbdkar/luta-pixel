@@ -39,29 +39,6 @@
 }
 
 /* atlas do tema (mesmas posições nos cinco) */
-/* em pé (celular): palco 928×1648 com as mesmas peças empilhadas */
-.cs.is-tall .cs-stage {
-  width: 928px;
-  height: 1648px;
-  transform: translate(-50%, -50%) scale(var(--cs-tall, 0.4));
-}
-
-
-.cs-stepline {
-  position: absolute;
-  z-index: 4;
-  left: 0;
-  right: 0;
-  top: 116px; /* em pé: logo abaixo do título (acima dos retratos) */
-  color: var(--kz-accent2, #ff9a8a);
-  font: 400 34px/1 "Jersey 10", monospace;
-  letter-spacing: 0.08em;
-  text-align: center;
-  text-shadow: 3px 3px 0 #08040a;
-}
-
-.cs-stepline canvas.pt { margin: 0 auto; }
-
 .cs-piece {
   position: absolute;
   background-image: url("../assets/kuroz/selecao/vermelho.png");
@@ -424,9 +401,8 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   image-rendering: pixelated;
 }

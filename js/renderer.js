@@ -41,8 +41,9 @@ Game.Renderer = class Renderer {
   resize() {
     const cfg = Game.config.view;
     const dpr = window.devicePixelRatio || 1;
-    const availW = Math.max(1, Math.floor(window.innerWidth * dpr));
-    const availH = Math.max(1, Math.floor(window.innerHeight * dpr));
+    const vp = Game.Viewport; // área do jogo (4:3 a 16:9), não a janela inteira
+    const availW = Math.max(1, Math.floor((vp ? vp.w : window.innerWidth) * dpr));
+    const availH = Math.max(1, Math.floor((vp ? vp.h : window.innerHeight) * dpr));
 
     // Maior 16:9 que cabe (em pixels físicos da tela)
     let h = Math.min(availH, Math.floor(availW / cfg.aspect));

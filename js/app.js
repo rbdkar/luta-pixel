@@ -91,6 +91,7 @@ Game.App = class App {
     Game.PixelText.backButtons();
     Game.PixelText.ready.then(() => Game.PixelText.backButtons());
     window.addEventListener('resize', () => Game.PixelText.backButtons());
+    this.setupRotate();
     Game.Settings.on('motion', () => { Game.Kuroz.applyMotion(); this.settingsMenu.render(); });
     // som e música: salvos nas configurações (valem também para a pausa e a tecla M)
     const snd = Game.Sound;
@@ -805,6 +806,39 @@ Game.App = class App {
     return this.startStage(true);
   }
 
+  /**
+   * Tela em pé: o jogo só roda deitado (16:9, 16:10, 4:3). Aparece o aviso em pixel art (celular girando)
+   * e, se estiver lutando, a luta pausa.
+   */
+  setupRotate() {
+    const box = document.getElementById('rotate');
+    const icon = box.querySelector('.rotate-icon');
+    const ctx = icon.getContext('2d');
+    // celular deitado, 40×28: contorno escuro, corpo cinza, tela com o céu e o chão, botão à direita
+    const fill = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    fill('#05040d', 2, 4, 36, 20);
+    fill('#8a7290', 3, 5, 34, 18);
+    fill('#b9a3bd', 3, 5, 34, 2);
+    fill('#05040d', 7, 7, 24, 14);
+    fill('#35d6ff', 8, 8, 22, 8);
+    fill('#82dc52', 8, 16, 22, 4);
+    fill('#ffc931', 25, 9, 3, 3);
+    fill('#05040d', 33, 12, 2, 4);
+    const draw = () => {
+      Game.PixelText.set(box.querySelector('.rotate-text'), 'GIRE O APARELHO', { scale: 3 });
+      Game.PixelText.set(box.querySelector('.rotate-sub'), 'O jogo é jogado com a tela deitada', { scale: 2, wrap: 150 });
+    };
+    draw();
+    Game.PixelText.ready.then(draw);
+    const check = () => {
+      const p = Game.Viewport.portrait;
+      box.hidden = !p;
+      if (p && this.screen === 'fight' && !this.paused) this.setPaused(true);
+    };
+    window.addEventListener('resize', check);
+    check();
+  }
+
   setPaused(on) {
     if (!this.isPlaying || on === this.paused) return;
     this.paused = on;
@@ -933,6 +967,8 @@ Game.App = class App {
   // ------------------------------------------------------------------ laço
   frame(dt) {
     const inp = this.input;
+    // tela em pé: a luta não segue por trás do aviso de girar
+    if (Game.Viewport.portrait && this.screen === 'fight' && this.isPlaying && !this.paused) this.setPaused(true);
     // controles de videogame: no versus cada controle é um jogador
     const versusFight = this.mode === 'versus' && this.screen === 'fight';
     // no versus (luta e seleção) cada controle é um jogador; os dois também mandam o "voltar"/Esc geral

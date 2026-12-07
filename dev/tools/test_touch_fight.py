@@ -31,6 +31,19 @@ async def main():
             await pg.goto(URL)
             await pg.wait_for_timeout(900)
             await pg.screenshot(path=OUT + f'touch_menu_{tag}.png')
+            if tag == 'port':
+                # em pé o jogo não roda: só o aviso de girar (e, numa luta, ela pausa)
+                r = await pg.evaluate("() => ({ aviso: !document.getElementById('rotate').hidden, area: getComputedStyle(document.getElementById('app')).visibility })")
+                print(tag, 'aviso de girar', r)
+                if not (r['aviso'] and r['area'] == 'hidden'): errors.append('em pé sem o aviso de girar')
+                await pg.evaluate("""() => { const a = Game.current.app; a.title.close(); a.scenery.setActive(false); a.begin({ mode: 'cpu', char: 'hood', p2: 'glasses', stage: 'dojo', level: 'normal' }); if (a.screen === 'vs') a.vs.finish(); for (let i = 0; i < 60; i++) a.frame(1/60); }""")
+                paused = await pg.evaluate("() => Game.current.app.paused")
+                print(tag, 'luta pausada', paused)
+                if not paused: errors.append('em pé a luta não pausou')
+                print('errors', errors)
+                await ctx.close()
+                if errors: raise SystemExit(1)
+                continue
             await pg.tap('#title .kz-btn[aria-label="TORNEIO"]')   # menu principal → seleção do arcade
             await pg.wait_for_timeout(300)
             await pg.tap('#start-btn')

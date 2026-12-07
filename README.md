@@ -3,6 +3,13 @@
 Jogo de luta 2D no estilo Street Fighter, em HTML, CSS e JavaScript puro, desenhado em `<canvas>`.
 Não precisa instalar nada nem rodar servidor: abra o `index.html` no navegador (duplo clique).
 
+Tela: só deitada, nas proporções **16:9, 16:10 e 4:3** (e o que ficar entre elas). Janela mais larga
+que 16:9 ganha barras pretas nas laterais; mais estreita que 4:3, barras em cima e embaixo. Com o
+celular em pé aparece o aviso para girar o aparelho (e a luta pausa). A luta em si é sempre 16:9:
+em 16:10 e 4:3 ela fica com faixas em cima e embaixo, e os menus ocupam a área toda.
+Animações e transições ficam ligadas mesmo com o "menos movimento" do sistema; para reduzir, use
+**Configurações → ANIMAÇÕES**.
+
 ## Modos
 
 No menu principal (KUROZ), **LUTAR** abre um submenu com Arcade, Versus CPU e Versus 2P;
