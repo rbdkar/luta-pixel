@@ -108,16 +108,17 @@ async def main():
         steps = [
             ('J J J', "T.tap('punch'); T.run(13); T.tap('punch'); T.run(14); T.tap('punch'); T.run(90);"),
             ('rasteira', "T.inp('down', true); T.run(2); T.tap('punch'); T.run(20); T.inp('down', false); T.run(80);"),
-            ('chute aér.', "f.p1.placeAt(190, app.scene.floorY); T.run(1); T.tap('jump'); T.run(14); T.tap('punch'); T.run(90);"),
+            ('especial', "T.tap('special'); T.run(100);"),
             ('agarrão', "T.inp('right', true); T.run(1); T.tap('punch'); T.inp('right', false); T.run(120);"),
-        ]  # Sombra: só golpes básicos (Desafios sem especial, super nem domínio)
+            ('chute aér.', "f.p1.placeAt(190, app.scene.floorY); T.run(1); T.tap('jump'); T.run(14); T.tap('punch'); T.run(90);"),
+        ]  # Sombra: combo, rasteira, Gole Revigorante, agarrão e chute aéreo (sem super nem domínio)
         await pg.evaluate("""() => { const app = Game.current.app; window.T = {
           run: (n) => { for (let i = 0; i < n; i++) app.frame(1/60); },
           inp: (a, on) => Game.current.input.setVirtual(a, on),
           tap: (a) => { Game.current.input.setVirtual(a, true); T.run(1); Game.current.input.setVirtual(a, false); },
         }; const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60); return f.state; }""")
         for name, js in steps:
-            await pg.evaluate("() => { const app = Game.current.app; const f = app.fight; for (let i = 0; i < 600 && (!f.p2.canAct() || f.p2.invulnerable() || !f.p1.canAct() || f.p1.attack || app.scene.domain || app.trials.doneT > 0 || f.p1.specialCooldown > 0 || app.scene.entities.some((e) => e instanceof Game.TimeBomb && !e.dead)); i++) app.frame(1/60); f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(222, app.scene.floorY); T.run(2); }")
+            await pg.evaluate("() => { const app = Game.current.app; const f = app.fight; for (let i = 0; i < 600 && (!f.p2.canAct() || f.p2.invulnerable() || !f.p1.canAct() || f.p1.attack || f.p1.specialCooldown > 0 || app.scene.domain || app.trials.doneT > 0 || f.p1.specialCooldown > 0 || app.scene.entities.some((e) => e instanceof Game.TimeBomb && !e.dead)); i++) app.frame(1/60); f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(222, app.scene.floorY); T.run(2); }")
             r = await pg.evaluate("() => { const app = Game.current.app; const f = app.fight; " + js + " const t = Game.current.app.trials; return [t.index, t.finished, document.querySelector('#trials .trials-head b').textContent]; }")
             print(f'  {name:10s}', r)
         if not r[1]: errors.append('desafios da Sombra não completaram: ' + str(r))

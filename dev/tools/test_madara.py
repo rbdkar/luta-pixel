@@ -62,7 +62,7 @@ async def main():
           for (let i = 0; i < 300 && !f.p2.canAct(); i++) app.frame(1/60);
           f.p1.placeAt(196, app.scene.floorY); f.p2.placeAt(232, app.scene.floorY); run(5);
           hp = f.p2.hp; tap('jump'); run(14); tap('punch'); run(60); out.air = hp - f.p2.hp;
-          f.p1.meter = 999; tap('special'); run(5); out.special = !!(f.p1.attack && f.p1.attack.kind !== 'jab'); tap('super'); run(5); out.super = f.p1.state === 'super';
+          f.p1.meter = 999; tap('special'); run(5); out.special = !!(f.p1.attack && f.p1.attack.kind === 'chimarrao'); tap('super'); run(5); out.super = f.p1.state === 'super';
           tap('domain'); run(5); out.domain = !!app.scene.domain;
           return out; }""")
         check('Sombra com o mesmo corpo do Madara em luta', r['body'] == r['other'], r)
@@ -70,7 +70,7 @@ async def main():
         check('rasteira acerta', r['sweep'] > 0, r)
         check('agarrão acerta', r['grab'] > 0, r)
         check('chute aéreo acerta', r['air'] > 0, r)
-        check('sem especial, super ou domínio (nada acontece)', not r['special'] and not r['super'] and not r['domain'], r)
+        check('especial é o Gole Revigorante; sem super nem domínio', r['special'] and not r['super'] and not r['domain'], r)
         r = await pg.evaluate("""() => { const app = Game.current.app;
           app.begin({ mode: 'cpu', char: 'sombra', p2: 'madara', stage: 'campo', level: 'hard' }); if (app.screen === 'vs') app.vs.finish();
           const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60);
@@ -78,8 +78,8 @@ async def main():
           const facing = f.p2.facing; const seen = new Set(); let hits = 0, hp1 = f.p1.hp;
           for (let i = 0; i < 2400 && app.screen === 'fight'; i++) { app.frame(1/60); seen.add(f.p2.anim.name); if (f.p1.hp < hp1) hits++; hp1 = f.p1.hp; }
           return { seen: [...seen].sort(), hits, facing }; }""")
-        want = {'stance', 'walk', 'jab', 'cross', 'kick'}
-        check('CPU com o Madara do lado direito (espelhado) luta e acerta', r['facing'] == -1 and r['hits'] > 3 and want <= set(r['seen']), r)
+        want = {'stance', 'walk', 'jab'}   # (a CPU também toma o Gole Revigorante: nem toda luta chega ao chute)
+        check('CPU com o Madara do lado direito (espelhado) luta e acerta', r['facing'] == -1 and r['hits'] >= 2 and want <= set(r['seen']), r)
         anims = await pg.evaluate("""() => { const app = Game.current.app; const f = app.fight; const out = {};
           for (const name of Object.keys(Game.sprites.madara.animations)) { f.p2.anim.play(name, true); const seen = new Set();
             for (let i = 0; i < 90; i++) { f.p2.anim.update(1/60); seen.add(f.p2.anim.frame); } out[name] = seen.size; } return out; }""")
@@ -125,6 +125,37 @@ async def main():
         check('levantar do agachado tem quadro de transição', 'crouchUp' in r['crouchUp'], r['crouchUp'])
         check('pulo: subida, queda e pouso', {'jump', 'fall', 'land'} <= set(r['jump']), r['jump'])
         check('agarrão: segura no 3º quadro e arremessa do 4º em diante', 2 in r['grab'] and 3 in r['grab'] and 5 in r['grab'], r['grab'])
+        r = await pg.evaluate("""() => { const app = Game.current.app;
+          app.begin({ mode: 'cpu', char: 'madara', p2: 'sombra', stage: 'dojo', level: 'normal' }); if (app.screen === 'vs') app.vs.finish();
+          const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60);
+          const run = (n) => { for (let i = 0; i < n; i++) app.frame(1/60); };
+          const idle = { axisX(){return 0;}, isHeld(){return false;}, consumePress(){return false;}, update(){} };
+          const once = (act) => ({ axisX(){return 0;}, isHeld(){return false;}, consumePress(a){ return a === act && !this.d && (this.d = 1); }, update(){} });
+          const out = {};
+          f.p2.controller = idle; f.p1.placeAt(140, app.scene.floorY); f.p2.placeAt(300, app.scene.floorY); run(2);
+          f.p1.hp = 60; f.p1.controller = once('special');
+          let aura = 0; const anims = new Set();
+          for (let i = 0; i < 40; i++) { app.frame(1/60); anims.add(f.p1.anim.name); if (f.p1.healAura > 0) aura++; }
+          const ann = document.getElementById('announce');
+          out.ann = ann && !ann.hidden ? ann.textContent : null; out.anims = [...anims]; out.aura = aura;
+          run(90); out.hp = f.p1.hp; out.idle = !f.p1.attack;
+          const hpA = f.p1.hp; f.p1.controller = once('special'); run(80); out.spam = f.p1.hp - hpA;
+          // apanhando no meio do gole: a cura para (fica o que já curou)
+          f.p1.specialCooldown = 0; f.p1.hp = 50; f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(226, app.scene.floorY); run(2);
+          f.p1.controller = once('special'); run(26); const before = f.p1.hp;
+          f.p2.controller = once('punch'); run(60); out.interrupted = [before, f.p1.hp, f.p1.attack ? f.p1.attack.kind : null];
+          // não sai de dentro do combo (jab que acertou + K não vira o gole)
+          for (let i = 0; i < 300 && !(f.p1.canAct() && f.p2.canAct()); i++) app.frame(1/60);
+          f.p1.specialCooldown = 0; f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(222, app.scene.floorY); f.p2.controller = idle; run(2);
+          f.p1.controller = { t: 0, axisX(){return 0;}, isHeld(){return false;}, consumePress(a){ this.t++; return (a === 'punch' && this.t === 1) || (a === 'special' && this.t > 8 && this.t < 30); }, update(){} };
+          const kinds = new Set(); for (let i = 0; i < 25; i++) { app.frame(1/60); if (f.p1.attack) kinds.add(f.p1.attack.kind); }
+          out.cancel = [...kinds];
+          return out; }""")
+        check('Gole Revigorante: anima, anuncia o nome e mostra a aura', 'chimarrao' in r['anims'] and r['ann'] == 'GOLE REVIGORANTE!' and r['aura'] > 10, r)
+        check('Gole Revigorante: recupera 5% da vida (60 → 65) e volta à guarda', r['hp'] == 65 and r['idle'], r['hp'])
+        check('Gole Revigorante: recarga impede repetir em seguida', r['spam'] == 0, r['spam'])
+        check('Gole Revigorante: um golpe no meio interrompe (cura parcial, sem completar)', r['interrupted'][2] != 'chimarrao' and r['interrupted'][1] < 55, r['interrupted'])
+        check('Gole Revigorante: não sai de dentro do combo', 'chimarrao' not in r['cancel'], r['cancel'])
         check('sem erros no console', not errors, errors[:5])
         await b.close()
     print('FALHOU:', fails) if fails else print('OK')

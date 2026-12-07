@@ -370,6 +370,8 @@ Game.config = {
     domainHits: 5,
     hit: { damage: 2, knockback: 60, special: true },
   },
+  // Gole Revigorante (Madara): toma chimarrão e recupera parte da vida (fração da vida máxima) durante os goles
+  chimarrao: { heal: 0.05, cooldown: 8 },
   // Rebobinar: volta "back" segundos no tempo e recupera até maxHeal de vida perdida nesse intervalo
   rewind: {
     back: 1.2,

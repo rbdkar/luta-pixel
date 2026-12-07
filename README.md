@@ -129,8 +129,19 @@ O jogo pausa sozinho se você trocar de aba ou de janela no meio da luta.
 | **Madara** | jab → direto → chute | chute aéreo | rasteira agachado (`↓` + soco) e agarrão (`→` + soco colado) |
 | **Sombra** (teste) | igual ao Madara | chute aéreo | igual ao Madara |
 
-Os dois têm o mesmo tamanho (o padrão do pixel art novo: corpo de 40 px de altura) e ainda não têm
-especial, super nem domínio (`K`, `L` e `I` não fazem nada com eles; a dica de teclas some sozinha).
+Os dois têm o mesmo tamanho (o padrão do pixel art novo: corpo de 40 px de altura). Ainda não têm
+super nem domínio (`L` e `I` não fazem nada com eles).
+
+**Gole Revigorante** (especial, `K` ou `↓` `↘` `→` + soco): ele tira a cuia da cintura e toma chimarrão
+pela bomba. Durante os goles, uma aura verde em pixel art envolve o corpo (contorno pulsando e
+quadradinhos de luz subindo; na Sombra ela é roxa) e a vida sobe aos poucos até **+5%**. O nome aparece
+na faixa de anúncio. O golpe é arriscado de propósito:
+- ele fica parado e pode ser interrompido; se apanhar no meio, fica só o que já curou;
+- não sai de dentro do combo;
+- tem recarga de 8 s (`config.chimarrao`).
+
+A CPU toma o gole quando está com distância e perdeu vida. Nos Desafios, a missão do especial
+entra no lugar da de cancelar o combo.
 As animações têm quadros de transição: a defesa mostra o impacto (em pé e agachado), agachar e
 levantar têm quadros próprios, o pulo tem impulso, topo e pouso, e o agarrão avança antes de segurar.
 A **Sombra** é o Madara sombrio, só para teste: a mesma folha de animações recolorida em roxos
@@ -312,7 +323,9 @@ Armadura de Carvalho (tempo, resistência, defesa e força da forma) e a Fúria 
   - riscos de efeito removidos;
   - uma paleta única de 40 cores.
 
-  As tiras corrigidas ficam em `dev/art/madara/corrigidos/`. A versão antiga (sem a cuia) continua em
+  As tiras corrigidas ficam em `dev/art/madara/corrigidos/` e são a fonte dos quadros aprovados: o build
+  usa essas tiras pixel a pixel e só processa os quadros novos, como o Gole Revigorante (folha 08),
+  encaixados na paleta travada (`paleta_v2.json`). Para refazer uma animação, apague a tira dela. A versão antiga (sem a cuia) continua em
   `dev/art/madara/src` com o `build.py`.
 - **Sombra** (`sombra.png`, `assets/retratos/sombra.png`): a folha do Madara recolorida pelo
   `dev/art/madara/build.py` — cada tom vira um degrau de uma rampa de roxos escuros e a borda

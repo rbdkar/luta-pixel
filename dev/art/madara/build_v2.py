@@ -34,9 +34,11 @@ LAYOUT = {
     '05_rasteira_original_e_agarrao': [(None, 6), ('grab', 6)],
     '06_rasteira_corrigida': [('sweep', 6)],
     '07_vitoria_entrada': [('win', 6), ('intro', 6)],
+    # Gole Revigorante (1º especial): a linha 1 repete a vitória (fica de fora); a 2 é o gole pela bomba
+    '08_gole_revigorante': [(None, 6), ('chimarrao', 6)],
 }
 SCALE_REF = ('01_parado_guarda_andar', 'idle')      # altura em pé de referência
-SCALE_FIT = {'07_vitoria_entrada': ('win', 'intro')}  # folhas reescaladas para a altura da referência
+SCALE_FIT = {'07_vitoria_entrada': ('win', 'intro'), '08_gole_revigorante': ('chimarrao',)}  # folhas reescaladas para a altura da referência
 
 
 def key_full(path):
@@ -186,7 +188,7 @@ from skimage.color import rgb2lab, lab2rgb   # noqa: E402
 
 SHEET_OF = {a: name[:2] for name, rows in LAYOUT.items() for a, n in rows if a}
 UPRIGHT = {'idle', 'stance', 'walk', 'walkBack', 'blockAll', 'hurt', 'hurtHeavy', 'jab', 'cross', 'kick', 'win',
-           'intro', 'grab', 'dizzy', 'crouchAll'}
+           'intro', 'grab', 'dizzy', 'crouchAll', 'chimarrao'}
 # cabelo preto: preto, cinza-carvão e reflexos acinzentados (degraus pela claridade L* do pixel)
 HAIR_RAMP = [(13, 12, 17), (24, 23, 30), (37, 36, 46), (54, 53, 66), (80, 79, 94)]
 HAIR_CUTS = [13, 21, 29, 39]
@@ -358,7 +360,7 @@ def retouch(frames):
 
 # ------------------------------------------------------------------ alinhamento e folha final
 FEET = {'idle', 'stance', 'dizzy', 'jab', 'cross', 'hurt', 'hurtHeavy', 'crouchAll', 'blockAll', 'grab', 'win',
-        'intro', 'getup'}
+        'intro', 'getup', 'chimarrao'}
 HIPS = {'walk', 'walkBack'}
 BACKFOOT = {'kick', 'sweep'}          # o pé de apoio (o de trás) fica no lugar
 BBOX = {'down'}
@@ -441,7 +443,7 @@ def build(preview=False):
     body = [c.copy() for c in cells]
     for c, hm in zip(body, hair_cells):
         c[hm] = 0
-    body = quantize_n(body, COLORS - len(HAIR_RAMP))
+    body = quantize_locked(body, COLORS - len(HAIR_RAMP))
     for c, b, hm in zip(cells, body, hair_cells):
         m = (c[..., 3] > 0) & ~hm
         c[m] = b[m]
@@ -454,6 +456,8 @@ def build(preview=False):
             for i, v in enumerate(sz, 1):
                 if v <= 2:
                     c[lab == i] = 0
+    kept = keep_approved(cells, order, CW, CH)
+    log['quadros aprovados mantidos sem mudança'] = kept
     rows = (len(cells) + B.COLS - 1) // B.COLS
     sheet = np.zeros((rows * CH, B.COLS * CW, 4), np.uint8)
     for k, c in enumerate(cells):
@@ -481,6 +485,37 @@ def build(preview=False):
     return cells, order, info
 
 
+def strip_path(n, anim):
+    return os.path.join(HERE, 'corrigidos', '%02d_%s.png' % (n, anim))
+
+
+def keep_approved(cells, order, CW, CH):
+    """Quadros já aprovados não mudam: se a tira da animação existe em corrigidos/, os quadros vêm dela,
+    pixel a pixel (só os quadros novos são processados). Para refazer uma animação, apague a tira dela."""
+    kept = []
+    for n, (anim, idx) in enumerate(order.items(), 1):
+        path = strip_path(n, anim)
+        if not os.path.exists(path):
+            continue
+        st = np.array(Image.open(path).convert('RGBA'))
+        h, w = st.shape[:2]
+        cw = w // len(idx)
+        if cw * len(idx) != w:
+            continue
+        for i, k in enumerate(idx):
+            src = st[:, i * cw:(i + 1) * cw]
+            cell = np.zeros((CH, CW, 4), np.uint8)
+            # mesma âncora (meio da célula) e pés na última linha, mesmo se a célula mudou de tamanho
+            ox, oy = (CW - cw) // 2, CH - h
+            sx0, sy0 = max(0, -ox), max(0, -oy)
+            dx0, dy0 = max(0, ox), max(0, oy)
+            ww, hh = min(cw - sx0, CW - dx0), min(h - sy0, CH - dy0)
+            cell[dy0:dy0 + hh, dx0:dx0 + ww] = src[sy0:sy0 + hh, sx0:sx0 + ww]
+            cells[k] = cell
+        kept.append(anim)
+    return kept
+
+
 def save_strips(cells, order, CW, CH):
     """Cópia dos sprites refinados, uma tira por animação (pasta separada; os originais ficam em src_v2)."""
     out = os.path.join(HERE, 'corrigidos')
@@ -489,7 +524,9 @@ def save_strips(cells, order, CW, CH):
         strip = np.zeros((CH, CW * len(idx), 4), np.uint8)
         for i, k in enumerate(idx):
             strip[:, i * CW:(i + 1) * CW] = cells[k]
-        B.save_indexed(strip, os.path.join(out, '%02d_%s.png' % (n, anim)))
+        path = strip_path(n, anim)
+        if not os.path.exists(path):        # tira aprovada não é regravada
+            B.save_indexed(strip, path)
 
 
 def pickle_dump(obj):
@@ -497,7 +534,34 @@ def pickle_dump(obj):
     pickle.dump(obj, open('/tmp/v2/build.pkl', 'wb'))
 
 
-def quantize_n(cells, n):
+PALETTE_FILE = os.path.join(HERE, 'paleta_v2.json')
+
+
+def quantize_locked(cells, n):
+    """Paleta travada: se paleta_v2.json existe, todos os quadros usam essas cores (quadros novos entram sem
+    mudar a cor dos aprovados); se não existe, calcula pela mediana e grava."""
+    if os.path.exists(PALETTE_FILE):
+        pal = np.array(json.load(open(PALETTE_FILE))['cores'])
+        return map_to(cells, pal)
+    out, pal = quantize_n(cells, n, return_palette=True)
+    json.dump({'nota': 'Paleta travada do Madara (sem a rampa do cabelo).', 'cores': pal.tolist()}, open(PALETTE_FILE, 'w'), indent=0)
+    return out
+
+
+def map_to(cells, pal):
+    out = []
+    for c in cells:
+        o = c.copy()
+        m = o[..., 3] > 0
+        if m.any():
+            pix = o[m][:, :3].astype(np.int32)
+            d = ((pix[:, None, :] - pal[None, :, :]) ** 2).sum(2)
+            o[..., :3][m] = pal[d.argmin(1)].astype(np.uint8)
+        out.append(o)
+    return out
+
+
+def quantize_n(cells, n, return_palette=False):
     big = np.concatenate([c.reshape(-1, 4) for c in cells])
     px = big[big[:, 3] > 0][:, :3]
     q = Image.fromarray(px.reshape(-1, 1, 3)).quantize(colors=n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
@@ -511,7 +575,7 @@ def quantize_n(cells, n):
             d = ((pix[:, None, :] - pal[None, :, :]) ** 2).sum(2)
             o[..., :3][m] = pal[d.argmin(1)].astype(np.uint8)
         out.append(o)
-    return out
+    return (out, pal) if return_palette else out
 
 
 def portrait_black_hair():
@@ -581,6 +645,9 @@ def write_def(cells, I, CW, CH, AX, d):
         'grab': {'frames': I['grab'], 'durations': [0.03, 0.03, 1, 0.08, 0.12, 0.12], 'loop': False, 'throwFrom': 3},
         'win': {'frames': I['win'], 'durations': [0.2, 0.2, 0.25, 0.6, 0.35, 0.8]},
         'intro': {'frames': I['intro'], 'durations': [0.18, 0.15, 0.35, 0.18, 0.15, 0.2], 'loop': False},
+        # Gole Revigorante: tira a cuia, toma pela bomba (quadros 3 e 4: a cura e a aura), guarda e volta à guarda
+        'chimarrao': {'frames': I['chimarrao'], 'durations': [0.1, 0.12, 0.35, 0.35, 0.14, 0.1], 'loop': False,
+                      'heal': {'from': 2, 'to': 3}},
         'superPose': {'frames': I['win'][3:5], 'fps': 6},
         'domain': {'frames': I['win'][5:6], 'fps': 1},
     }

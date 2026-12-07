@@ -496,6 +496,14 @@ Game.CpuController = class CpuController {
       this.plan = { type: 'wait', t: 0.4 };
       return;
     }
+    if (me.char.special === 'chimarrao' && me.specialCooldown <= 0 && this.shotTimer <= 0 && me.hp < me.maxHp * 0.85
+        && dist > 120 && !opp.attack && r < p.special * 1.2) {
+      // Gole Revigorante: com distância e o adversário parado, toma um gole para recuperar vida
+      this.restAfterSpecial();
+      this.press('special');
+      this.plan = { type: 'wait', t: 1.2 };
+      return;
+    }
     if (dist > 110) {
       if (this.canShoot(me, scene) && r < p.special * 1.8 && (me.char.special !== 'iceSpike' || dist <= spikeRange)) {
         this.shoot(me, dist);

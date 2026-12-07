@@ -57,6 +57,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     this.burn = null;                     // queimadura (Fornalha Eterna)
     this.hidden = false;                  // sumido no meio do teletransporte
     this.aura = 0;                        // contorno brilhante (sinal de mão do domínio)
+    this.healAura = 0;                    // aura de cura (Gole Revigorante), some aos poucos
     this.freezeImmune = 0;                // logo depois de sair do gelo não congela de novo
     this.rooted = 0;                      // pés soldados no chão (segundos)
     this.copied = null;                   // Corvo: especial copiado pelo olho
@@ -224,6 +225,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     this.burn = null;
     this.hidden = false;
     this.aura = 0;
+    this.healAura = 0;
     this.freezeImmune = 0;
     this.rooted = 0;
     this.copied = null;
@@ -322,6 +324,8 @@ Game.Fighter = class Fighter extends Game.Entity {
     this.switchCooldown -= dt;
     this.dashCooldown -= dt;
     this.aura = Math.max(0, this.aura - dt);
+    if (this.attack && this.attack.def.heal) this.updateHeal(this.attack, dt);
+    this.healAura = Math.max(0, this.healAura - dt);
     this.eyeFlash = Math.max(0, this.eyeFlash - dt);
     this.inverted = Math.max(0, this.inverted - dt);
     this.armorCd = Math.max(0, this.armorCd - dt);
@@ -979,6 +983,7 @@ Game.Fighter = class Fighter extends Game.Entity {
   canSpecial() {
     if (this.specialCooldown > 0 || this.charging || !this.onGround) return false;
     if (!this.attack) return this.state !== 'dash' || this.stateTime >= 0.05; // o dash também vira especial
+    if (this.char.specialCancel === false) return false;   // especial que não cancela o combo (o gole)
     return this.attack.landed && (this.char.combo.includes(this.attack.kind) || this.attack.kind === 'sweep');
   }
 
@@ -1150,6 +1155,12 @@ Game.Fighter = class Fighter extends Game.Entity {
       case 'webFists':
         this.startAttack('webFists');
         this.specialCooldown = cfg.webFists.cooldown * (dom ? 0.5 : 1);
+        return true;
+      case 'chimarrao':
+        // Gole Revigorante: para, toma chimarrão e recupera vida durante os goles (dá para ser interrompido)
+        this.startAttack('chimarrao');
+        this.specialCooldown = cfg.chimarrao.cooldown;
+        Game.events.emit('healSkill', { fighter: this, name: this.char.specialName });
         return true;
       case 'armor':
         this.startAttack('armorCast');
@@ -2231,9 +2242,11 @@ Game.Fighter = class Fighter extends Game.Entity {
     }
     if (this.hidden) return; // no meio do teletransporte
     if (this.aura > 0 || this.inDomain) this.drawAura(ctx, x, y);
+    if (this.healAura > 0) this.drawHealAura(ctx, x, y, p, false);
     const moon = this.char.moon && !this.ko ? this.moonPos(p) : null;
     if (moon && moon.back) this.drawMoon(ctx, moon);
     this.drawBody(ctx, x, y);
+    if (this.healAura > 0) this.drawHealAura(ctx, x, y, p, true);
     if (moon && !moon.back) this.drawMoon(ctx, moon);
     if (this.eyeFlash > 0 && def.eye && !Game.REACT_STATES.has(this.state)) this.drawEyeFlare(ctx, p, def.eye);
     if (this.state === 'iced') this.drawIce(ctx, p);
@@ -2354,6 +2367,78 @@ Game.Fighter = class Fighter extends Game.Entity {
       ctx.fillStyle = '#ff8080';
       ctx.fillRect(ex - 1, ey - 1, 3, 1);
       ctx.fillRect(ex - 1, ey + 1, 3, 1);
+    }
+  }
+
+  /**
+   * Cura do Gole Revigorante: durante os quadros def.heal.from..to a vida sobe aos poucos (1 ponto por vez)
+   * até a fração config.chimarrao.heal da vida máxima; se o golpe for interrompido, fica o que já curou.
+   */
+  updateHeal(a, dt) {
+    const h = a.def.heal;
+    if (a.healDone) return;
+    const total = Math.max(1, Math.round(this.maxHp * Game.config.chimarrao.heal));
+    const i = this.anim.index;
+    if (i >= h.from && i <= h.to) {
+      if (a.healSpan === undefined) {
+        const d = a.def.durations || [];
+        a.healSpan = 0;
+        for (let k = h.from; k <= h.to; k++) a.healSpan += d[k] || 1 / (a.def.fps || 10);
+        a.healed = 0;
+        a.healAcc = 0;
+      }
+      a.healAcc += (total * dt) / a.healSpan;
+      while (a.healAcc >= 1 && a.healed < total) {
+        a.healAcc -= 1;
+        a.healed += 1;
+        this.hp = Math.min(this.maxHp, this.hp + 1);
+      }
+      this.healAura = 0.45;
+    } else if (i > h.to) {
+      a.healDone = true;
+      const rest = total - (a.healed || 0);
+      if (rest > 0) this.hp = Math.min(this.maxHp, this.hp + rest);
+      Game.events.emit('healed', { fighter: this, amount: total });
+    }
+  }
+
+  /** Cores da aura de cura: verde (Madara) ou roxo (Sombra e a sombra do Arcade). Escuro, médio, claro. */
+  healColors() {
+    if (this.shadow || this.char.sprite === 'sombra') return ['#4a2290', '#9b5cff', '#e6d2ff'];
+    return this.char.healColors || ['#1e7f3c', '#45d35e', '#c2ffb8'];
+  }
+
+  /**
+   * Aura do Gole Revigorante em pixel art: contorno verde pulsando atrás do corpo e quadradinhos de luz
+   * subindo em volta (metade atrás, metade na frente). Sem desfoque nem degradê.
+   */
+  drawHealAura(ctx, x, y, p, front) {
+    const k = Math.min(1, this.healAura / 0.45);
+    const [dark, mid, light] = this.healColors();
+    if (!front) {
+      const tint = this.sheet.tinted(mid);
+      const flip = this.facing < 0;
+      const wide = Math.floor(this.clock * 10) % 2 === 0;
+      const offs = wide ? [[2, 0], [-2, 0], [0, -2], [1, -1], [-1, -1]] : [[1, 0], [-1, 0], [0, -1]];
+      ctx.save();
+      ctx.globalAlpha = 0.75 * k;
+      for (const [dx, dy] of offs) this.sheet.blit(ctx, tint, this.anim.frame, x + dx, y + dy, flip);
+      ctx.restore();
+    }
+    const cx = p.x + this.w / 2;
+    const feet = p.y + this.h;
+    const rise = this.sheet.def.frameHeight * 0.95;               // do pé até acima da cabeça (altura do desenho)
+    const n = Math.round(26 * k);
+    for (let i = 0; i < n; i++) {
+      if ((i % 2 === 0) !== front) continue;
+      const t = (this.clock * 0.8 + i * 0.137) % 1;             // 0 no pé, 1 no alto
+      const side = i % 4 < 2 ? -1 : 1;
+      const spread = 6 + ((i * 7) % 12);
+      const px = Math.round(cx + side * spread + Math.round(Math.sin(this.clock * 4 + i * 1.7) * 1.5));
+      const py = Math.round(feet - 2 - t * rise);
+      const size = t < 0.55 ? 2 : 1;
+      ctx.fillStyle = t < 0.25 ? light : t < 0.7 ? mid : dark;
+      ctx.fillRect(px, py, size, size);
     }
   }
 

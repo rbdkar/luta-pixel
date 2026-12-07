@@ -161,12 +161,18 @@ Game.Trials = class Trials {
     m.push({ text: 'Especial: ' + ch.specialName, keys: k.s, test: (e) => e.type === 'specialUsed' && !e.second });
     if (ch.special2) m.push({ text: 'Segundo especial: ' + ch.special2Name, keys: '↓ + ' + k.s, test: (e) => e.type === 'specialUsed' && e.second });
     else m.push({ text: 'Agarrão', keys: k.fw + ' + ' + k.p + ' colado', test: (e) => e.type === 'toss' });
-    m.push({ text: 'Cancele o combo no especial', keys: k.p + ' ' + k.p + ' ' + k.s, test: (e) => e.type === 'specialUsed' && e.cancel });
+    if (ch.specialCancel === false) {
+      // especial que não sai do combo (o gole do Madara): no lugar, o chute aéreo
+      m.push({ text: 'Chute aéreo no boneco', keys: k.p + ' no ar', test: (e) => e.type === 'hit' && e.src === ch.airAttack });
+    } else {
+      m.push({ text: 'Cancele o combo no especial', keys: k.p + ' ' + k.p + ' ' + k.s, test: (e) => e.type === 'specialUsed' && e.cancel });
+    }
     const sig = Game.TRIAL_SIGNATURE[key];
     if (sig) m.push({ text: sig.text, keys: sig.keys(k), test: (e) => e.type === sig.on && (!sig.target || e.onDummy) });
+    // super e domínio só para quem tem (o Madara ainda não tem)
     const sup = Game.TRIAL_SUPER[key];
-    m.push({ text: sup ? sup.text : 'Super: ' + ch.superName.toLowerCase(), keys: sup ? sup.keys(k) : k.x, test: (e) => e.type === 'superHit' });
-    m.push({ text: 'Domínio: acerte o golpe garantido', keys: k.d, test: (e) => e.type === 'sureHit' });
+    if (sup || ch.superName) m.push({ text: sup ? sup.text : 'Super: ' + ch.superName.toLowerCase(), keys: sup ? sup.keys(k) : k.x, test: (e) => e.type === 'superHit' });
+    if (ch.domain) m.push({ text: 'Domínio: acerte o golpe garantido', keys: k.d, test: (e) => e.type === 'sureHit' });
     return m;
   }
 

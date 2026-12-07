@@ -88,6 +88,7 @@ Game.Fight = class Fight {
       Game.events.on('checkmate', () => this.ui.announce('XEQUE-MATE!', 0.9)),
       Game.events.on('zugzwang', (d) => this.hud.flash(d.target.team, 'ZUGZWANG!')),
       Game.events.on('timeStop', () => this.ui.announce('O TEMPO PAROU!', 0.9)),
+      Game.events.on('healSkill', (d) => { if (d.name) this.ui.announce(d.name.toUpperCase() + '!', 0.9); }),
       Game.events.on('timeResume', (d) => { if (d.debt > 0) this.hud.flash(d.owner.team, 'TEMPO VOLTOU! ' + d.debt); }),
       Game.events.on('domainCast', (d) => this.hud.cutin(d.fighter, d.name, 'EXPANSÃO DE DOMÍNIO', 1400)),
       Game.events.on('sureHit', (d) => this.hud.flash(d.attacker.team, 'GARANTIDO!')),

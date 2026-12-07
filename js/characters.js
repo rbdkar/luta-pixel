@@ -26,10 +26,16 @@ Game.characters = {
   madara: {
     name: 'Madara',
     short: 'MADARA',
-    tip: 'Combo de socos e chute, chute aéreo, rasteira e agarrão (especial, super e domínio ainda por vir)',
-    blurb: 'Lutador de rua de cicatriz no rosto. Por enquanto só os golpes básicos.',
+    tip: 'Combo de socos e chute, chute aéreo, rasteira, agarrão e o Gole Revigorante (super e domínio ainda por vir)',
+    blurb: 'Lutador de rua de cicatriz no rosto e cuia de chimarrão na cintura. Calmo até no meio da briga.',
     sprite: 'madara',
     color: '#b0574a',
+    // 1º especial: toma chimarrão pela bomba, uma aura verde envolve o corpo e recupera 5% da vida.
+    // Não sai de dentro do combo (specialCancel: false) e pode ser interrompido por um golpe.
+    special: 'chimarrao',
+    specialName: 'Gole Revigorante',
+    specialCancel: false,
+    healColors: ['#1e7f3c', '#45d35e', '#c2ffb8'],
     anims: {
       idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
       hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
@@ -55,10 +61,13 @@ Game.characters = {
     name: 'Sombra',
     short: 'SOMBRA',
     test: true,
-    tip: 'Personagem de teste: o Madara sombrio, com os mesmos golpes básicos',
-    blurb: 'A sombra que aprendeu cada golpe do Madara. Personagem de teste: só os golpes básicos.',
+    tip: 'Personagem de teste: o Madara sombrio, com os mesmos golpes e o Gole Revigorante (aura roxa)',
+    blurb: 'A sombra que aprendeu cada golpe do Madara. Personagem de teste.',
     sprite: 'sombra',
     color: '#b47cff',
+    special: 'chimarrao',
+    specialName: 'Gole Revigorante',
+    specialCancel: false,
     anims: {
       idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
       hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
@@ -87,6 +96,6 @@ Game.shadowQuotes = ['Eu sou o que você esconde.', 'Cada golpe seu, eu já conh
 
 // Uma linha por golpe para o painel "Habilidades" da tela de seleção (js/menu.js).
 Game.SKILLS = {
-  madara: { combo: 'Jab, direto e chute alto' },
-  sombra: { combo: 'Jab, direto e chute alto' },
+  madara: { combo: 'Jab, direto e chute alto', special: 'Toma chimarrão: aura verde e +5% de vida' },
+  sombra: { combo: 'Jab, direto e chute alto', special: 'Toma chimarrão: aura roxa e +5% de vida' },
 };
