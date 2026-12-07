@@ -251,6 +251,11 @@ Game.App = class App {
     this.els.pauseBtn.hidden = !playing || this.paused;
     this.els.badge.hidden = this.screen !== 'free' || this.paused;
     this.els.touch.hidden = !(this.ui.touchMode && playing && !this.paused);
+    if (playing) {
+      // botões de toque conforme o lutador do jogador 1 (especial dele; super/domínio só se tiver)
+      const me = (this.screen !== 'free' && this.fight && this.fight.p1) || (this.scene && this.scene.player);
+      if (me && me.char) this.touch.setFighter(me.char);
+    }
     this.els.stage.classList.toggle('is-fight', this.screen === 'fight' || this.screen === 'result');
     this.els.pause.classList.toggle('is-training', this.mode === 'training' && this.screen === 'fight');
     this.ui.setPlaying(playing && !this.paused);

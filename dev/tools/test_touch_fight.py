@@ -54,6 +54,15 @@ async def main():
             info = await pg.evaluate("() => [Game.current.app.screen, document.body.classList.contains('touch-mode'), document.getElementById('touch').hidden, Game.current.renderer.view]")
             print(tag, 'fight', info)
             await pg.screenshot(path=OUT + f'touch_fight_{tag}.png')
+            px = await pg.evaluate("""() => { const t = document.getElementById('touch'); const q = (s) => t.querySelector(s);
+              const cs = getComputedStyle(q('.tbtn-punch')); const tpx = parseFloat(getComputedStyle(t).getPropertyValue('--tpx'));
+              return { tpx, inteiro: Number.isInteger(tpx), largura: q('.tbtn-punch').getBoundingClientRect().width,
+                img: cs.backgroundImage.includes('toque/btn_soco.png'), especial: t.dataset.special,
+                super: q('.tbtn-super').hidden, dominio: q('.tbtn-domain').hidden, esp: !q('.tbtn-special').hidden }; }""")
+            print(tag, 'botões pixel art', px)
+            if not (px['inteiro'] and px['img'] and px['largura'] == 48 * px['tpx'] and px['especial'] == 'cuia'
+                    and px['super'] and px['dominio'] and px['esp']):
+                errors.append('botões de toque: ' + str(px))
             r = await pg.evaluate(STICK, [60, 0, 300])
             print(tag, 'stick right', {k: v for k, v in r['held'].items() if v}, '-> after', {k: v for k, v in r['after'].items() if v})
             r = await pg.evaluate(STICK, [0, -60, 100])

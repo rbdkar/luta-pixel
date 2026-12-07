@@ -1044,30 +1044,7 @@ kbd {
 .howto dt { color: var(--ui-mag2); font-weight: 600; white-space: nowrap; }
 .howto dd { margin: 0; color: #dccfdc; }
 
-/* ======================= Controles de toque no visual novo ======================= */
-.tbtn {
-  box-shadow: 0 0 0 2px var(--ui-edge), 0 0 0 4px var(--ui-mauve1), 0 0 0 6px var(--ui-edge), inset 0 -6px 0 rgba(0, 0, 0, 0.32);
-}
-
-.tbtn-punch { background: var(--ui-mag1); }
-.tbtn-jump { background: var(--ui-mauve0); }
-.tbtn-special { background: var(--ui-mag0); }
-.tbtn-super { background: var(--ui-violet); }
-.tbtn-domain { background: var(--ui-plum1); }
-
-.tbtn.is-down {
-  box-shadow: 0 0 0 2px var(--ui-edge), 0 0 0 4px var(--ui-mag2), 0 0 0 6px var(--ui-edge), inset 0 5px 0 rgba(0, 0, 0, 0.3);
-}
-
-.stick-base {
-  background: rgba(26, 16, 34, 0.5);
-  box-shadow: 0 0 0 3px rgba(5, 3, 8, 0.8), inset 0 0 0 3px rgba(185, 163, 189, 0.3);
-}
-
-.stick-knob {
-  background: rgba(239, 226, 238, 0.85);
-  box-shadow: 0 0 0 3px var(--ui-edge), inset 0 -5px 0 rgba(91, 68, 99, 0.6);
-}
+/* (controles de toque: pixel art em css/style.css, desenhados por dev/art/kuroz_toque/build_toque.py) */
 
 
 /* ======================= HUD com as peças em PNG ======================= */

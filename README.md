@@ -84,6 +84,16 @@ Jogador 2 usa as setas, `K` soco, `L` especial, `Ç` super, `O` domínio (ou `1 
 Com controles conectados, o primeiro é do Jogador 1 e o segundo do Jogador 2.
 
 Nos menus: setas escolhem; `Enter`, `Espaço` ou `J` confirmam; `Esc` volta (no controle, `B`). Tudo também funciona com mouse e toque.
+
+**Controles de toque** (celular e tablet, só na luta): pixel art no estilo KUROZ, gerada por
+`dev/art/kuroz_toque/build_toque.py` em `assets/kuroz/toque/`.
+- Os botões são gemas octogonais numa moldura de ferro com rebites e o losango vermelho em cima, com
+  ícone e nome: SOCO (punho), PULO (seta dupla) e o especial com o ícone do lutador (a cuia no Gole
+  Revigorante).
+- SUPER e DOMÍNIO aparecem só para quem tem esses golpes e piscam quando a barra enche.
+- O direcional é uma base de ferro com setas e losangos e uma bolinha de gema vermelha.
+- Cada botão tem o desenho apertado (afunda 1 px, com o aro aceso). A escala é sempre inteira (2× no
+  celular, 3× no tablet), para nada borrar.
 O jogo pausa sozinho se você trocar de aba ou de janela no meio da luta.
 
 ## Regras da luta
@@ -250,7 +260,8 @@ js/fight.js             rounds, relógio, K.O., tempo, câmera lenta, vitórias,
 js/hud.js               vida, tontura, barra de 2 níveis, retratos, vitórias, relógio, combos,
                         faixa do super/domínio, tempo do domínio, barra do embate, rostinhos da
                         equipe e a regra do Caos
-js/touch.js             direcional analógico e botões de toque (com vibração)
+js/touch.js             direcional analógico e botões de toque (pixel art, escala inteira, botões conforme
+                        o lutador, com vibração)
 js/ui.js                avisos, dicas, selo e combo da fase livre, info do treino, aviso de foco
 js/menu.js              seleção de lutador e mapa, tela VS e painéis (resultado, pausa)
 js/kuroz.js             menu principal KUROZ, submenu LUTAR (com a transição), configurações e o

@@ -3,7 +3,10 @@
  *  - direcional analógico à esquerda: encoste em qualquer ponto da metade esquerda
  *    e arraste. Cima pula, baixo agacha; dá para fazer ↓ ↘ → girando o dedo.
  *    Dois toques rápidos para um lado = dash.
- *  - botões de arcade à direita: SOCO, ESPECIAL (segure para carregar) e PULO.
+ *  - botões de arcade à direita, em pixel art (assets/kuroz/toque): SOCO, PULO, ESPECIAL e, para quem
+ *    tem, SUPER e DOMÍNIO. O ícone do especial muda conforme o lutador; botão de golpe que o lutador
+ *    não tem fica escondido (nada de botão decorativo).
+ *  - escala: cada pixel do desenho vira --tpx pixels da tela, sempre inteiro (fica nítido).
  * Cada botão vira uma "ação" em Game.Input, igual ao teclado. Vibração curta ao
  * apertar, onde o aparelho permitir.
  */
@@ -21,6 +24,31 @@ Game.TouchControls = class TouchControls {
     this.dirs = { left: false, right: false, up: false, down: false };
     this.bindStick();
     for (const btn of root.querySelectorAll('[data-action]')) this.bindButton(btn);
+    this.fitScale();
+    window.addEventListener('resize', () => this.fitScale());
+  }
+
+  /** Escala inteira: botões com ~15% da menor medida da área do jogo (2× no celular, 3× no tablet, 4× em telas grandes). */
+  fitScale() {
+    const V = Game.Viewport;
+    const w = (V && V.w) || window.innerWidth;
+    const h = (V && V.h) || window.innerHeight;
+    const s = Math.max(2, Math.min(4, Math.round((Math.min(w, h) * 0.15) / 40)));
+    if (s !== this.scale) {
+      this.scale = s;
+      this.root.style.setProperty('--tpx', s + 'px');
+    }
+  }
+
+  /** Mostra só os botões dos golpes que o lutador tem e o ícone do especial dele. */
+  setFighter(ch) {
+    if (!ch) return;
+    const q = (sel) => this.root.querySelector(sel);
+    q('.tbtn-special').hidden = !ch.special;
+    q('.tbtn-super').hidden = !ch.superName;
+    q('.tbtn-domain').hidden = !ch.domain;
+    this.root.dataset.special = ch.special === 'chimarrao' ? 'cuia' : 'estrela';
+    q('.tbtn-special').setAttribute('aria-label', ch.specialName ? 'Especial: ' + ch.specialName : 'Especial');
   }
 
   buzz(ms = 8) {
