@@ -912,6 +912,8 @@ Game.CharSelect = class CharSelect {
     this.oy = Math.round((h - G.H * this.px) / 2);
     this.wallL = -this.ox / this.px; // paredes (bordas da tela) em pixels do palco
     this.wallR = G.W + this.ox / this.px;
+    this.wallT = -this.oy / this.px; // em 16:10 e 4:3 sobra altura acima e abaixo do palco 16:9
+    this.wallB = G.H + this.oy / this.px;
   }
 
   /** Busto do retrato em pixels da arte, com a base sumindo em pontilhado (sem degradê nem desfoque). */
@@ -1134,12 +1136,15 @@ Game.CharSelect = class CharSelect {
         if (bust.isArt) {
           // a arte é pequena (pixels de verdade): amplia com vizinho-mais-próximo até o inteiro logo acima do
           // tamanho da tela e reduz suave o resto. Todos os pixels saem do mesmo tamanho, sem linhas puladas.
-          bh = P.artH;
+          // de cima a baixo da tela: em 16:10 e 4:3 a arte cresce para não sobrar faixa acima e abaixo
+          // (em 16:9 fica como era: altura artH, começando em artTop)
+          const over = -P.artTop;
+          bh = Math.max(P.artH, this.wallB - this.wallT + 2 * over);
           bw = (bust.width * bh) / bust.height;
           src = Game.CharSelect.upscaled(bust, Math.max(1, Math.ceil((bh * k) / bust.height - 0.02)));
           // colado na parede (o lado cortado da arte é a borda da tela); art.hide = fração escondida atrás dela
           x1 = this.wallL - bw * (Game.characters[s.key].art.hide || 0);
-          by = P.artTop;
+          by = Math.min(P.artTop, this.wallT - over);
         } else {
           const bk = Math.max(1, Math.round(P.bustH / bust.height));
           bw = bust.width * bk;
