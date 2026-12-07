@@ -1,6 +1,7 @@
 /* KUROZ: menu principal, configurações e fundo animado (js/kuroz.js).
-   O palco .kz-stage tem o tamanho da imagem de referência (1448×1086) e escala pela tela (--kz);
-   os sprites do tema vêm em tamanho real dentro dele. */
+   O palco .kz-stage tem o tamanho da imagem de referência (1448×1086) e escala pela tela (--kz).
+   Pixel art de verdade: cada pixel dos sprites (dev/art/rapaginada/pixelar_menus.py) vale 3 unidades
+   do palco — toda imagem tem largura e altura exatas (pixels × 3) e é ampliada sem suavizar. */
 
 /* fundo animado: canvas 480×270 ampliado sem suavizar, cobrindo a tela */
 .scenery {
@@ -28,7 +29,8 @@
   position: absolute;
   inset: 0;
   border: calc(72px * var(--kzs)) solid transparent;
-  border-image: url("../assets/kuroz/menus/vermelho/moldura_externa.png") 72 / calc(72px * var(--kzs)) stretch;
+  border-image: url("../assets/kuroz/menus/vermelho/moldura_externa.png") 24 / calc(72px * var(--kzs)) stretch;
+  image-rendering: pixelated;
   pointer-events: none;
 }
 
@@ -46,14 +48,20 @@
   transform: translate(-50%, -50%) scale(var(--kzs));
 }
 
-.kz-stage img { display: block; }
+.kz-stage img,
+.kz-stage canvas {
+  display: block;
+  image-rendering: pixelated;
+}
 
-.kz-logo {
+/* o logo KUROZ fica como sempre foi (original, sem pixelar) */
+.kz-stage .kz-logo {
   position: absolute;
   top: 18px;
   left: 50%;
   width: 600px;
   transform: translateX(-50%);
+  image-rendering: auto;
 }
 
 .kz-plate {
@@ -66,38 +74,29 @@
   transform: translateX(-50%);
 }
 
-.kz-placa { width: 340px; }
+.kz-placa { width: 360px; height: 63px; }
 
-/* placas do menu principal e do LUTAR no mesmo lugar (centro comum); a do LUTAR em tamanho real */
+/* placas do menu principal e do LUTAR no mesmo lugar */
 .kz-placas {
   position: relative;
   display: block;
-  width: 340px;
-  height: 50.5px;
+  width: 360px;
+  height: 63px;
 }
 
 .kz-placas .kz-placa { position: absolute; top: 0; left: 0; }
-.kz-placas .kz-placa.is-lutar { top: -2.25px; left: -15px; width: 370px; }
-.kz-filete { width: 97px; }
+.kz-filete { width: 72px; height: 9px; }
 .kz-filete.is-r { transform: scaleX(-1); }
+
+/* menos enfeite: sem a placa "MENU PRINCIPAL" (o logo já diz onde se está) e sem os filetes */
+.kz-placa.is-main,
+.kz-filete { visibility: hidden; }
 
 .kz-placa-box {
   position: relative;
   display: block;
 }
 
-.kz-placa-box b {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding-bottom: 2px;
-  color: #f3e1dc;
-  font-family: "Cinzel", serif;
-  font-weight: 700;
-  font-size: 23px;
-  letter-spacing: 0.08em;
-}
 
 .kz-list {
   position: absolute;
@@ -111,9 +110,9 @@
 .kz-btn {
   position: relative;
   display: block;
-  width: 565px;
-  height: 80px;
-  margin: 0 0 -3px;
+  width: 567px;
+  height: 78px;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -138,7 +137,8 @@
   position: absolute;
   top: 955px;
   left: 50%;
-  width: 916px;
+  width: 915px;
+  height: 66px;
   transform: translateX(-50%);
 }
 
@@ -154,10 +154,10 @@
 .kz-screen.is-busy .kz-list { pointer-events: none; }
 
 /* configurações: logo menor e mais linhas (botões sem texto + texto na mesma letra) */
-.kz-settings .kz-logo { top: 8px; width: 370px; }
-.kz-settings .kz-plate { top: 150px; }
-.kz-settings .kz-list { top: 212px; }
-.kz-settings .kz-btn { width: 452px; height: 64px; margin-bottom: -1px; }
+.kz-settings .kz-logo { top: 4px; width: 370px; }
+.kz-settings .kz-plate { top: 158px; }
+.kz-settings .kz-list { top: 227px; }
+.kz-settings .kz-btn { width: 753px; height: 63px; margin: 0; }
 
 .kz-text {
   position: absolute;
@@ -166,20 +166,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 58px 2px;
-  color: #f3e1dc;
-  font-family: "Cinzel", serif;
-  font-weight: 700;
-  font-size: 21px;
-  letter-spacing: 0.04em;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+  padding: 0 45px;
   pointer-events: none;
-  white-space: nowrap;
 }
 
-.kz-text i { font-style: normal; color: #fff; }
 .kz-text.is-center { justify-content: center; }
-.kz-btn.is-selected .kz-text i { color: var(--kz-accent2, #ffd0c8); }
+.kz-text.is-center canvas:last-child { display: none; }
 
 .kz-controls {
   position: absolute;
@@ -201,7 +193,8 @@
   font-size: 22px;
 }
 
-.kz-settings.is-controls .kz-list { visibility: hidden; }
+.kz-settings.is-controls .kz-list,
+.kz-settings.is-controls .kz-plate { visibility: hidden; }
 
 .kz-controls dl {
   display: grid;
@@ -219,9 +212,9 @@
   border: 2px solid var(--kz-accent, #ff3b3b);
   background: var(--kz-deep, #7a0d14);
   color: #fff;
-  font-family: "Cinzel", serif;
-  font-weight: 700;
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-size: 37px;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -247,9 +240,9 @@
   border: max(2px, calc(var(--v) * 0.3)) solid var(--kz-accent, #ff3b3b);
   background: rgba(10, 4, 8, 0.85);
   color: #f3e1dc;
-  font-family: "Cinzel", serif;
-  font-weight: 700;
-  font-size: max(11px, calc(var(--v) * 2.2));
+  font-family: var(--font-display);
+  font-size: max(14px, calc(var(--v) * 2.6));
+  line-height: 1;
   cursor: pointer;
 }
 

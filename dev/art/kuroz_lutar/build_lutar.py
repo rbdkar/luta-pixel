@@ -33,5 +33,8 @@ for tema in man['themes']:
             assert f == 'placa_lutar.png' or (w, h) == tuple(man['button_size']), (tema, f, w, h)
             shutil.copyfile(os.path.join(src, f), dst)
         else:
-            assert os.path.exists(dst) and md5(dst) == md5(os.path.join(src, f)), 'diferente do menu principal: ' + tema + '/' + f
+            # compara com o original do pacote do menu principal (em assets/ ficam as versões em pixel art)
+            orig = os.path.join(ROOT, 'dev', 'art', 'kuroz', 'src', 'KUROZ', 'menus', tema, f)
+            assert os.path.exists(orig) and md5(orig) == md5(os.path.join(src, f)), 'diferente do menu principal: ' + tema + '/' + f
     print(tema, 'ok', len(NEW), 'novos')
+print('agora rode dev/art/rapaginada/pixelar_menus.py (os menus em pixel art saem dos originais copiados)')

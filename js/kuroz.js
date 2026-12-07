@@ -655,26 +655,50 @@ Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
         Game.Sound.play('select');
         this.render();
       });
+      // texto da linha em pixel art de verdade (bitmap da Jersey 10, js/pixeltext.js)
       const text = document.createElement('span');
       text.className = 'kz-text';
-      text.innerHTML = '<b></b><i></i>';
+      text.append(document.createElement('canvas'), document.createElement('canvas'));
       b.appendChild(text);
       row.el = text;
     }
     document.addEventListener('fullscreenchange', () => this.render());
+    Game.PixelText.ready.then(() => this.render()); // redesenha quando a fonte terminar de carregar
     root.querySelector('.kz-controls-close').addEventListener('click', () => this.showControls(false));
   }
 
   render() {
     super.render();
     if (!this.rows) return;
-    for (const row of this.rows) {
+    const t = Game.Kuroz.theme();
+    const c = Game.SettingsMenu.textColors(t);
+    this.rows.forEach((row, i) => {
       const v = row.value();
-      row.el.firstChild.textContent = row.label;
-      row.el.lastChild.textContent = v ? '‹ ' + v + ' ›' : '';
+      const sel = i === this.index;
+      const key = [t.id, sel, row.label, v].join('|');
+      if (row.drawn !== key) {
+        row.drawn = key;
+        Game.PixelText.draw(row.el.firstChild, row.label, sel ? c.sel : c.text, c.shadow, 3);
+        Game.PixelText.draw(row.el.lastChild, v ? '‹ ' + v + ' ›' : '', sel ? c.value : c.sel, c.shadow, 3);
+      }
       row.el.classList.toggle('is-center', !v);
       row.el.parentNode.setAttribute('aria-label', v ? row.label + ': ' + v : row.label);
-    }
+    });
+  }
+
+  /** Cores do texto das linhas (as mesmas dos botões desenhados em dev/art/rapaginada/pixel.py). */
+  static textColors(t) {
+    const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+    const mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+    const out = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+    const A2 = hex(t.accent2);
+    const ink = [14, 9, 16];
+    return {
+      text: out(mix(A2, [235, 228, 232], 0.55)),
+      sel: out(mix([255, 255, 255], A2, 0.15)),
+      value: out(A2),
+      shadow: out(mix(ink, hex(t.deep), 0.1)),
+    };
   }
 
   side(dx) {

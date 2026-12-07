@@ -14,7 +14,7 @@
   --ui-mag0: #8e1a5e;
   --ui-mag1: #e0409a;
   --ui-mag2: #ff8fd0;
-  --font-gothic: "Jacquard 24", "Jersey 10", serif;
+  --font-gothic: "Jersey 10", "Pixelify Sans", sans-serif; /* (era a gótica Jacquard 24: tudo em fonte pixel) */
   --gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cg fill='%23050308'%3E%3Crect x='3' width='1' height='7'/%3E%3Crect x='2' y='1' width='3' height='5'/%3E%3Crect x='1' y='2' width='5' height='3'/%3E%3Crect y='3' width='7' height='1'/%3E%3C/g%3E%3Cg fill='%23e0409a'%3E%3Crect x='3' y='1' width='1' height='5'/%3E%3Crect x='2' y='2' width='3' height='3'/%3E%3Crect x='1' y='3' width='5' height='1'/%3E%3C/g%3E%3Crect x='3' y='2' width='1' height='1' fill='%23ff8fd0'/%3E%3C/svg%3E");
 }
 
@@ -36,7 +36,7 @@
   box-sizing: border-box;
   border-style: solid;
   border-color: transparent;
-  background: linear-gradient(180deg, rgba(30, 19, 40, 0.96), rgba(14, 8, 20, 0.96)) padding-box;
+  background: linear-gradient(rgba(30, 19, 40, 0.96) 0 50%, rgba(14, 8, 20, 0.96) 50%) padding-box; /* faixas, sem degradê */
   image-rendering: pixelated;
 }
 
@@ -377,7 +377,7 @@ kbd {
 }
 
 .card.is-selected {
-  background: linear-gradient(90deg, rgba(224, 64, 154, 0.32), rgba(224, 64, 154, 0.06));
+  background: linear-gradient(90deg, rgba(224, 64, 154, 0.32) 0 34%, rgba(224, 64, 154, 0.18) 34% 67%, rgba(224, 64, 154, 0.06) 67%);
   box-shadow: inset 0 0 0 max(1px, calc(var(--v) * 0.3)) var(--ui-mag1);
 }
 
@@ -500,7 +500,7 @@ kbd {
   width: calc(90 * var(--s));
   height: calc(90 * var(--s));
   z-index: -1;
-  background: linear-gradient(var(--ui-plum1), var(--ui-plum0));
+  background: linear-gradient(var(--ui-plum1) 0 50%, var(--ui-plum0) 50%);
   image-rendering: pixelated;
 }
 
@@ -528,7 +528,7 @@ kbd {
   margin: 0;
   padding: calc(var(--v) * 0.3) calc(var(--v) * 2) calc(var(--v) * 0.45);
   border: 1px solid var(--ui-mauve0);
-  background: linear-gradient(90deg, rgba(224, 64, 154, 0.22), rgba(26, 16, 34, 0.9));
+  background: linear-gradient(90deg, rgba(224, 64, 154, 0.22) 0 34%, rgba(120, 40, 94, 0.5) 34% 67%, rgba(26, 16, 34, 0.9) 67%);
   box-shadow: 0 0 0 1px var(--ui-edge);
   color: var(--ui-bone);
   font-size: max(10px, calc(var(--v) * 2.4));
@@ -905,7 +905,7 @@ kbd {
   z-index: -1;
   width: calc(180 * var(--s));
   height: calc(180 * var(--s));
-  background: linear-gradient(var(--ui-plum1), var(--ui-plum0));
+  background: linear-gradient(var(--ui-plum1) 0 50%, var(--ui-plum0) 50%);
   image-rendering: pixelated;
 }
 

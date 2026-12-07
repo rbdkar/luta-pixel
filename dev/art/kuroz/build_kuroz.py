@@ -105,4 +105,5 @@ js = ('/* Gerado por dev/art/kuroz/build_kuroz.py a partir dos manifestos do pac
                                          'associacoes': {t['tema']: t['cenario'].split('/')[-1] for t in index['temas']}},
                                         ensure_ascii=False) + ';\n')
 open(os.path.join(ROOT, 'js', 'kuroz-cenarios.js'), 'w', encoding='utf-8').write(js)
-print('ok')
+print('ok — depois rode dev/art/kuroz_lutar/build_lutar.py e dev/art/rapaginada/pixelar_menus.py '
+      '(os PNGs dos menus copiados aqui são os originais lisos; os do jogo são as versões em pixel art)')

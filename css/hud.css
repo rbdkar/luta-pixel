@@ -35,7 +35,7 @@
   flex: none;
   width: calc(var(--u) * 9.4);
   height: calc(var(--u) * 9.4);
-  background: linear-gradient(#2b1a34, #1a1022);
+  background: linear-gradient(#2b1a34 0 50%, #1a1022 50%);
   box-shadow:
     inset 0 0 0 calc(var(--o) * 0.7) #8e1a5e,
     0 0 0 var(--o) var(--edge),
@@ -251,7 +251,7 @@
   min-width: calc(var(--u) * 14);
   margin-top: calc(var(--u) * -0.6);
   padding: 0 calc(var(--u) * 1) calc(var(--u) * 0.6);
-  background: linear-gradient(#2b1a34, #1a1022);
+  background: linear-gradient(#2b1a34 0 50%, #1a1022 50%);
   color: #efe2ee;
   font-family: var(--font-display);
   font-size: calc(var(--u) * 11);

@@ -125,10 +125,11 @@ async def main():
             await pg.wait_for_timeout(500)
             themes[th] = await pg.evaluate("""() => { const imgs = [...document.querySelectorAll('#title .kz-sub img'), document.querySelector('#title .kz-placa.is-lutar')];
               return { ok: imgs.every((im) => im.complete && im.naturalWidth > 0), files: imgs.map((im) => im.src.split('/').slice(-2).join('/')),
-                btn: [...document.querySelectorAll('#title .kz-sub img')].map((im) => im.naturalWidth + 'x' + im.naturalHeight),
+                btn: [...document.querySelectorAll('#title .kz-sub img')].map((im) => im.naturalWidth + 'x' + im.naturalHeight + '@' + Math.round(im.offsetWidth) + 'x' + Math.round(im.offsetHeight)),
                 cen: Game.current.app.scenery.id, start: Game.current.app.scenery.start }; }""")
-        good = all(v['ok'] and all(f.startswith(k + '/') for f in v['files']) and set(v['btn']) == {'657x93'} for k, v in themes.items())
-        check('5 temas: botões e placa LUTAR do tema, carregados, 657×93', good, {k: (v['ok'], v['files'][0], v['btn'][0]) for k, v in themes.items()})
+        # pixel art: imagem de 219×31 pixels mostrada a 657×93 no palco (cada pixel = 3 unidades, sem suavizar)
+        good = all(v['ok'] and all(f.startswith(k + '/') for f in v['files']) and set(v['btn']) == {'219x31@657x93'} for k, v in themes.items())
+        check('5 temas: botões e placa LUTAR do tema, carregados, 219×31 mostrados a 657×93', good, {k: (v['ok'], v['files'][0], v['btn'][0]) for k, v in themes.items()})
         check('troca de tema mantém o relógio do fundo', len({v['start'] for v in themes.values()}) == 1, [v['cen'] for v in themes.values()])
         names = await pg.evaluate("() => [...document.querySelectorAll('#title .kz-sub img')].map((im) => im.dataset.kz)")
         check('sprites normal e selecionado de cada botão', names == ['botao_arcade_normal.png', 'botao_arcade_selecionado.png', 'botao_versus_cpu_normal.png',
