@@ -33,7 +33,8 @@ Game.characters = {
     anims: {
       idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
       hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
-      walkBack: 'walkBack',
+      walkBack: 'walkBack', land: 'land', crouchUp: 'crouchUp', crouchBlock: 'crouchBlock', blockHit: 'blockHit',
+      crouchBlockHit: 'crouchBlockHit',
     },
     combo: ['jab', 'cross', 'kick'],
     comboName: 'Combo: jab, direto e chute alto',
@@ -61,7 +62,8 @@ Game.characters = {
     anims: {
       idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
       hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
-      walkBack: 'walkBack',
+      walkBack: 'walkBack', land: 'land', crouchUp: 'crouchUp', crouchBlock: 'crouchBlock', blockHit: 'blockHit',
+      crouchBlockHit: 'crouchBlockHit',
     },
     combo: ['jab', 'cross', 'kick'],
     comboName: 'Combo: jab, direto e chute alto',

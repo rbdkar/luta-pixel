@@ -543,6 +543,7 @@ Game.Fighter = class Fighter extends Game.Entity {
       this.vx = 0;
       if (this.attack && this.attack.kind === this.char.airAttack && this.attack.air) this.attack = null;
       if (this.state === 'jump') this.state = 'idle';
+      if (this.char.anims.land) this.visualRole = { role: 'land', t: 0.11 };
       Game.events.emit('landSoft', { target: this });
     }
   }
@@ -1787,7 +1788,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     d.phase = 'toss';
     d.t = 0;
     this.anim.play('grab', true);
-    this.anim.index = 1;
+    this.anim.index = this.anim.current.throwFrom || 1;
     const hit = { damage: this.fc.grab.damage, knockback: 150, heavy: true, launch: true, throw: true };
     o.receiveThrow(hit, this, -dir, scene);
     scene.effects.spark(o.cx, o.feet - 16, 'heavy');
@@ -1820,7 +1821,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     d.phase = 'toss';
     d.t = 0;
     this.anim.play('grab', true);
-    this.anim.index = 1;
+    this.anim.index = this.anim.current.throwFrom || 1;
     const hit = { damage: this.fc.grab.damage, knockback: 150, heavy: true, launch: true, throw: true };
     scene.add(new Game.RookSlam(this, o.cx));
     o.receiveThrow(hit, this, -dir, scene);
@@ -1887,7 +1888,8 @@ Game.Fighter = class Fighter extends Game.Entity {
       this.state = 'block';
       this.stateTime = 0;
       this.stateTimer = fc.blockstun;
-      this.play(crouched ? 'crouch' : 'block', true);
+      const an = this.char.anims;
+      this.play(crouched ? (an.crouchBlockHit ? 'crouchBlockHit' : 'crouch') : (an.blockHit ? 'blockHit' : 'block'), true);
       if (!crouched) this.setHeight(this.standH);
       this.vx = -dir * fc.pushback.block * (hit.super ? 0.3 : 1);
       if (hit.special || hit.web) this.hp = Math.max(1, this.hp - Math.max(1, Math.round(hit.damage * fc.chip)));
@@ -2174,6 +2176,7 @@ Game.Fighter = class Fighter extends Game.Entity {
   updateAnimation(dt) {
     if (this.state === 'iced') return; // congelado: a pose para
     if (this.attack || Game.REACT_STATES.has(this.state)) {
+      this.visualRole = null;
       this.anim.update(dt);
       return;
     }
@@ -2183,11 +2186,26 @@ Game.Fighter = class Fighter extends Game.Entity {
     else if (this.state === 'dash') role = 'walk';
     else if (this.floating && a.float) role = 'float';
     else if (!this.onGround) role = this.vy < 0 ? 'jump' : 'fall';
-    else if (this.state === 'crouch') role = 'crouch';
+    else if (this.state === 'crouch') {
+      // agachado segurando para trás com golpe chegando: guarda baixa (se o lutador tiver o desenho)
+      const inp = this.lastInput;
+      role = a.crouchBlock && inp && inp.axisX() === -this.facing && this.threatened() ? 'crouchBlock' : 'crouch';
+    }
     else if (this.guarding) role = 'block';
     else if (Math.abs(this.vx) > 6) role = this.mode === 'fight' && a.walkBack && Math.sign(this.vx) !== this.facing ? 'walkBack' : 'walk';
     else role = (this.guardTimer > 0 || this.mode === 'fight') && a.guard ? 'guard' : 'idle';
     this.guardTimer -= dt;
+    // transições só de desenho (não mudam o controle): levantar do agachado e o pouso do pulo
+    const base = role;
+    if ((this.prevRole === 'crouch' || this.prevRole === 'crouchBlock') && (role === 'guard' || role === 'idle') && a.crouchUp) {
+      this.visualRole = { role: 'crouchUp', t: 0.08 };
+    }
+    this.prevRole = base;
+    if (this.visualRole) {
+      this.visualRole.t -= dt;
+      if (this.visualRole.t <= 0 || !(role === 'guard' || role === 'idle')) this.visualRole = null;
+      else role = this.visualRole.role;
+    }
     this.play(role);
     const speed = this.mode === 'fight' ? this.fc.walkForward : this.cfg.maxSpeed;
     let rate = 1;

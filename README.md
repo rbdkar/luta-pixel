@@ -126,11 +126,13 @@ O jogo pausa sozinho se você trocar de aba ou de janela no meio da luta.
 
 | | Combo | No ar | Outros golpes |
 |-|-------|-------|---------------|
-| **Madara** | jab → direto → chute | chute aéreo | rasteira (`↓` + soco) e agarrão (`→` + soco colado) |
+| **Madara** | jab → direto → chute | chute aéreo | rasteira agachado (`↓` + soco) e agarrão (`→` + soco colado) |
 | **Sombra** (teste) | igual ao Madara | chute aéreo | igual ao Madara |
 
 Os dois têm o mesmo tamanho (o padrão do pixel art novo: corpo de 40 px de altura) e ainda não têm
 especial, super nem domínio (`K`, `L` e `I` não fazem nada com eles; a dica de teclas some sozinha).
+As animações têm quadros de transição: a defesa mostra o impacto (em pé e agachado), agachar e
+levantar têm quadros próprios, o pulo tem impulso, topo e pouso, e o agarrão avança antes de segurar.
 A **Sombra** é o Madara sombrio, só para teste: a mesma folha de animações recolorida em roxos
 escuros com contorno violeta, e o retrato gigante da seleção com os olhos acesos. Cada um tem
 frases de vitória, e a pausa mostra a lista de golpes do seu lutador.
@@ -298,9 +300,20 @@ Armadura de Carvalho (tempo, resistência, defesa e força da forma) e a Fúria 
 ## Sobre as imagens
 
 - **Garoto**: saiu do jogo; a arte dele está guardada em `dev/arquivo/garoto/`.
-- **Madara** (`madara.png`, `assets/retratos/madara.png`): o primeiro lutador do estilo novo,
-  maior e mais detalhado; as animações foram ajustadas quadro a quadro, e o retrato gigante da
-  seleção foi refeito numa grade de pixels limpa.
+- **Madara** (`madara.png`, `assets/retratos/madara.png`): o primeiro lutador do estilo novo, com a cuia
+  de chimarrão na cintura (na vitória e na entrada ele toma um gole). São 112 quadros em 20 animações,
+  gerados no ChatGPT (`dev/art/madara/src_v2/`, guardados sem mexer) e montados pelo
+  `dev/art/madara/build_v2.py`. O script recorta os quadros por componente, porque as folhas não
+  seguem a grade, e iguala a escala (a folha da vitória veio maior). Os retoques são feitos por regra,
+  sem redesenhar:
+  - mesmo tom de roupa e pele em todas as folhas;
+  - cabelo preto (preto, carvão e reflexos cinza), também no retrato grande;
+  - bombilha prata e sem sobras do fundo magenta;
+  - riscos de efeito removidos;
+  - uma paleta única de 40 cores.
+
+  As tiras corrigidas ficam em `dev/art/madara/corrigidos/`. A versão antiga (sem a cuia) continua em
+  `dev/art/madara/src` com o `build.py`.
 - **Sombra** (`sombra.png`, `assets/retratos/sombra.png`): a folha do Madara recolorida pelo
   `dev/art/madara/build.py` — cada tom vira um degrau de uma rampa de roxos escuros e a borda
   ganha um contorno violeta. No retrato gigante os olhos acendem; no sprite não, porque o brilho

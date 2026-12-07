@@ -1,0 +1,16 @@
+KUROZ — Sprites do personagem do chimarrão
+
+Arquivos PNG originais, sem modificações, todos 1536 × 1024. As referências originais WebP também estão incluídas.
+
+Mapa das animações (ordem da esquerda para a direita):
+01: L1 parado (6); L2 guarda (6); L3 andar frente (6); L4 andar trás (6).
+02: L1 pulo (6); L2 agachar (4); L3 defesa alta/baixa (6); L4 tonto (6).
+03: L1 dano leve (4); L2 dano forte (4); L3 derrubado (6); L4 levantar (4).
+04: L1 soco rápido (6); L2 soco forte (6); L3 chute alto (6); L4 chute aéreo (6).
+05: L1 rasteira antiga (6); L2 agarrão (6). Usar apenas L2 desta folha na versão final.
+06: L1 rasteira corrigida (6), começando e terminando agachado. Substitui a L1 da folha 05.
+07: L1 vitória (6); L2 entrada (6).
+
+Total previsto: 112 quadros úteis, 20 animações, contando defesa como uma sequência de 6 quadros e descartando a rasteira antiga.
+
+Integração: a grade solicitada é de 6 × 4, células de 256 × 256. As imagens geradas não obedecem perfeitamente à grade (especialmente a folha 07), e o fundo magenta possui variações de cor, não sendo exatamente #FF00FF. Inspecionar e recortar os quadros individualmente, remover o fundo por tolerância de cor conectada às bordas, preservar os detalhes da arte, conferir margens, alinhar a origem e os pés e manter a escala consistente antes de importar. Não recortar cegamente por grade. Verificar as poses e os loops. A pasta extras contém a referência inicial não aprovada, apenas para histórico; não usar como base visual.

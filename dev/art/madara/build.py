@@ -1,4 +1,6 @@
-"""Madara (personagem de teste): folhas do ChatGPT (src/sprites, 1536×1024, grade 6×4 de 256 px,
+"""VERSÃO ANTIGA (sem a cuia): o Madara atual sai do build_v2.py; rodar este volta as folhas antigas.
+
+Madara (personagem de teste): folhas do ChatGPT (src/sprites, 1536×1024, grade 6×4 de 256 px,
 fundo magenta) → assets/sprites/madara.png + js/sprites-madara.js; e o retrato grande da seleção
 (src/rosto_madara.png) → assets/retratos/madara.png.
 

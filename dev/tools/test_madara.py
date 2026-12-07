@@ -89,6 +89,42 @@ async def main():
           setTimeout(() => { const c = app.charsel; c.cur.p1 = c.keys.indexOf('madara'); c.render();
             setTimeout(() => { const b = c.bustOf('madara'); done({ art: !!(b && b.isArt), name: c.plates.p1.name.textContent, open: c.isOpen }); }, 400); }, 900); })""")
         check('seleção: Madara com retrato próprio e nome na placa', r['art'] and r['name'] == 'MADARA' and r['open'], r)
+        r = await pg.evaluate("""() => { const app = Game.current.app;
+          app.begin({ mode: 'cpu', char: 'madara', p2: 'sombra', stage: 'dojo', level: 'normal' }); if (app.screen === 'vs') app.vs.finish();
+          const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60);
+          const run = (n) => { for (let i = 0; i < n; i++) app.frame(1/60); };
+          const idle = { axisX(){return 0;}, isHeld(){return false;}, consumePress(){return false;}, update(){} };
+          const hold = (dirs) => ({ axisX(){ return dirs.x || 0; }, isHeld(a){ return !!dirs[a]; }, consumePress(){ return false; }, update(){} });
+          const out = {}; const seen = (fx, n, fn) => { const s = new Set(); for (let i = 0; i < n; i++) { if (fn) fn(i); app.frame(1/60); s.add(fx.anim.name); } return [...s]; };
+          // defesa em pé com impacto: P2 segura para trás (direita), P1 soca
+          f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(226, app.scene.floorY); run(2);
+          f.p2.controller = hold({ x: 1 }); f.p1.controller = { axisX(){return 0;}, isHeld(){return false;}, consumePress(a){ return a === 'punch' && !this.d && (this.d = 1); }, update(){} };
+          out.block = seen(f.p2, 40);
+          // agachado segurando para trás com golpe chegando: guarda baixa; e o impacto agachado
+          for (let i = 0; i < 120 && !f.p2.canAct(); i++) app.frame(1/60);
+          f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(226, app.scene.floorY); run(2);
+          f.p2.controller = hold({ x: 1, down: true }); f.p1.controller = { axisX(){return 0;}, isHeld(){return false;}, consumePress(a){ return a === 'punch' && !this.d && (this.d = 1); }, update(){} };
+          out.crouchBlock = seen(f.p2, 40);
+          // levantar do agachado
+          f.p1.controller = idle; f.p2.controller = idle; run(60);
+          f.p2.controller = hold({ down: true }); run(20); f.p2.controller = idle;
+          out.crouchUp = seen(f.p2, 10);
+          // pulo e pouso
+          f.p2.controller = { axisX(){return 0;}, isHeld(){return false;}, consumePress(a){ return a === 'jump' && !this.d && (this.d = 1); }, update(){} };
+          out.jump = seen(f.p2, 90);
+          // agarrão: arremesso começa no quadro marcado (throwFrom)
+          f.p2.controller = idle; run(30);
+          f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(218, app.scene.floorY); run(2);
+          for (let i = 0; i < 300 && !f.p2.canBeGrabbed(); i++) app.frame(1/60);
+          f.p1.controller = { axisX(){ return 1; }, isHeld(){return false;}, consumePress(a){ return a === 'punch' && !this.d && (this.d = 1); }, update(){} };
+          const idx = new Set(); for (let i = 0; i < 40; i++) { app.frame(1/60); if (f.p1.anim.name === 'grab') idx.add(f.p1.anim.index); }
+          out.grab = [...idx].sort();
+          return out; }""")
+        check('defesa em pé: guarda e impacto (block → blockHit)', 'block' in r['block'] and 'blockHit' in r['block'], r['block'])
+        check('agachado: guarda baixa e impacto (crouchBlock → crouchBlockHit)', 'crouchBlock' in r['crouchBlock'] and 'crouchBlockHit' in r['crouchBlock'], r['crouchBlock'])
+        check('levantar do agachado tem quadro de transição', 'crouchUp' in r['crouchUp'], r['crouchUp'])
+        check('pulo: subida, queda e pouso', {'jump', 'fall', 'land'} <= set(r['jump']), r['jump'])
+        check('agarrão: segura no 3º quadro e arremessa do 4º em diante', 2 in r['grab'] and 3 in r['grab'] and 5 in r['grab'], r['grab'])
         check('sem erros no console', not errors, errors[:5])
         await b.close()
     print('FALHOU:', fails) if fails else print('OK')
