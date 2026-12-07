@@ -419,7 +419,7 @@ Game.CharSelect = class CharSelect {
     const pad = { x: 15, y: 15 }; // por dentro da moldura de 9 unidades
     const gap = 4;
     let best = null;
-    for (let cols = 3; cols <= Math.max(3, n); cols++) {
+    for (let cols = Math.min(3, n); cols <= Math.max(3, n); cols++) { // com 2 lutadores: 2 colunas
       const rows = Math.ceil(n / cols);
       const s = Math.min(1, (maxW - 2 * pad.x - (cols - 1) * gap) / (cols * 128), (maxH - 2 * pad.y - (rows - 1) * gap) / (rows * 112));
       if (!best || s > best.s + 1e-6) best = { cols, rows, s };
@@ -478,10 +478,20 @@ Game.CharSelect = class CharSelect {
   /** Posiciona tudo conforme o modo (chamado ao abrir). */
   applyLayout() {
     const G = this.geo();
-    this.at(this.title, G.title[0], G.title[1]);
     this.layoutGrid();
-    this.at(this.stagePanel, G.stage[0], G.stage[1]);
-    this.at(this.diffPanel, G.diff[0], G.diff[1]);
+    // coluna do meio (título, grade, CENÁRIO, DIFICULDADE) centrada na altura entre o topo e a barra:
+    // com elenco pequeno a grade é baixa e a coluna desce para o meio, sem buraco embaixo
+    const P = Game.CharSelect.PANEL;
+    const parts = [[this.title, 72, G.title[0], 10], [this.gridPanel, this.gridInfo.h, null, 18]];
+    if (this.mode !== 'arcade') parts.push([this.stagePanel, P.stage.h, G.stage[0], 10]);
+    if (this.mode !== 'versus') parts.push([this.diffPanel, P.diff.h, G.diff[0], 10]);
+    const total = parts.reduce((t, p, i) => t + p[1] + (i < parts.length - 1 ? p[3] : 0), 0);
+    let y = Math.round(26 + Math.max(0, (814 - total) / 2));
+    for (const [el, h, x, gap] of parts) {
+      if (x === null) el.style.top = y + 'px';
+      else this.at(el, x, y);
+      y += h + gap;
+    }
     for (const slot of ['p1', 'p2']) this.at(this.plates[slot].el, G.plates[slot][0], G.plates[slot][1]);
     this.bar.hidden = !G.bar;
     if (G.bar) this.at(this.bar, G.bar[0], G.bar[1]);

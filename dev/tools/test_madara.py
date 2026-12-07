@@ -1,4 +1,4 @@
-"""Madara (personagem de teste): folha e animações carregadas, todas as animações tocam, combo,
+"""Madara e Sombra (teste): folha e animações carregadas, todas as animações tocam, combo,
 rasteira, chute aéreo e agarrão acertam, corpo maior que o padrão (e golpe alto ainda pega nos
 lutadores menores), espelhado do lado direito, sem especial/super/domínio (nada quebra), contra a
 CPU nos dois lados, retrato próprio na seleção, sem magenta na folha, sem erros no console."""
@@ -29,8 +29,22 @@ async def main():
           const bad = Object.entries(d.animations).filter(([k, a]) => a.frames.some((f) => f >= n)).map(([k]) => k);
           return { loaded: img.complete && img.naturalWidth > 0, frames: n, bad, inOrder: Game.characterOrder.includes('madara'), portrait: Game.characters.madara.portrait }; }""")
         check('folha carregada e quadros das animações dentro dela', r['loaded'] and not r['bad'] and r['inOrder'], r)
+        r = await pg.evaluate("""() => { const m = Game.assets.get('madara'), s = Game.assets.get('sombra'), ch = Game.characters.sombra;
+          const c = document.createElement('canvas'); c.width = s.width; c.height = s.height; const g = c.getContext('2d'); g.drawImage(s, 0, 0);
+          const d = g.getImageData(0, 0, c.width, c.height).data; let magenta = 0, solid = 0;
+          for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; solid++; if (d[i] > 200 && d[i + 1] < 60 && d[i + 2] > 200) magenta++; }
+          const ds = Game.sprites.sombra, dm = Game.sprites.madara;
+          return { loaded: s.complete && s.naturalWidth > 0, same: [s.width, s.height].join() === [m.width, m.height].join(),
+            def: ds.image === 'sombra' && ds.frameWidth === dm.frameWidth && ds.frameHeight === dm.frameHeight && ds.animations === dm.animations,
+            body: JSON.stringify(ch.body) === JSON.stringify(Game.characters.madara.body), magenta, solid, test: !!ch.test,
+            order: Game.characterOrder.join(), artSrc: ch.art.src }; }""")
+        check('Sombra: folha própria do mesmo tamanho, mesmas animações e corpo do Madara', r['loaded'] and r['same'] and r['def'] and r['body'] and r['test'], r)
+        check('Sombra: sem pixels magenta (fundo removido) e com pixels visíveis', r['magenta'] == 0 and r['solid'] > 1000, r)
+        check('elenco = só Madara e Sombra', r['order'] == 'madara,sombra', r['order'])
+        ok = await pg.evaluate("(src) => new Promise((d) => { const i = new Image(); i.onload = () => d(i.naturalWidth > 0); i.onerror = () => d(false); i.src = src; })", r['artSrc'])
+        check('Sombra: retrato gigante carrega', ok, r['artSrc'])
         r = await pg.evaluate("""() => { const app = Game.current.app; app.title.close(); app.scenery.setActive(false);
-          app.begin({ mode: 'cpu', char: 'madara', p2: 'hood', stage: 'dojo', level: 'normal' }); if (app.screen === 'vs') app.vs.finish();
+          app.begin({ mode: 'cpu', char: 'madara', p2: 'sombra', stage: 'dojo', level: 'normal' }); if (app.screen === 'vs') app.vs.finish();
           const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60);
           const idle = { axisX(){return 0;}, isHeld(){return false;}, consumePress(){return false;}, update(){} };
           f.p2.controller = idle; f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(228, app.scene.floorY);
@@ -51,14 +65,14 @@ async def main():
           f.p1.meter = 999; tap('special'); run(5); out.special = !!(f.p1.attack && f.p1.attack.kind !== 'jab'); tap('super'); run(5); out.super = f.p1.state === 'super';
           tap('domain'); run(5); out.domain = !!app.scene.domain;
           return out; }""")
-        check('corpo maior que o padrão', r['body'][1] > r['other'][1] and r['body'][0] > r['other'][0], r)
-        check('combo acerta um lutador menor', r['combo'] > 10, r)
+        check('Sombra com o mesmo corpo do Madara em luta', r['body'] == r['other'], r)
+        check('combo acerta', r['combo'] > 10, r)
         check('rasteira acerta', r['sweep'] > 0, r)
         check('agarrão acerta', r['grab'] > 0, r)
         check('chute aéreo acerta', r['air'] > 0, r)
         check('sem especial, super ou domínio (nada acontece)', not r['special'] and not r['super'] and not r['domain'], r)
         r = await pg.evaluate("""() => { const app = Game.current.app;
-          app.begin({ mode: 'cpu', char: 'pierre', p2: 'madara', stage: 'campo', level: 'hard' }); if (app.screen === 'vs') app.vs.finish();
+          app.begin({ mode: 'cpu', char: 'sombra', p2: 'madara', stage: 'campo', level: 'hard' }); if (app.screen === 'vs') app.vs.finish();
           const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60);
           f.p1.controller = { t: 0, axisX(){ return 1; }, isHeld(){ return false; }, consumePress(a){ return a === 'punch' && (this.t++ % 25 === 0); }, update(){} };
           const facing = f.p2.facing; const seen = new Set(); let hits = 0, hp1 = f.p1.hp;

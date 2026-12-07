@@ -328,7 +328,9 @@ kbd {
 
 .roster {
   display: grid;
-  grid-auto-rows: minmax(0, 1fr);
+  /* com muitos lutadores as linhas dividem a coluna; com poucos, param em ~6 % da tela e ficam no topo */
+  grid-auto-rows: minmax(0, calc(var(--v) * 6.4));
+  align-content: start;
   height: 100%;
   overflow-y: auto;
   scrollbar-width: none;

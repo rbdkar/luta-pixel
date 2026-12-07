@@ -19,9 +19,10 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-QUICK = ['test_mechanics', 'test_new4', 'test_flow_new', 'test_modes3', 'test_pause_new', 'test_touch_fight',
-         'check_file_new', 'test_dama', 'test_ademoir', 'test_pierre', 'test_kuroz', 'test_lutar', 'test_charsel', 'test_madara']
-FULL = QUICK + ['test_copy_all', 'test_trials_all', 'test_dama_dom', 'check_zip']
+QUICK = ['test_mechanics', 'test_flow_new', 'test_modes3', 'test_pause_new', 'test_touch_fight',
+         'check_file_new', 'test_kuroz', 'test_lutar', 'test_charsel', 'test_madara']
+# (test_dama, test_ademoir, test_pierre, test_dama_dom, test_new4 e test_copy_all (poder do Corvo) foram com os lutadores para dev/arquivo/lutadores/testes)
+FULL = QUICK + ['test_trials_all', 'check_zip']
 NET = re.compile(r'net::ERR_(TUNNEL_CONNECTION_FAILED|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|PROXY_CONNECTION_FAILED)')
 BAD = [
     re.compile(r'Traceback \(most recent call last\)'),

@@ -309,7 +309,8 @@ Game.App = class App {
       return;
     }
     const groups = {
-      torneio: ['arcade', 'team'], sobrevivencia: ['survival'], caos: ['chaos'], desafios: ['trials'], treino: ['training', 'free'],
+      // Equipes 3x3 fica escondido até o jogo ter mais lutadores (o modo continua no código)
+      torneio: ['arcade'], sobrevivencia: ['survival'], caos: ['chaos'], desafios: ['trials'], treino: ['training', 'free'],
     };
     if (id === 'lutar') { // (o botão LUTAR faz a transição sozinho; isto é para quem chama direto)
       this.title.open(0, 'lutar');
@@ -470,7 +471,9 @@ Game.App = class App {
   startTrials() {
     const sel = this.selection;
     this.dummyMode = 'stand';
-    this.launchFight('dojo', { p1: sel.char, p2: 'glasses', training: true, p2Controller: new Game.DummyController('stand') }, null);
+    // boneco: o outro lutador (com um lutador só, ele mesmo)
+    const dummy = Game.characterOrder.find((k) => k !== sel.char) || sel.char;
+    this.launchFight('dojo', { p1: sel.char, p2: dummy, training: true, p2Controller: new Game.DummyController('stand') }, null);
     const touch = this.ui.touchMode;
     const keys = touch ? { p: 'SOCO', s: 'ESP', x: 'SUPER', d: 'DOMÍNIO', fw: '→', bk: '←' } : Game.Trials.KEYS;
     this.trials = new Game.Trials(this.fight, this.els.stage.querySelector('#trials'), keys);
@@ -491,10 +494,13 @@ Game.App = class App {
       const j = Math.floor(Math.random() * (i + 1));
       [stages[i], stages[j]] = [stages[j], stages[i]];
     }
-    // quem tem uma "casa" (os lutadores novos) luta nela; os outros num mapa sorteado
-    const ladder = others.slice(0, 3).map((key, i) => ({
-      p2: key, level: sel.level, stage: Game.characters[key].stage || stages[i % stages.length],
-    }));
+    // 3 lutas: os outros lutadores em sequência (com poucos lutadores, eles se repetem), cada luta num
+    // cenário diferente (quem tem uma "casa" luta nela); no fim, a Sombra (cópia sombria do seu lutador)
+    if (!others.length) others.push(sel.char);
+    const ladder = [0, 1, 2].map((i) => {
+      const key = others[i % others.length];
+      return { p2: key, level: sel.level, stage: (others.length > 2 && Game.characters[key].stage) || stages[i % stages.length] };
+    });
     ladder.push({ p2: sel.char, shadow: true, level: boss, stage: 'cidade', theme: 'boss' });
     return ladder;
   }

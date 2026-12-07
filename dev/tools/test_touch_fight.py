@@ -36,7 +36,7 @@ async def main():
                 r = await pg.evaluate("() => ({ aviso: !document.getElementById('rotate').hidden, area: getComputedStyle(document.getElementById('app')).visibility })")
                 print(tag, 'aviso de girar', r)
                 if not (r['aviso'] and r['area'] == 'hidden'): errors.append('em pé sem o aviso de girar')
-                await pg.evaluate("""() => { const a = Game.current.app; a.title.close(); a.scenery.setActive(false); a.begin({ mode: 'cpu', char: 'hood', p2: 'glasses', stage: 'dojo', level: 'normal' }); if (a.screen === 'vs') a.vs.finish(); for (let i = 0; i < 60; i++) a.frame(1/60); }""")
+                await pg.evaluate("""() => { const a = Game.current.app; a.title.close(); a.scenery.setActive(false); a.begin({ mode: 'cpu', char: 'madara', p2: 'sombra', stage: 'dojo', level: 'normal' }); if (a.screen === 'vs') a.vs.finish(); for (let i = 0; i < 60; i++) a.frame(1/60); }""")
                 paused = await pg.evaluate("() => Game.current.app.paused")
                 print(tag, 'luta pausada', paused)
                 if not paused: errors.append('em pé a luta não pausou')

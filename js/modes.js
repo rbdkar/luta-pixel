@@ -318,6 +318,9 @@ Game.Team = {
     const out = list.slice(0, 3);
     const pool = Game.characterOrder.filter((k) => !out.includes(k) && !avoid.includes(k));
     while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    // com menos de 3 lutadores no jogo, a equipe repete lutador
+    const all = Game.characterOrder;
+    while (out.length < 3 && all.length) out.push(all[Math.floor(Math.random() * all.length)]);
     return out;
   },
 };

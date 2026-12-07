@@ -304,6 +304,7 @@ def build(preview=False):
     save_indexed(sheet, os.path.join(ROOT, 'assets', 'sprites', 'madara.png'))
     write_def(cells, I, CW, CH, AX, density)
     portrait()
+    sombra(sheet, CW, CH)
     print(info)
     return cells, I, info
 
@@ -415,8 +416,76 @@ def write_def(cells, I, CW, CH, AX, d):
           'Game.sprites.madara = ' + json.dumps(d_, ensure_ascii=False) + ';\n'
           '/* rosto do HUD (recalculado a cada build) */\n'
           'if (Game.characters && Game.characters.madara) Game.characters.madara.portrait = '
+          + json.dumps(head_box(cells[I['stance'][0]], d, I['stance'][0])) + ';\n'
+          '/* Sombra (personagem de teste): o Madara sombrio — mesma folha recolorida (assets/sprites/sombra.png),\n'
+          ' * mesmas animações, golpes e tamanho */\n'
+          "Game.sprites.sombra = Object.assign({}, Game.sprites.madara, { image: 'sombra' });\n"
+          'if (Game.characters && Game.characters.sombra) Game.characters.sombra.portrait = '
           + json.dumps(head_box(cells[I['stance'][0]], d, I['stance'][0])) + ';\n')
     open(os.path.join(ROOT, 'js', 'sprites-madara.js'), 'w', encoding='utf-8').write(js)
+
+
+# ------------------------------------------------------------------ Sombra (Madara sombrio)
+# rampa escura e roxa (do contorno ao mais claro); a borda que encosta no vazio vira o brilho roxo
+SHADOW_RAMP = [(9, 4, 16), (17, 8, 29), (27, 13, 45), (39, 19, 63), (53, 27, 84), (70, 38, 108),
+               (92, 54, 138), (120, 78, 174), (154, 110, 210)]
+SHADOW_RIM = (176, 120, 255)
+SHADOW_EYE = (236, 214, 255)
+
+
+def shadow_map(rgb, op):
+    """Cor → degrau da rampa pela claridade (ordem preservada: o volume do desenho continua)."""
+    L = rgb[..., 0] * 0.299 + rgb[..., 1] * 0.587 + rgb[..., 2] * 0.114
+    vals = np.unique(np.round(L[op]))
+    out = np.zeros(rgb.shape, np.uint8)
+    n = len(SHADOW_RAMP)
+    for v in vals:
+        m = op & (np.round(L) == v)
+        # curva que escurece: a pele clara fica num roxo médio, o escuro quase preto
+        t = (v / 255.0) ** 0.8
+        out[m] = SHADOW_RAMP[min(n - 1, int(t * n))]
+    return out, L
+
+
+def sombra(sheet, CW=None, CH=None):
+    """Folha e retrato da Sombra, gerados do Madara em pixel art (sem filtro: troca de cor por cor)."""
+    op = sheet[..., 3] > 0
+    rgb = sheet[..., :3].astype(float)
+    out, L = shadow_map(rgb, op)
+    # contorno: pixel que encosta no vazio (4 vizinhos) vira o brilho roxo
+    empty = ~op
+    edge = np.zeros_like(op)
+    edge[1:] |= empty[:-1]
+    edge[:-1] |= empty[1:]
+    edge[:, 1:] |= empty[:, :-1]
+    edge[:, :-1] |= empty[:, 1:]
+    rim = op & edge & (L < 40)
+    out[rim] = SHADOW_RIM
+    # (olhos acesos na folha ficaram de fora: achar o olho quadro a quadro falhava em parte dos quadros e
+    #  o olho piscava na animação; no retrato grande, o branco do olho brilha)
+    res = np.zeros_like(sheet)
+    res[..., :3] = out
+    res[..., 3] = op * 255
+    save_indexed(res, os.path.join(ROOT, 'assets', 'sprites', 'sombra.png'))
+    # retrato grande: mesma troca; branco do olho (claro e sem cor) brilha
+    p = Image.open(os.path.join(ROOT, 'assets', 'retratos', 'madara.png')).convert('RGBA')
+    a = np.array(p)
+    pop = a[..., 3] > 0
+    prgb = a[..., :3].astype(float)
+    pout, PL = shadow_map(prgb, pop)
+    sat = prgb.max(-1) - prgb.min(-1)
+    pout[pop & (PL > 150) & (sat < 45)] = SHADOW_EYE
+    pempty = ~pop
+    pedge = np.zeros_like(pop)
+    pedge[1:] |= pempty[:-1]
+    pedge[:-1] |= pempty[1:]
+    pedge[:, 1:] |= pempty[:, :-1]
+    pedge[:, :-1] |= pempty[:, 1:]
+    pout[pop & pedge & (PL < 40)] = SHADOW_RIM
+    pres = np.zeros_like(a)
+    pres[..., :3] = pout
+    pres[..., 3] = pop * 255
+    save_indexed(pres, os.path.join(ROOT, 'assets', 'retratos', 'sombra.png'))
 
 
 PORTRAIT_GRID = 5.0   # tamanho (px da arte original) de cada pixel "de verdade" do retrato

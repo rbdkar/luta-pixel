@@ -119,7 +119,12 @@ Game.UI = class UI {
       return;
     }
     el.innerHTML = '';
+    // teclas de poderes só aparecem se algum lutador do jogo tiver o poder (hoje: nenhum)
+    const has = (f) => Game.characterOrder.some((k) => Game.characters[k][f]);
+    const skip = (label) => (/especial/.test(label) && !has('special')) || (/super/.test(label) && !has('super'))
+      || (/dom[ií]nio/.test(label) && !has('domain'));
     for (const [keys, alt, label] of Game.HINTS[mode]) {
+      if (skip(label)) continue;
       const row = document.createElement('span');
       row.className = 'hint-row';
       const addKeys = (list) => list.forEach((k) => {

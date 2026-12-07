@@ -247,7 +247,7 @@ Game.Menu = class Menu {
     if (el.infoName.dataset.key !== this.sel.char) {
       el.infoName.dataset.key = this.sel.char;
       el.infoName.textContent = ch.name;
-      el.infoSpecial.textContent = ch.specialName || 'Só golpes básicos (teste)';
+      el.infoSpecial.textContent = ch.specialName || (ch.test ? 'Só golpes básicos (teste)' : 'Só golpes básicos');
       el.info.textContent = ch.blurb;
       el.info.title = ch.blurb;
       this.root.style.setProperty('--fighter', ch.color);

@@ -7,30 +7,12 @@ window.Game = window.Game || {};
 
 Game.assets = {
   images: {
-    // Personagem
-    npc: 'assets/sprites/npc.png', npcR: 'assets/sprites/npc_r125.png',
-    hood: 'assets/sprites/hood.png',
-    hoodR: 'assets/sprites/hood_r125.png', // repaginado (js/sprites-r125.js)
-    brasa: 'assets/sprites/brasa.png', brasaR: 'assets/sprites/brasa_r125.png',
-    gelida: 'assets/sprites/gelida.png', gelidaR: 'assets/sprites/gelida_r125.png',
-    trovao: 'assets/sprites/trovao.png', trovaoR: 'assets/sprites/trovao_r125.png',
-    welder: 'assets/sprites/welder.png', welderR: 'assets/sprites/welder_r125.png',
-    corvo: 'assets/sprites/corvo.png', corvoR: 'assets/sprites/corvo_r125.png',
-    ampulheta: 'assets/sprites/ampulheta.png', ampulhetaR: 'assets/sprites/ampulheta_r125.png',
-    orbita: 'assets/sprites/orbita.png', orbitaR: 'assets/sprites/orbita_r125.png',
-    marionete: 'assets/sprites/marionete.png', marioneteR: 'assets/sprites/marionete_r125.png',
-    pavio: 'assets/sprites/pavio.png', pavioR: 'assets/sprites/pavio_r125.png',
-    ademoir: 'assets/sprites/ademoir.png', ademoirR: 'assets/sprites/ademoir_r125.png',
-    ademoirArmor1: 'assets/sprites/ademoir_armor1.png', ademoirArmor1R: 'assets/sprites/ademoir_armor1_r125.png',
-    ademoirArmor2: 'assets/sprites/ademoir_armor2.png', ademoirArmor2R: 'assets/sprites/ademoir_armor2_r125.png',
-    ademoirArmor3: 'assets/sprites/ademoir_armor3.png', ademoirArmor3R: 'assets/sprites/ademoir_armor3_r125.png',
-    dama: 'assets/sprites/dama.png',
-    pierre: 'assets/sprites/pierre.png', pierreFio: 'assets/sprites/pierre_fio.png',
-    pierreTeia: 'assets/sprites/pierre_teia.png',
+    // Personagens (os lutadores antigos estão guardados em dev/arquivo/lutadores)
+    npc: 'assets/sprites/npc.png', npcR: 'assets/sprites/npc_r125.png', // NPC da Fase livre
     madara: 'assets/sprites/madara.png',
+    sombra: 'assets/sprites/sombra.png', // Madara sombrio (dev/art/madara/build.py)
     uiIcones: 'assets/ui/icones.png',
     uiPlataforma: 'assets/ui/plataforma.png',
-    damaR: 'assets/sprites/dama_r125.png', // repaginada (25% a mais de resolução, js/sprites-r125.js)
     // Tiles 16×16
     grassA: 'assets/tiles/grass_a.png',
     grassB: 'assets/tiles/grass_b.png',

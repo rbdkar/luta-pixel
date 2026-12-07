@@ -5,18 +5,8 @@ ONLY = sys.argv[1:]
 from playwright.async_api import async_playwright
 URL = os.environ.get('LUTA_URL', 'http://127.0.0.1:8765/index.html')
 
-SIG = {
-    'marionete': "T.tap('special'); T.run(40); T.tap('special'); T.run(120);",
-    'pavio': "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(330);",
-    'gelida': "T.tap('special'); T.run(120);",
-    'orbita': "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(120);",
-    'ampulheta': "f.p2.placeAt(260, app.scene.floorY); T.run(1); T.tap('special'); T.run(150);",
-    'hood': "T.inp('special', true); T.run(80); T.inp('special', false); T.run(120);",
-    'welder': "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(150);",
-    'ademoir': "T.tap('special'); T.run(120);",
-    'dama': "T.tap('special'); T.run(150);",
-    'pierre': "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(40); T.tap('punch'); T.run(60);",
-}
+# missões de golpe próprio (especial de assinatura) por lutador; Madara e Sombra só têm as básicas
+SIG = {}
 def step_for(key, text):
     if text.startswith('Combo'): return "T.tap('punch'); T.run(13); T.tap('punch'); T.run(14); T.tap('punch'); T.run(90);"
     if text.startswith('Rasteira'): return "T.inp('down', true); T.run(2); T.tap('punch'); T.run(20); T.inp('down', false); T.run(80);"

@@ -6,8 +6,8 @@ JS = """
 (kind) => {
   const app = Game.current.app;
   app.menu.close();
-  app.selection = {char: 'corvo', mode: 'arcade', level: 'normal'};
-  app.ladder = [{p2: 'trovao', level: 'normal', stage: 'bambuzal'}];
+  app.selection = {char: 'madara', mode: 'arcade', level: 'normal'};
+  app.ladder = [{p2: 'sombra', level: 'normal', stage: 'bambuzal'}];
   app.stageIndex = 0;
   app.startStage(true);
   const f = app.fight;

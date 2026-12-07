@@ -1,0 +1,19 @@
+Lutadores antigos do Luta Pixel (guardados fora do jogo em 2026-12-07, a pedido do usuário)
+
+O jogo passou a ter só o Madara e a Sombra (teste), no estilo de pixel art novo (maior e mais
+detalhado). Os 13 lutadores anteriores — Encapuzado, Óculos, Soldador, Brasa, Gélida, Trovão,
+Corvo, Ampulheta, Órbita, Marionete, Pavio, Ademoir, Dama e Pierre — ficam aqui, sem nada apagado:
+
+  js/characters.js     definições completas (golpes, especiais, supers, retratos, frases) como estavam
+  js/sprites.js        animações e caixas de golpe de todos (o NPC da Fase livre continua no jogo)
+  js/sprites-r125.js   folhas repaginadas (25% a mais de resolução)
+  js/sprites-pierre.js animações do Pierre
+  js/assets.js         lista de imagens como estava
+  sprites/             as folhas de sprites (PNG)
+  testes/              testes próprios deles (test_dama, test_ademoir, test_pierre, test_dama_dom, test_new4, test_copy_all)
+
+O código dos poderes (js/entities/powers*.js, chess.js, forest.js, forge.js, strike.js, js/supers.js,
+js/domains.js) continua no jogo, sem uso por enquanto (decisão do usuário: manter tudo por enquanto).
+Para trazer um lutador de volta: copie o bloco dele de js/characters.js e js/sprites.js, a folha
+de sprites/ para assets/sprites/, a linha da imagem em js/assets.js e a chave em Game.characterOrder.
+Também há a tag git backup-antes-remover-lutadores com o jogo inteiro antes da mudança.

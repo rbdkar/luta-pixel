@@ -31,17 +31,17 @@ async def main():
         await pg.wait_for_timeout(1000)
 
         # ---------- EQUIPES
-        print('== Equipes 3x3')
-        await pg.click('#title .kz-btn[aria-label="TORNEIO"]')   # menu principal → seleção (Arcade, Equipes)
-        await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
+        print('== Equipes 3x3 (escondido no menu enquanto o jogo tem 2 lutadores; aberto direto)')
+        await pg.evaluate("() => { const a = Game.current.app; a.title.close(); a.menu.open(['arcade', 'team']); }")
+        await pg.wait_for_timeout(200)
         await pg.click('#row-mode [data-value=team]')
         cards = await pg.query_selector_all('#roster .card')
-        await cards[10].click()
-        await cards[11].click()
-        await pg.click('#start-btn')  # equipe incompleta: completa no sorteio e começa
+        await cards[1].click()   # Sombra (o Madara já vem marcado)
+        await pg.click('#start-btn'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")  # equipe incompleta: completa no sorteio e começa
         await pg.wait_for_timeout(400)
         info = await pg.evaluate("() => { const t = Game.current.app.team; return { mine: t.mine, theirs: t.theirs, screen: Game.current.app.screen, vs: document.getElementById('vs-stage').textContent }; }")
         print(' ', info)
+        if len(info['mine']) != 3 or len(info['theirs']) != 3: errors.append('equipe incompleta (com 2 lutadores deve repetir)')
         await pg.evaluate("() => Game.current.app.vs.finish()")
         hud = await pg.evaluate("() => [...document.querySelectorAll('.hud-team')].map((el) => [...el.children].map((c) => c.className))")
         print('  HUD equipes:', hud)
@@ -70,7 +70,7 @@ async def main():
         print('== Caos')
         await pg.click('#title .kz-btn[aria-label="CAOS"]')
         await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
-        await pg.click('#start-btn')
+        await pg.click('#start-btn'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         await pg.wait_for_timeout(300)
         await pg.evaluate("() => Game.current.app.vs.finish()")
         r = await pg.evaluate("""() => { const app = Game.current.app; const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60);
@@ -102,19 +102,15 @@ async def main():
         await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         await pg.evaluate("() => { Game.current.app.menu.row = 5; }")  # tocar no já escolhido não começa
         cards = await pg.query_selector_all('#roster .card')
-        await cards[11].click()  # Pavio
-        await pg.click('#start-btn')
+        await cards[1].click()  # Sombra
+        await pg.click('#start-btn'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         await pg.wait_for_timeout(300)
         steps = [
             ('J J J', "T.tap('punch'); T.run(13); T.tap('punch'); T.run(14); T.tap('punch'); T.run(90);"),
             ('rasteira', "T.inp('down', true); T.run(2); T.tap('punch'); T.run(20); T.inp('down', false); T.run(80);"),
-            ('especial', "T.tap('special'); T.run(100);"),
-            ('especial 2', "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(90);"),
-            ('cancelar', "T.tap('punch'); T.run(13); T.tap('punch'); T.run(9); T.tap('special'); T.run(90);"),
-            ('assinatura', "T.inp('down', true); T.run(1); T.tap('special'); T.inp('down', false); T.run(330);"),
-            ('super', "T.tap('super'); T.run(260);"),
-            ('domínio', "T.tap('domain'); T.run(500);"),
-        ]
+            ('chute aér.', "f.p1.placeAt(190, app.scene.floorY); T.run(1); T.tap('jump'); T.run(14); T.tap('punch'); T.run(90);"),
+            ('agarrão', "T.inp('right', true); T.run(1); T.tap('punch'); T.inp('right', false); T.run(120);"),
+        ]  # Sombra: só golpes básicos (Desafios sem especial, super nem domínio)
         await pg.evaluate("""() => { const app = Game.current.app; window.T = {
           run: (n) => { for (let i = 0; i < n; i++) app.frame(1/60); },
           inp: (a, on) => Game.current.input.setVirtual(a, on),
@@ -122,8 +118,9 @@ async def main():
         }; const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60); return f.state; }""")
         for name, js in steps:
             await pg.evaluate("() => { const app = Game.current.app; const f = app.fight; for (let i = 0; i < 600 && (!f.p2.canAct() || f.p2.invulnerable() || !f.p1.canAct() || f.p1.attack || app.scene.domain || app.trials.doneT > 0 || f.p1.specialCooldown > 0 || app.scene.entities.some((e) => e instanceof Game.TimeBomb && !e.dead)); i++) app.frame(1/60); f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(222, app.scene.floorY); T.run(2); }")
-            r = await pg.evaluate("() => { " + js + " const t = Game.current.app.trials; return [t.index, t.finished, document.querySelector('#trials .trials-head b').textContent]; }")
+            r = await pg.evaluate("() => { const app = Game.current.app; const f = app.fight; " + js + " const t = Game.current.app.trials; return [t.index, t.finished, document.querySelector('#trials .trials-head b').textContent]; }")
             print(f'  {name:10s}', r)
+        if not r[1]: errors.append('desafios da Sombra não completaram: ' + str(r))
         await pg.screenshot(path=OUT + 'm_trials.png')
         print('  salvo:', await pg.evaluate("() => localStorage.getItem('lutaPixel.trials')"))
         await pg.evaluate("() => Game.current.app.showMenu()")
@@ -131,5 +128,6 @@ async def main():
         print('  nota do menu:', await pg.evaluate("() => document.getElementById('menu-note').textContent"))
         print('errors:', errors[:6])
         await b.close()
+        raise SystemExit(1 if errors else 0)
 
 asyncio.run(main())

@@ -161,14 +161,14 @@ async def main():
         # Versus CPU até o resultado e a revanche (luta escolhida na seleção)
         await open_mode(1)
         r = await pg.evaluate("""() => new Promise((done) => { const a = Game.current.app; const c = a.charsel;
-          c.cur.p1 = c.keys.indexOf('dama'); c.render(); c.confirm();
-          setTimeout(() => { c.cur.p2 = c.keys.indexOf('pierre'); c.render(); c.confirm();
+          c.cur.p1 = c.keys.indexOf('madara'); c.render(); c.confirm();
+          setTimeout(() => { c.cur.p2 = c.keys.indexOf('sombra'); c.render(); c.confirm();
             setTimeout(() => { c.stageIdx = c.stages.indexOf('deserto'); a.selectStage('deserto'); c.render(); c.confirm();
               setTimeout(() => { c.setLevel('hard'); c.confirm(); const t = setInterval(() => { if ((a.screen === 'vs' || a.screen === 'fight') && !a.transit) { clearInterval(t); // espera a cortina abrir
                 const vs = a.screen; if (a.screen === 'vs') a.vs.finish(); for (let i = 0; i < 30; i++) a.frame(1/60);
                 const f = a.fight; done({ vs, screen: a.screen, p1: f.p1.charKey, p2: f.p2.charKey, stage: a.selection.stage, level: f.p2.controller.level,
                   cpu: f.p2.controller instanceof Game.CpuController, p1human: !(f.p1.controller instanceof Game.CpuController) }); } }, 25); }, 260); }, 260); }, 260); })""")
-        check('VERSUS CPU começa com os lutadores, mapa e dificuldade escolhidos', r['vs'] == 'vs' and r['screen'] == 'fight' and r['p1'] == 'dama' and r['p2'] == 'pierre'
+        check('VERSUS CPU começa com os lutadores, mapa e dificuldade escolhidos', r['vs'] == 'vs' and r['screen'] == 'fight' and r['p1'] == 'madara' and r['p2'] == 'sombra'
               and r['stage'] == 'deserto' and r['level'] == 'hard' and r['cpu'] and r['p1human'], r)
         r = await pg.evaluate("""() => { const app = Game.current.app;
           for (let round = 0; round < 3 && app.screen !== 'result'; round++) {
@@ -184,17 +184,17 @@ async def main():
         check('VERSUS CPU termina no resultado com revanche', r['screen'] == 'result' and r['buttons'][0] == 'Revanche' and 'Deserto' in r['stats'], r)
         r = await pg.evaluate("""() => { const a = Game.current.app; [...document.querySelectorAll('#result-actions button')][0].click();
           return { screen: a.screen, p2: a.fight.p2.charKey, cpu: a.fight.p2.controller instanceof Game.CpuController }; }""")
-        check('revanche do VERSUS CPU', r['p2'] == 'pierre' and r['cpu'] and r['screen'] in ('fight', 'vs'), r)
+        check('revanche do VERSUS CPU', r['p2'] == 'sombra' and r['cpu'] and r['screen'] in ('fight', 'vs'), r)
         await pg.evaluate("() => Game.current.app.showMenu()"); await pg.wait_for_timeout(200)
 
-        # ---- Equipes e Fase livre continuam no jogo
+        # ---- TORNEIO (Equipes escondido por enquanto) e Fase livre no TREINO
         await pg.evaluate("() => Game.current.app.showMenu()"); await pg.wait_for_timeout(200)
         g = {}
         for item in ['TORNEIO', 'TREINO']:
             await pg.click(f'#title .kz-btn[aria-label="{item}"]'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
             g[item] = await pg.evaluate("() => Game.current.app.menu.allowed")
             await pg.click('#menu-back'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
-        check('Equipes no TORNEIO e Fase livre no TREINO', g == {'TORNEIO': ['arcade', 'team'], 'TREINO': ['training', 'free']}, g)
+        check('TORNEIO só com o Arcade (Equipes escondido) e Fase livre no TREINO', g == {'TORNEIO': ['arcade'], 'TREINO': ['training', 'free']}, g)
 
         # ---- animações reduzidas (escolha do jogador nas configurações): só o piscar (~120 ms)
         await pg.evaluate("() => Game.Settings.set('motion', false)")

@@ -95,6 +95,9 @@ for c in fighters:
     head = np.where(a[y0:y0 + max(3, int((y1 - y0) * 0.3))].any(0))[0]
     cx = (top.min() + top.max() + 1) / 2
     fwid = max(16, min(fw, (head.max() + 1 - head.min()) * 1.75, (y1 - y0) * 0.8))
+    if (y1 - y0) > 80:  # lutador grande (estilo novo, Madara): só cabeça e ombros, como a referência
+        cap = np.where(a[y0:y0 + int((y1 - y0) * 0.17)].any(0))[0]
+        fwid = max(16, min(fwid, (cap.max() + 1 - cap.min()) * 1.9))
     fhei = fwid * 112 / 128
     fx = int(round(min(max(0, cx - fwid / 2), fw - fwid)))
     fy = int(round(max(0, y0 - fhei * 0.12)))

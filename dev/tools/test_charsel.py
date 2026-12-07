@@ -62,11 +62,11 @@ async def main():
         check('STAGE e DIFICULDADE bloqueados antes da vez', await pg.evaluate("() => { const c = Game.current.app.charsel; return c.stagePanel.classList.contains('is-dim') && c.diffPanel.classList.contains('is-dim'); }"))
         check('fundo = mapa de combate escolhido (não o cenário do menu)', s['sceneStage'] in await pg.evaluate("() => Game.stageOrder") and not await pg.evaluate("() => Game.current.app.scenery.active"), s['sceneStage'])
         # navegação: o retrato e o nome acompanham
-        await key('ArrowRight'); await wait(80); await key('ArrowRight'); await wait(80)
+        await key('ArrowRight'); await wait(80)
         s = await st()
         order = await pg.evaluate("() => Game.characterOrder")
-        check('setas movem o cursor do P1 e atualizam retrato e nome', s['p1'] == order[2] and s['sides']['p1'] == order[2] and s['cursorOn'] == order[2]
-              and s['names'][0] == (await pg.evaluate("(k) => Game.characters[k].name.toUpperCase()", order[2])), (s['p1'], s['names']))
+        check('setas movem o cursor do P1 e atualizam retrato e nome', s['p1'] == order[1] and s['sides']['p1'] == order[1] and s['cursorOn'] == order[1]
+              and s['names'][0] == (await pg.evaluate("(k) => Game.characters[k].name.toUpperCase()", order[1])), (s['p1'], s['names']))
         anim = await pg.evaluate("""async () => { const s = Game.current.app.charsel.side.p1; const f0 = s.anim.name; const seen = new Set();
           for (let i = 0; i < 30; i++) { seen.add(s.anim.frame); await new Promise((r) => setTimeout(r, 30)); } return { name: f0, frames: seen.size }; }""")
         check('lutador em primeiro plano com a animação idle real', anim['name'] == 'idle' and anim['frames'] >= 2, anim)
@@ -202,11 +202,12 @@ async def main():
 
         # ---------------- mouse: passar por cima destaca, clicar no destacado confirma
         await enter_mode(1)
-        cell = pg.locator('#charsel .cs-cell').nth(4)
+        await pg.evaluate("() => { const c = Game.current.app.charsel; c.cur.p1 = 0; c.render(); }")
+        cell = pg.locator('#charsel .cs-cell').nth(1)
         bb = await cell.bounding_box()
         await pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2, steps=3)
         s = await st()
-        check('mouse por cima destaca o lutador', s['p1'] == order[4], s['p1'])
+        check('mouse por cima destaca o lutador', s['p1'] == order[1], s['p1'])
         await pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
         await wait(260)
         s = await st()
@@ -228,21 +229,22 @@ async def main():
         await pg.evaluate("() => Game.current.app.showMenu()"); await wait(150)
         await enter_mode(1)
         await pg.evaluate("() => { const c = Game.current.app.charsel; c.cells[0].el.focus(); c.cur.p1 = 0; c.render(); }")
-        await key('ArrowRight'); await wait(60); await key('ArrowRight'); await wait(60)
+        await key('ArrowRight'); await wait(60)
         foc = await pg.evaluate("() => { const c = Game.current.app.charsel; return [c.keys[c.cur.p1], c.cells.findIndex((x) => x.el === document.activeElement)]; }")
         await pg.keyboard.press('Enter'); await wait(260)
         s = await st()
-        check('foco do Tab acompanha o cursor e Enter confirma o destacado', foc == [order[2], 2] and s['step'] == 'p2' and s['p1'] == order[2], (foc, s['step'], s['p1']))
+        check('foco do Tab acompanha o cursor e Enter confirma o destacado', foc == [order[1], 1] and s['step'] == 'p2' and s['p1'] == order[1], (foc, s['step'], s['p1']))
         await key('Escape'); await wait(260)
         cdp = await ctx.new_cdp_session(pg)
-        bb = await pg.locator('#charsel .cs-cell').nth(6).bounding_box()
+        await pg.evaluate("() => { const c = Game.current.app.charsel; c.cur.p1 = 0; c.render(); }")
+        bb = await pg.locator('#charsel .cs-cell').nth(1).bounding_box()
         x, y = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
         for t, dx in [('touchStart', 0), ('touchMove', 3), ('touchEnd', 3)]:
             await cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x + dx, 'y': y}]})
             await wait(40)
         await wait(260)
         s = await st()
-        check('toque com arrasto só destaca (não confirma no mesmo toque)', s['step'] == 'p1' and s['p1'] == order[6], (s['step'], s['p1']))
+        check('toque com arrasto só destaca (não confirma no mesmo toque)', s['step'] == 'p1' and s['p1'] == order[1], (s['step'], s['p1']))
         await pg.evaluate("() => Game.current.app.showMenu()"); await wait(150)
         await pg.emulate_media(reduced_motion='reduce')
         await pg.evaluate("(i) => Game.current.app.showMenu(i, 'lutar')", 1); await wait(200)
@@ -282,8 +284,8 @@ async def main():
             P.later = function (t, fn) { m.delays.push(t); return oLater.call(this, t, fn); };
             P.press = function (x) { m.presses++; return oPress.call(this, x); };
             for (let rep = 0; rep < 4; rep++) {
-              const app = Game.current.app; app.selection = { mode: 'cpu', char: 'hood', p2: 'brasa', stage: 'dojo', level: lv };
-              app.launchFight('dojo', { p1: 'hood', p2: 'brasa', level: lv }, null);
+              const app = Game.current.app; app.selection = { mode: 'cpu', char: 'madara', p2: 'sombra', stage: 'dojo', level: lv };
+              app.launchFight('dojo', { p1: 'madara', p2: 'sombra', level: lv }, null);
               const f = app.fight; f.p1.controller = { t: 0, axisX(){ return 0; }, isHeld(){ return false; }, consumePress(a){ return a === 'punch' && (this.t++ % 22 === 0); }, update(){} };
               for (let i = 0; i < 240 && f.state !== 'fight'; i++) app.frame(1/60);
               f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(240, app.scene.floorY);
