@@ -561,25 +561,24 @@ kbd + kbd { margin-left: 3px; }
 }
 
 
-@media (prefers-reduced-motion: reduce) {
-  .hint { transition: none; }
-  .pop,
-  .pop-side,
-  .vs-in .vs-fighter:first-child,
-  .vs-in .vs-fighter:last-child,
-  .vs-in .vs-mark { animation: none; }
-  .hud-bar.is-low .hud-fill,
-  .hud-timer.is-low span,
-  .hud-stun.is-dizzy i,
-  .hud-super.is-full i,
-  .hud-super.is-domain i,
-  .tbtn-super.is-ready,
-  .tbtn-domain.is-ready,
-  .domain-bar.is-ending .domain-time i,
-  .clash,
-  .clash span { animation: none; }
-  .cutin { animation: none; }
-}
+/* animações reduzidas: só quando o jogador escolhe (Configurações → ANIMAÇÕES) */
+html.reduce-motion .hint { transition: none; }
+html.reduce-motion .pop,
+html.reduce-motion .pop-side,
+html.reduce-motion .vs-in .vs-fighter:first-child,
+html.reduce-motion .vs-in .vs-fighter:last-child,
+html.reduce-motion .vs-in .vs-mark { animation: none; }
+html.reduce-motion .hud-bar.is-low .hud-fill,
+html.reduce-motion .hud-timer.is-low span,
+html.reduce-motion .hud-stun.is-dizzy i,
+html.reduce-motion .hud-super.is-full i,
+html.reduce-motion .hud-super.is-domain i,
+html.reduce-motion .tbtn-super.is-ready,
+html.reduce-motion .tbtn-domain.is-ready,
+html.reduce-motion .domain-bar.is-ending .domain-time i,
+html.reduce-motion .clash,
+html.reduce-motion .clash span { animation: none; }
+html.reduce-motion .cutin { animation: none; }
 
 /* ======================= Modos novos ======================= */
 /* Caos: regra da vez (embaixo do relógio e do botão de pausa) */

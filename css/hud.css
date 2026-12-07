@@ -431,6 +431,8 @@
 
 @keyframes perfect-glint { 50% { color: #ffffff; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .announce b, .announce::before, .hud-pips i.is-won, .pop-side { animation: none !important; }
-}
+/* animações reduzidas: só quando o jogador escolhe (Configurações → ANIMAÇÕES) */
+html.reduce-motion .announce b,
+html.reduce-motion .announce::before,
+html.reduce-motion .hud-pips i.is-won,
+html.reduce-motion .pop-side { animation: none !important; }

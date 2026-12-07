@@ -25,20 +25,20 @@ async def main():
         s = await pg.evaluate("() => ({ title: !document.getElementById('title').hidden, menu: !document.getElementById('menu').hidden, sc: !document.getElementById('scenery').hidden, tema: document.documentElement.dataset.theme, cen: Game.current.app.scenery.id })")
         check('abre no menu principal com fundo vermelho', s['title'] and not s['menu'] and s['sc'] and s['tema'] == 'vermelho' and s['cen'] == 'inferno_vulcanico', s)
         # setas + Enter: 2º item (TORNEIO) abre a seleção com Arcade e Equipes
-        await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200)
+        await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         r = await pg.evaluate("() => { const m = Game.current.app.menu; return { open: m.isOpen, allowed: m.allowed, mode: m.sel.mode, rows: m.rows() }; }")
         check('TORNEIO → seleção com Arcade e Equipes', r['open'] and r['allowed'] == ['arcade', 'team'] and r['mode'] == 'arcade' and 1 in r['rows'], r)
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         r = await pg.evaluate("() => ({ title: Game.current.app.title.isOpen, menu: Game.current.app.menu.isOpen })")
         check('Esc na seleção volta ao menu principal', r['title'] and not r['menu'], r)
         groups = {}
         for item in ['TORNEIO', 'SOBREVIVÊNCIA', 'CAOS', 'DESAFIOS', 'TREINO']:
-            await pg.click(f'#title .kz-btn[aria-label="{item}"]'); await pg.wait_for_timeout(100)
+            await pg.click(f'#title .kz-btn[aria-label="{item}"]'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
             groups[item] = await pg.evaluate("() => Game.current.app.menu.allowed")
-            await pg.click('#menu-back'); await pg.wait_for_timeout(100)
+            await pg.click('#menu-back'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         check('cada item abre os modos certos', groups == {'TORNEIO': ['arcade', 'team'], 'SOBREVIVÊNCIA': ['survival'], 'CAOS': ['chaos'], 'DESAFIOS': ['trials'], 'TREINO': ['training', 'free']}, groups)
         # configurações: Enter abre, ← → mudam, Esc volta para o botão de configurações
-        await pg.click('#title .kz-btn[aria-label="CONFIGURAÇÕES"]'); await pg.mouse.move(4, 4); await pg.wait_for_timeout(150)
+        await pg.click('#title .kz-btn[aria-label="CONFIGURAÇÕES"]'); await pg.mouse.move(4, 4); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         await pg.evaluate("() => { const s = Game.current.app.settingsMenu; s.index = 0; s.render(); }")
         await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(1200)   # TEMA → verde
         r = await pg.evaluate("() => ({ tema: Game.Settings.get('uiTheme'), cen: Game.current.app.scenery.id, logo: document.querySelector('#title .kz-logo').src.split('/').slice(-2).join('/') })")
@@ -48,7 +48,7 @@ async def main():
         await pg.wait_for_timeout(700)
         r = await pg.evaluate("() => ({ tema: Game.Settings.get('uiTheme'), link: Game.Settings.get('linkScenery'), cen: Game.current.app.scenery.id })")
         check('cenário independente do tema', r['tema'] == 'verde' and r['link'] is False and r['cen'] == 'terras_aridas', r)
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         r = await pg.evaluate("() => ({ title: Game.current.app.title.isOpen, idx: Game.current.app.title.index })")
         check('Esc nas configurações volta com CONFIGURAÇÕES marcado', r['title'] and r['idx'] == 6, r)
         # persistência
@@ -74,13 +74,14 @@ async def main():
         check('fundo anima e congela quando desligado', anim['anda'] > 50 and anim['parado'] == 0, anim)
         # um laço só, mesmo indo e voltando várias vezes; parado durante a luta
         loops = await pg.evaluate("""async () => { const app = Game.current.app; const sc = app.scenery; let calls = 0; const orig = sc.frame.bind(sc);
+          const settle = () => new Promise((r) => { const t = setInterval(() => { if (!app.transit) { clearInterval(t); r(); } }, 10); });
           sc.frame = (t) => { calls++; orig(t); };
-          for (let i = 0; i < 6; i++) { app.chooseTitle('configuracoes'); app.settingsMenu.back(); app.chooseTitle('torneio'); app.menu.back(); }
+          for (let i = 0; i < 6; i++) { app.chooseTitle('configuracoes'); await settle(); app.settingsMenu.back(); await settle(); app.chooseTitle('torneio'); await settle(); app.menu.back(); await settle(); }
           calls = 0; await new Promise((r) => setTimeout(r, 1000)); const perSec = calls;
-          app.chooseTitle('torneio'); app.menu.start(); await new Promise((r) => setTimeout(r, 300)); app.vs.finish();
+          app.chooseTitle('torneio'); await settle(); app.menu.start(); await new Promise((r) => setTimeout(r, 300)); await settle(); app.vs.finish();
           calls = 0; await new Promise((r) => setTimeout(r, 600)); const inFight = calls;
           const hidden = document.getElementById('scenery').hidden;
-          app.setPaused(true); document.querySelector('#pause [data-act=menu]').click(); await new Promise((r) => setTimeout(r, 300));
+          app.setPaused(true); document.querySelector('#pause [data-act=menu]').click(); await new Promise((r) => setTimeout(r, 50)); await settle();
           calls = 0; await new Promise((r) => setTimeout(r, 500)); const back = calls;
           sc.frame = orig;
           return { perSec, inFight, hidden, back, title: app.title.isOpen, active: sc.active }; }""")
@@ -91,12 +92,13 @@ async def main():
         extra = await pg.evaluate("""async () => { const app = Game.current.app; const sc = app.scenery; let calls = 0; const orig = sc.draw.bind(sc);
           sc.draw = (t) => { calls++; orig(t); }; Game.Settings.set('bgAnimated', false); await new Promise((r) => setTimeout(r, 200));
           calls = 0; await new Promise((r) => setTimeout(r, 600)); const still = calls; Game.Settings.set('bgAnimated', null); sc.draw = orig;
-          app.chooseTitle('torneio'); const inp = Game.current.input; inp.presses = inp.presses || {};
+          const settle = () => new Promise((r) => { const t = setInterval(() => { if (!app.transit) { clearInterval(t); r(); } }, 10); });
+          app.chooseTitle('torneio'); await settle(); const inp = Game.current.input; inp.presses = inp.presses || {};
           const press = (a) => { if (inp.press) inp.press(a); else inp.presses[a] = true; };
-          press('pause'); press('confirm'); await new Promise((r) => setTimeout(r, 200));
+          press('pause'); press('confirm'); await new Promise((r) => setTimeout(r, 200)); await settle();
           const started = app.screen; app.vs.finish && app.vs.finish(); app.showMenu();
-          app.chooseTitle('configuracoes'); app.settingsMenu.showControls(true);
-          const ctl = document.querySelectorAll('#settings .kz-controls dt').length; app.settingsMenu.showControls(false); app.settingsMenu.back();
+          app.chooseTitle('configuracoes'); await settle(); app.settingsMenu.showControls(true);
+          const ctl = document.querySelectorAll('#settings .kz-controls dt').length; app.settingsMenu.showControls(false); app.settingsMenu.back(); await settle();
           const z = getComputedStyle(document.querySelector('.toast') || document.body).zIndex;
           return { still, started, ctl, z }; }""")
         check('fundo parado não redesenha', extra['still'] == 0, extra)
@@ -112,11 +114,12 @@ async def main():
           m.layers[2].files[0] = keep; delete sc.cache[id]; sc.id = null; sc.use(Game.Kuroz.sceneryId()); return r; }""")
         check('camada com erro → fundo estático de reserva', fb['failed'] and fb['fallback'], fb)
         await ctx.close()
-        # movimento reduzido do sistema: sem escolha do jogador, o fundo fica parado
+        # "menos movimento" do sistema não decide mais (sumia com as transições no Linux): quem decide é a
+        # opção ANIMAÇÕES do jogo; reduzidas → fundo parado
         ctx = await b.new_context(viewport={'width': 1280, 'height': 720}, reduced_motion='reduce')
         pg = await ctx.new_page(); await pg.goto(URL); await pg.wait_for_timeout(1200)
-        r = await pg.evaluate("() => Game.Kuroz.animated()")
-        check('respeita movimento reduzido', r is False, r)
+        r = await pg.evaluate("() => { const a = Game.Kuroz.animated(); Game.Settings.set('motion', false); const b = Game.Kuroz.animated(); const cls = document.documentElement.classList.contains('reduce-motion'); Game.Settings.set('motion', true); return [a, b, cls]; }")
+        check('animações: sistema não corta; opção do jogo reduz', r == [True, False, True], r)
         await ctx.close()
         await b.close()
         errors = [e for e in errors if '404' not in e]   # o 404 de propósito do teste da reserva

@@ -119,17 +119,21 @@ def pixelize(img, size, k=10, alpha_cut=0.5, despeckle_passes=1, min_island=2):
     return out
 
 
-def stamp_text(rgba, s, color, cx=None, cy=None, shadow=None, tracking=1, top=None):
-    """Escreve s (Jersey 10, bitmap) centrado em (cx, cy) — cy = meio da altura das maiúsculas."""
+def stamp_text(rgba, s, color, cx=None, cy=None, shadow=None, tracking=1, top=None, scale=1):
+    """Escreve s (Jersey 10, bitmap) centrado em (cx, cy) — cy = meio da altura das maiúsculas.
+    scale: cada pixel da fonte vira scale×scale pixels do sprite (títulos e selos grandes)."""
     m, y0, y1 = text_mask(s, tracking)
     c0, c1 = cap_rows()
+    if scale > 1:
+        m = np.kron(m, np.ones((scale, scale), bool))
+        c0, c1 = c0 * scale, (c1 + 1) * scale - 1
     H, W = rgba.shape[:2]
     cx = W / 2 if cx is None else cx
     cy = H / 2 if cy is None else cy
     ox = int(round(cx - m.shape[1] / 2))
     oy = int(round(cy - (c0 + c1 + 1) / 2)) if top is None else top - c0
     out = rgba.copy()
-    for (dx, dy, col) in ([(0, 1, shadow)] if shadow is not None else []) + [(0, 0, color)]:
+    for (dx, dy, col) in ([(0, scale, shadow)] if shadow is not None else []) + [(0, 0, color)]:
         ys, xs = np.nonzero(m)
         ys = ys + oy + dy
         xs = xs + ox + dx

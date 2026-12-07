@@ -191,17 +191,23 @@ async def main():
         await pg.evaluate("() => Game.current.app.showMenu()"); await pg.wait_for_timeout(200)
         g = {}
         for item in ['TORNEIO', 'TREINO']:
-            await pg.click(f'#title .kz-btn[aria-label="{item}"]'); await pg.wait_for_timeout(150)
+            await pg.click(f'#title .kz-btn[aria-label="{item}"]'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
             g[item] = await pg.evaluate("() => Game.current.app.menu.allowed")
-            await pg.click('#menu-back'); await pg.wait_for_timeout(150)
+            await pg.click('#menu-back'); await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         check('Equipes no TORNEIO e Fase livre no TREINO', g == {'TORNEIO': ['arcade', 'team'], 'TREINO': ['training', 'free']}, g)
 
-        # ---- movimento reduzido: só o piscar (~120 ms)
-        await pg.emulate_media(reduced_motion='reduce')
+        # ---- animações reduzidas (escolha do jogador nas configurações): só o piscar (~120 ms)
+        await pg.evaluate("() => Game.Settings.set('motion', false)")
         await pg.evaluate("() => { const t = Game.current.app.title; t.open(0); }")
         r = await pg.evaluate(WATCH, 'enter')
         s = await pg.evaluate(STATE)
         check('movimento reduzido: troca curta, sem deslizar', s['page'] == 'lutar' and r['ms'] < 250, r)
+        await pg.evaluate("() => Game.Settings.set('motion', true)")
+        # o "menos movimento" do sistema não corta mais as transições (antes elas sumiam no Linux)
+        await pg.emulate_media(reduced_motion='reduce')
+        await pg.evaluate("() => { const t = Game.current.app.title; t.open(0); }")
+        r = await pg.evaluate(WATCH, 'enter')
+        check('menos movimento do sistema: transição continua (inteira)', r['ms'] > 300 and not r['moved'], r)
         await pg.emulate_media(reduced_motion='no-preference')
 
         check('sem erros no console', not errors, errors[:5])

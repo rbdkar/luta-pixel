@@ -306,9 +306,27 @@ kbd {
   to { transform: scaleY(0); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wipe { display: none; }
-  .big-btn.is-current, .chip.is-current, .is-focus { animation: none; }
+/* animações reduzidas: só quando o jogador escolhe (Configurações → ANIMAÇÕES) */
+html.reduce-motion .wipe { display: none; }
+html.reduce-motion .big-btn.is-current,
+html.reduce-motion .chip.is-current,
+html.reduce-motion .is-focus { animation: none; }
+
+/* texto em pixel art (js/pixeltext.js): o canvas mostra, o texto fica escondido para leitores de tela */
+canvas.pt {
+  display: block;
+  flex: none;
+  letter-spacing: normal;
+  image-rendering: pixelated;
+}
+
+.pt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* As fontes pixeladas vêm recortadas (só os caracteres usados) e o recorte perdeu o glifo da

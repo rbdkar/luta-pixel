@@ -64,11 +64,15 @@ Game.App = class App {
     this.superBtn = els.touch.querySelector('.tbtn-super');
     this.domainBtn = els.touch.querySelector('.tbtn-domain');
     this.hud = new Game.FightHud(els.hud, els.stage);
-    this.menu = new Game.Menu(els.menu, input, { selection: saved.select, onStart: (sel) => this.begin(sel), onBack: () => this.showMenu(this.title.index, this.title.page) });
+    this.menu = new Game.Menu(els.menu, input, {
+      selection: saved.select,
+      onStart: (sel) => this.swapScreen(() => this.begin(sel), 'blocks', 200),
+      onBack: () => this.swapScreen(() => this.showMenu(this.title.index, this.title.page)),
+    });
     // KUROZ: menu principal, configurações e fundo animado
     this.scenery = new Game.Scenery(document.getElementById('scenery'));
     this.title = new Game.TitleMenu(document.getElementById('title'), input, { onChoose: (id) => this.chooseTitle(id) });
-    this.settingsMenu = new Game.SettingsMenu(document.getElementById('settings'), input, { onBack: () => this.showMenu(6) });
+    this.settingsMenu = new Game.SettingsMenu(document.getElementById('settings'), input, { onBack: () => this.swapScreen(() => this.showMenu(6)) });
     // seleção de personagem do LUTAR e a cortina de faixas/blocos entre as telas
     this.wipe = new Game.Wipe(document.getElementById('wipe'), 64, 36);
     this.charsel = new Game.CharSelect(document.getElementById('charsel'), { main: input, p1: this.vsInputs.p1, p2: this.vsInputs.p2 }, {
@@ -83,6 +87,11 @@ Game.App = class App {
     };
     for (const k of ['uiTheme', 'scenery', 'linkScenery']) Game.Settings.on(k, restyle);
     restyle();
+    Game.Kuroz.applyMotion();
+    Game.PixelText.backButtons();
+    Game.PixelText.ready.then(() => Game.PixelText.backButtons());
+    window.addEventListener('resize', () => Game.PixelText.backButtons());
+    Game.Settings.on('motion', () => { Game.Kuroz.applyMotion(); this.settingsMenu.render(); });
     // som e música: salvos nas configurações (valem também para a pausa e a tecla M)
     const snd = Game.Sound;
     const setMuted = snd.setMuted.bind(snd);
@@ -207,7 +216,7 @@ Game.App = class App {
       const act = btn.dataset.act;
       if (act === 'resume') this.setPaused(false);
       if (act === 'restart') this.restart();
-      if (act === 'menu') this.showMenu();
+      if (act === 'menu') this.swapScreen(() => this.showMenu(), 'blocks', 180);
       if (act === 'sound') {
         Game.Sound.unlock();
         Game.Sound.setMuted(!Game.Sound.muted);
@@ -306,13 +315,17 @@ Game.App = class App {
       return;
     }
     if (groups[id]) {
-      this.title.close();
-      this.menu.open(groups[id]);
+      this.swapScreen(() => {
+        this.title.close();
+        this.menu.open(groups[id]);
+      });
       return;
     }
     if (id === 'configuracoes') {
-      this.title.close();
-      this.settingsMenu.open(0);
+      this.swapScreen(() => {
+        this.title.close();
+        this.settingsMenu.open(0);
+      });
       return;
     }
     if (id === 'sair') {
@@ -320,6 +333,20 @@ Game.App = class App {
       window.close();
       setTimeout(() => { if (!window.closed) this.ui.toast('Para sair, feche esta aba ou janela.'); }, 150);
     }
+  }
+
+  /**
+   * Troca de tela atrás da cortina de faixas (fecha, troca, abre; ~0,3 s), em vez do corte seco.
+   * Durante a troca as teclas não valem (frame() limpa os toques enquanto transit).
+   */
+  swapScreen(change, style = 'bands', ms = 130) {
+    if (this.transit) return;
+    this.transit = true;
+    this.wipe.run('cover', style, ms, () => {
+      change();
+      this.updateChrome();
+      this.wipe.run('uncover', style, ms, () => { this.transit = false; });
+    });
   }
 
   /**
@@ -743,7 +770,7 @@ Game.App = class App {
     } else if (act === 'againSurvival') {
       this.begin(this.selection);
     } else {
-      this.showMenu();
+      this.swapScreen(() => this.showMenu(), 'blocks', 180);
     }
   }
 

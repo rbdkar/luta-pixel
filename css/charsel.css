@@ -52,13 +52,15 @@
   z-index: 4;
   left: 0;
   right: 0;
-  top: 790px;
+  top: 116px; /* em pé: logo abaixo do título (acima dos retratos) */
   color: var(--kz-accent2, #ff9a8a);
   font: 400 34px/1 "Jersey 10", monospace;
   letter-spacing: 0.08em;
   text-align: center;
   text-shadow: 3px 3px 0 #08040a;
 }
+
+.cs-stepline canvas.pt { margin: 0 auto; }
 
 .cs-piece {
   position: absolute;
@@ -107,17 +109,23 @@
   z-index: 3;
   box-sizing: border-box;
   overflow: hidden;
-  border: 10px solid transparent;
-  border-image: url("../assets/kuroz/selecao/painel_grade.png") 10 / 10px stretch;
-  background: rgba(8, 11, 20, 0.9);
+  border: 9px solid transparent;
+  border-image: url("../assets/kuroz/selecao/painel_grade_vermelho.png") 9 / 9px stretch;
+  background: rgba(10, 6, 12, 0.88);
   background-clip: padding-box;
   image-rendering: pixelated;
 }
 
 .cs-grid {
   position: absolute;
-  inset: -10px;
+  inset: -9px;
 }
+
+/* moldura da grade em pixel art, uma por tema (dev/art/rapaginada/pixelar_selecao.py) */
+[data-theme="verde"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_grade_verde.png"); }
+[data-theme="roxo"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_grade_roxo.png"); }
+[data-theme="marrom"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_grade_marrom.png"); }
+[data-theme="azul"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_grade_azul.png"); }
 
 .cs-cell {
   position: absolute;
@@ -150,6 +158,16 @@
   animation: cs-blink 0.5s steps(1, end) infinite;
 }
 
+/* resposta ao mover: cursor fecha na célula (3 passos), rosto pula 2 pixels, nome entra deslizando */
+.cs-cursor.is-move { animation: cs-close 0.12s steps(3, end), cs-blink 0.5s steps(1, end) 0.12s infinite; }
+.cs-cell.is-hop .cs-face { animation: cs-hop 0.16s steps(4, end); }
+.cs-name.is-in-l canvas.pt { animation: cs-in-l 0.12s steps(3, end); }
+.cs-name.is-in-r canvas.pt { animation: cs-in-r 0.12s steps(3, end); }
+@keyframes cs-close { from { scale: 1.12; } to { scale: 1; } }
+@keyframes cs-hop { 0% { translate: 0 0; } 40% { translate: 0 -6px; } 100% { translate: 0 0; } }
+@keyframes cs-in-l { from { translate: -24px 0; } to { translate: 0 0; } }
+@keyframes cs-in-r { from { translate: 24px 0; } to { translate: 0 0; } }
+
 @keyframes cs-blink {
   0%, 60% { opacity: 1; }
   61%, 100% { opacity: 0.55; }
@@ -167,7 +185,7 @@
   position: absolute;
   left: 6px;
   bottom: 4px;
-  padding: 0 6px;
+  padding: 4px 6px;
   background: #0b0710;
   color: #f3eadf;
   font: 400 26px/1.1 "Jersey 10", monospace;
@@ -241,6 +259,8 @@
 
 .cs-stagepanel.is-turn .cs-arrow,
 .cs-diffpanel.is-turn .cs-arrow { animation: cs-nudge 0.6s steps(2, end) infinite; }
+.cs-level.is-press { animation: cs-press 0.12s steps(2, end); }
+@keyframes cs-press { 0% { translate: 0 6px; } 100% { translate: 0 0; } }
 .cs-diffpanel.is-dim .cs-arrow { pointer-events: none; }
 
 @keyframes cs-nudge {
@@ -276,8 +296,8 @@
 
 .cs-ok {
   position: absolute;
-  bottom: -4px;
-  padding: 0 8px;
+  bottom: -18px;
+  padding: 4px 8px;
   background: var(--kz-accent, #ff3b3b);
   color: #0b0710;
   font: 400 24px/1.15 "Jersey 10", monospace;
@@ -415,7 +435,14 @@
 
 .touch-mode .cs-bar .cs-key { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .cs.is-enter *, .cs.is-leave * { animation-duration: 0.01s !important; animation-delay: 0s !important; }
-  .cs-cursor, .cs-pending span, .cs-plate.is-turn .cs-badge, .cs-stagepanel.is-turn .cs-arrow { animation: none; }
-}
+/* animações reduzidas: só quando o jogador escolhe (Configurações → ANIMAÇÕES) */
+html.reduce-motion .cs.is-enter *,
+html.reduce-motion .cs.is-leave * { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+html.reduce-motion .cs-cursor,
+html.reduce-motion .cs-cursor.is-move,
+html.reduce-motion .cs-cell.is-hop .cs-face,
+html.reduce-motion .cs-name canvas.pt,
+html.reduce-motion .cs-level.is-press,
+html.reduce-motion .cs-pending span,
+html.reduce-motion .cs-plate.is-turn .cs-badge,
+html.reduce-motion .cs-stagepanel.is-turn .cs-arrow { animation: none; }

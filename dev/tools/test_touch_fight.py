@@ -35,6 +35,7 @@ async def main():
             await pg.wait_for_timeout(300)
             await pg.tap('#start-btn')
             await pg.wait_for_timeout(500)
+            await pg.wait_for_function("() => !Game.current.app.transit")
             await pg.tap('#vs')
             await pg.wait_for_timeout(2300)
             info = await pg.evaluate("() => [Game.current.app.screen, document.body.classList.contains('touch-mode'), document.getElementById('touch').hidden, Game.current.renderer.view]")

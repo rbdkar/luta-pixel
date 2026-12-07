@@ -33,6 +33,7 @@ async def main():
         # ---------- EQUIPES
         print('== Equipes 3x3')
         await pg.click('#title .kz-btn[aria-label="TORNEIO"]')   # menu principal → seleção (Arcade, Equipes)
+        await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         await pg.click('#row-mode [data-value=team]')
         cards = await pg.query_selector_all('#roster .card')
         await cards[10].click()
@@ -68,6 +69,7 @@ async def main():
         # ---------- CAOS
         print('== Caos')
         await pg.click('#title .kz-btn[aria-label="CAOS"]')
+        await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         await pg.click('#start-btn')
         await pg.wait_for_timeout(300)
         await pg.evaluate("() => Game.current.app.vs.finish()")
@@ -97,6 +99,7 @@ async def main():
         print('== Desafios')
         await pg.evaluate("() => { localStorage.removeItem('lutaPixel.trials'); }")
         await pg.click('#title .kz-btn[aria-label="DESAFIOS"]')
+        await pg.wait_for_timeout(50); await pg.wait_for_function("() => !Game.current.app.transit")
         await pg.evaluate("() => { Game.current.app.menu.row = 5; }")  # tocar no já escolhido não começa
         cards = await pg.query_selector_all('#roster .card')
         await cards[11].click()  # Pavio

@@ -29,7 +29,9 @@ Game.Settings = (() => {
     uiTheme: 'vermelho',          // vermelho | verde | roxo | marrom | azul
     scenery: 'inferno_vulcanico', // cenário escolhido (quando não está associado ao tema)
     linkScenery: true,            // o tema escolhe o cenário
-    bgAnimated: null,             // null = segue a preferência do sistema por menos movimento
+    bgAnimated: null,             // null = segue as animações (abaixo)
+    motion: true,                 // animações e transições completas; false = reduzidas (escolha do jogador:
+                                  // a opção "menos movimento" do sistema não desliga mais as transições)
     bgParallax: true,
     bgParticles: true,
     muted: false,                 // som desligado

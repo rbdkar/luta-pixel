@@ -45,7 +45,7 @@ Game.Wipe = class Wipe {
       this.cols = cols;
       this.canvas.width = cols;
     }
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!Game.Kuroz.motion()) {
       style = 'blocks';
       ms *= 0.6;
     }
@@ -149,6 +149,12 @@ Game.CharSelect = class CharSelect {
     this.bgWipe = new Game.Wipe(root.querySelector('.cs-bgwipe'), 64, 36);
     this.bg = root.querySelector('.cs-bg');
     this.build();
+    this.pixelTexts();
+    Game.PixelText.ready.then(() => {
+      this.pixelTexts();
+      this.barSig = null;
+      if (this.isOpen) this.render();
+    });
     root.querySelector('.cs-back').addEventListener('click', (e) => {
       if (this.isBusy()) return;
       this.back();
@@ -200,12 +206,13 @@ Game.CharSelect = class CharSelect {
     // lado ainda sem escolha (CPU/P2 antes da vez) e o quadro do arcade
     this.pending = document.createElement('div');
     this.pending.className = 'cs-pending';
-    this.pending.innerHTML = '<b></b><span>AGUARDANDO</span>';
+    this.pending.innerHTML = '<b></b><span></span>';
     S.appendChild(this.pending);
     this.arcadeInfo = document.createElement('div');
     this.arcadeInfo.className = 'cs-arcade';
-    this.arcadeInfo.innerHTML = '<b>ARCADE</b><span>3 adversários e, no fim, a sua Sombra.</span><span>Adversários e stages definidos pelo arcade.</span>';
+    this.arcadeInfo.innerHTML = '<b></b><span></span><span></span>';
     S.appendChild(this.arcadeInfo);
+    this.pixelTexts();
     // título
     this.title = this.at(this.piece('titulo_selecao_personagem', 'cs-title'), L.title[0], L.title[1]);
     this.title.setAttribute('role', 'heading');
@@ -308,7 +315,6 @@ Game.CharSelect = class CharSelect {
       p.appendChild(name);
       const ok = document.createElement('i');
       ok.className = 'cs-ok';
-      ok.textContent = 'PRONTO';
       p.appendChild(ok);
       S.appendChild(p);
       this.plates[slot] = { el: p, badge, name, ok };
@@ -324,6 +330,16 @@ Game.CharSelect = class CharSelect {
     this.stepLine.className = 'cs-stepline';
     this.stepLine.hidden = true;
     S.appendChild(this.stepLine);
+  }
+
+  /** Textos fixos da tela em pixel art (js/pixeltext.js); refeitos quando a fonte termina de carregar. */
+  pixelTexts() {
+    Game.PixelText.set(this.pending.querySelector('span'), 'AGUARDANDO', { scale: 2 });
+    const [b, s1, s2] = this.arcadeInfo.children;
+    Game.PixelText.set(b, 'ARCADE', { scale: 4 });
+    Game.PixelText.set(s1, '3 adversários e, no fim, a sua Sombra.', { scale: 2, wrap: 190 });
+    Game.PixelText.set(s2, 'Adversários e stages definidos pelo arcade.', { scale: 2, wrap: 190 });
+    if (this.plates) for (const s of ['p1', 'p2']) Game.PixelText.set(this.plates[s].ok, 'PRONTO', { scale: 2, shadow: null, tight: true });
   }
 
   makeCell(key, i) {
@@ -565,7 +581,7 @@ Game.CharSelect = class CharSelect {
     this.setPiece(this.plates.p2.badge, m === 'versus' ? 'badge_p2' : 'badge_cpu');
     this.plates.p2.badge.style.top = '3px';
     this.plates.p2.badge.style.left = L.p2_nameplate[2] - 148 + 'px';
-    this.pending.querySelector('b').textContent = this.label('p2');
+    Game.PixelText.set(this.pending.querySelector('b'), this.label('p2'), { scale: 7, color: '#d8cfc8', outline: true });
   }
 
   /** Move o cursor da vez (com a animação lateral do retrato e do lutador). */
@@ -619,6 +635,8 @@ Game.CharSelect = class CharSelect {
     this.level = lv;
     Game.Sound.play('select');
     this.render();
+    const b = this.levelBtns.find((x) => x.dataset.level === lv);
+    if (b) Game.CharSelect.replay(b, 'is-press'); // o botão escolhido afunda 2 pixels e volta
   }
 
   confirm() {
@@ -697,7 +715,12 @@ Game.CharSelect = class CharSelect {
     if (slot) {
       this.setPiece(this.cursor, label === 'P1' ? 'cursor_p1' : label === 'P2' ? 'cursor_p2' : 'cursor_cpu');
       const cell = this.cells[this.cur[slot]].el;
-      if (this.cursor.parentNode !== cell) cell.appendChild(this.cursor);
+      if (this.cursor.parentNode !== cell) {
+        cell.appendChild(this.cursor);
+        // cursor chega na célula fechando em 3 passos; o rosto da célula dá um pulinho
+        Game.CharSelect.replay(this.cursor, 'is-move');
+        Game.CharSelect.replay(cell, 'is-hop');
+      }
       this.cursor.hidden = false;
       this.cells.forEach((c, i) => c.el.setAttribute('aria-selected', String(i === this.cur[slot])));
       this.scrollTo(this.cur[slot]);
@@ -708,7 +731,7 @@ Game.CharSelect = class CharSelect {
       const m = this.marks[s];
       const on = this.lock[s];
       m.el.hidden = !on;
-      m.tag.textContent = this.label(s);
+      Game.PixelText.set(m.tag, this.label(s), { scale: 2, shadow: null, tight: true });
       m.el.classList.toggle('is-p2', s === 'p2');
       if (on) {
         const cell = this.cells[this.cur[s]].el;
@@ -726,7 +749,9 @@ Game.CharSelect = class CharSelect {
       const vis = s === 'p1' || p2Visible;
       const chn = Game.characters[key];
       // nome que cabe na placa (o curto, se o completo for comprido)
-      p.name.textContent = vis ? (chn.name.length > 10 && chn.short ? chn.short : chn.name).toUpperCase() : '———';
+      const nm = vis ? (chn.name.length > 10 && chn.short ? chn.short : chn.name).toUpperCase() : '———';
+      if (p.name.ptSr && p.name.ptSr.textContent !== nm) Game.CharSelect.replay(p.name, s === 'p1' ? 'is-in-l' : 'is-in-r');
+      Game.PixelText.set(p.name, nm, { scale: 3 });
       p.el.classList.toggle('is-ok', this.lock[s]);
       p.el.classList.toggle('is-turn', st === s);
     }
@@ -749,7 +774,7 @@ Game.CharSelect = class CharSelect {
 
   renderStage() {
     const key = this.stages[this.stageIdx];
-    this.stageName.firstChild.textContent = Game.stages[key].name.toUpperCase();
+    Game.PixelText.set(this.stageName.firstChild, Game.stages[key].name.toUpperCase(), { scale: 2, shadow: '#000000' });
   }
 
   /** Lado do retrato: troca com animação lateral (retrato e lutador entram de fora para dentro). */
@@ -804,25 +829,25 @@ Game.CharSelect = class CharSelect {
     } else {
       keys = [['← ↑ ↓ →', 'navegar'], ['Enter', 'confirmar'], ['Esc', 'voltar']];
     }
-    this.stepLine.textContent = step;
-    const sig = step + '|' + JSON.stringify(keys);
+    Game.PixelText.set(this.stepLine, step, { scale: 2 });
+    const sig = step + '|' + JSON.stringify(keys) + '|' + Game.PixelText.gen;
     if (sig === this.barSig) return;
     this.barSig = sig;
     const box = this.barIn;
     box.replaceChildren();
     const lab = document.createElement('b');
     lab.className = 'cs-step';
-    lab.textContent = step;
     box.appendChild(lab);
+    Game.PixelText.set(lab, step, { scale: 2 });
     for (const [k, txt] of keys) {
       if (k) {
         const key = this.piece(k.length > 2 ? 'tecla_larga_sem_texto' : 'tecla_sem_texto', 'cs-key');
-        key.textContent = k;
         box.appendChild(key);
+        Game.PixelText.set(key, k.toUpperCase(), { scale: 2, shadow: null });
       }
       const t = document.createElement('span');
-      t.textContent = txt;
       box.appendChild(t);
+      Game.PixelText.set(t, txt.toUpperCase(), { scale: 2 });
     }
   }
 
@@ -1071,6 +1096,13 @@ Game.CharSelect = class CharSelect {
     c.cy = cy;
     cache[key] = c;
     return c;
+  }
+
+  /** Reinicia uma animação de CSS (tira a classe, força o layout, põe de novo). */
+  static replay(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
   }
 
   /** Cópia ampliada m× sem suavizar (guardada na própria arte; refeita só quando m muda). */

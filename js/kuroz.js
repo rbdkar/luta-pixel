@@ -34,11 +34,25 @@ Game.Kuroz = {
     return Game.KUROZ_SCENERIES[s] ? s : map[Game.Kuroz.theme().id];
   },
 
-  /** Fundo animado: escolha do jogador; sem escolha, segue a preferência do sistema por menos movimento. */
+  /**
+   * Animações e transições: escolha do jogador nas configurações (ligadas por padrão). Antes seguiam a
+   * opção "menos movimento" do sistema, e em quem a tem ligada (comum no Linux com as animações da área
+   * de trabalho desligadas) as transições simplesmente não aconteciam.
+   */
+  motion() {
+    return Game.Settings.get('motion') !== false;
+  },
+
+  /** Fundo animado: escolha do jogador; sem escolha, segue as animações. */
   animated() {
     const v = Game.Settings.get('bgAnimated');
     if (v === true || v === false) return v;
-    return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return Game.Kuroz.motion();
+  },
+
+  /** Classe no <html> para o CSS: html.reduce-motion corta as animações (só quando o jogador escolhe). */
+  applyMotion() {
+    document.documentElement.classList.toggle('reduce-motion', !Game.Kuroz.motion());
   },
 
   sprite(name) {
@@ -53,6 +67,8 @@ Game.Kuroz = {
     root.style.setProperty('--kz-accent', t.accent);
     root.style.setProperty('--kz-accent2', t.accent2);
     root.style.setProperty('--kz-deep', t.deep);
+    // seta do item da vez (endereço completo: url() numa variável se resolve onde é usada, no css/)
+    root.style.setProperty('--kz-cursor', 'url("' + new URL(Game.Kuroz.sprite('cursor_menu.png'), document.baseURI).href + '")');
     for (const img of document.querySelectorAll('img[data-kz]')) img.src = Game.Kuroz.sprite(img.dataset.kz);
   },
 };
@@ -80,7 +96,7 @@ Game.Scenery = class Scenery {
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerleave', () => { this.mx = 0; this.my = 0; });
     document.addEventListener('visibilitychange', () => this.sync());
-    for (const k of ['bgAnimated', 'bgParallax', 'bgParticles']) Game.Settings.on(k, () => this.invalidate());
+    for (const k of ['bgAnimated', 'bgParallax', 'bgParticles', 'motion']) Game.Settings.on(k, () => this.invalidate());
     this.tick = (now) => this.frame(now);
   }
 
@@ -416,7 +432,7 @@ Game.TitleMenu = class TitleMenu extends Game.KzScreen {
    */
   start(kind, then) {
     if (this.busy) return;
-    const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const reduce = !Game.Kuroz.motion();
     const kz = parseFloat(document.documentElement.style.getPropertyValue('--kz')) || 0.66;
     const px = kz * (window.devicePixelRatio || 1); // pixels da tela por pixel do palco
     const T = Game.TitleMenu[{ back: 'BACK', subOut: 'SUBOUT', subIn: 'SUBIN' }[kind] || 'FWD'];
@@ -628,6 +644,7 @@ Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
         S.set('linkScenery', false); // escolher um cenário desliga a associação automática
       })),
       Object.assign({ label: 'ASSOCIAR AO TEMA' }, onOff('linkScenery', 'SIM', 'NÃO')),
+      { label: 'ANIMAÇÕES', value: () => (Game.Kuroz.motion() ? 'COMPLETAS' : 'REDUZIDAS'), change: () => S.set('motion', !Game.Kuroz.motion()) },
       Object.assign({ label: 'FUNDO ANIMADO' }, onOff('bgAnimated')),
       Object.assign({ label: 'PARALLAX' }, onOff('bgParallax')),
       Object.assign({ label: 'PARTÍCULAS' }, onOff('bgParticles')),
@@ -675,7 +692,7 @@ Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
     this.rows.forEach((row, i) => {
       const v = row.value();
       const sel = i === this.index;
-      const key = [t.id, sel, row.label, v].join('|');
+      const key = [t.id, sel, row.label, v, Game.PixelText.gen].join('|');
       if (row.drawn !== key) {
         row.drawn = key;
         Game.PixelText.draw(row.el.firstChild, row.label, sel ? c.sel : c.text, c.shadow, 3);
@@ -707,6 +724,11 @@ Game.SettingsMenu = class SettingsMenu extends Game.KzScreen {
     row.change(dx);
     Game.Sound.play('select');
     this.render();
+    // o valor novo entra deslizando do lado da seta (3 passos)
+    const v = row.el.lastChild;
+    v.classList.remove('is-bump-l', 'is-bump-r');
+    void v.offsetWidth;
+    v.classList.add(dx < 0 ? 'is-bump-l' : 'is-bump-r');
   }
 
   showControls(on) {

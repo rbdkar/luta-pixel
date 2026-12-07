@@ -127,6 +127,31 @@
   height: 100%;
 }
 
+/* item da vez: sai 3 pixels para a direita (2 passos) e ganha a seta piscando-andando à esquerda */
+.kz-btn { transition: translate 0.08s steps(2, end); }
+.kz-btn.is-selected { translate: 9px 0; }
+
+.kz-btn.is-selected::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -39px;
+  width: 27px;
+  height: 39px;
+  margin-top: -19.5px;
+  background: var(--kz-cursor) no-repeat 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  animation: kz-bob 0.6s steps(1, end) infinite;
+  pointer-events: none;
+}
+
+@keyframes kz-bob { 50% { translate: 6px 0; } }
+
+.kz-text canvas.is-bump-r { animation: kz-bump-r 0.12s steps(3, end); }
+.kz-text canvas.is-bump-l { animation: kz-bump-l 0.12s steps(3, end); }
+@keyframes kz-bump-r { from { translate: 12px 0; } to { translate: 0 0; } }
+@keyframes kz-bump-l { from { translate: -12px 0; } to { translate: 0 0; } }
+
 .kz-btn .kz-s { visibility: hidden; }
 .kz-btn.is-selected .kz-s { visibility: visible; }
 .kz-btn.is-selected .kz-n { visibility: hidden; }
@@ -155,9 +180,9 @@
 
 /* configurações: logo menor e mais linhas (botões sem texto + texto na mesma letra) */
 .kz-settings .kz-logo { top: 4px; width: 370px; }
-.kz-settings .kz-plate { top: 158px; }
-.kz-settings .kz-list { top: 227px; }
-.kz-settings .kz-btn { width: 753px; height: 63px; margin: 0; }
+.kz-settings .kz-plate { top: 150px; }
+.kz-settings .kz-list { top: 219px; }
+.kz-settings .kz-btn { width: 753px; height: 57px; margin: 0; }
 
 .kz-text {
   position: absolute;
@@ -260,6 +285,8 @@
   --ui-mag2: var(--kz-accent2, #ff8fd0);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .kz-btn, .kz-btn img { transition: none; }
-}
+/* animações reduzidas: só quando o jogador escolhe (Configurações → ANIMAÇÕES) */
+html.reduce-motion .kz-btn,
+html.reduce-motion .kz-btn img { transition: none; }
+html.reduce-motion .kz-btn.is-selected::before,
+html.reduce-motion .kz-text canvas { animation: none; }

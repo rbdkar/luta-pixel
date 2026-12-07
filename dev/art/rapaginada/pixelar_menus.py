@@ -31,7 +31,7 @@ CROSS = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool)
 MAIN = [('lutar', 'LUTAR'), ('torneio', 'TORNEIO'), ('sobrevivencia', 'SOBREVIVÊNCIA'), ('caos', 'CAOS'),
         ('desafios', 'DESAFIOS'), ('treino', 'TREINO'), ('configuracoes', 'CONFIGURAÇÕES'), ('sair', 'SAIR')]
 SUB = [('arcade', 'ARCADE'), ('versus_cpu', 'VERSUS CPU'), ('versus_2p', 'VERSUS 2P')]
-SIZE_MAIN, SIZE_SUB, SIZE_ROW = (189, 26), (219, 31), (251, 21)
+SIZE_MAIN, SIZE_SUB, SIZE_ROW = (189, 26), (219, 31), (251, 19)
 PLATE = (120, 21)
 
 
@@ -198,6 +198,22 @@ def frame(theme):
     return a
 
 
+def cursor(theme):
+    """Seta do item selecionado (7×11): ponta para a direita, contorno escuro, brilho no alto."""
+    R = pixel.ramp(theme)
+    W, H = 9, 13
+    m = np.zeros((H, W), bool)
+    for y in range(H):
+        d = 6 - abs(y - 6)          # 0..6..0
+        m[y, 1:2 + d] = True
+    (r0,), inner = rings(m, 1)
+    a = np.zeros((H, W, 4), np.uint8)
+    put(a, inner, R['border_sel'])
+    put(a, inner & (np.arange(H)[:, None] < 6), R['shine'])
+    put(a, r0, R['outline'])
+    return a
+
+
 def filete(theme):
     W, H = 24, 3
     R = pixel.ramp(theme)
@@ -229,6 +245,7 @@ def main():
         S('barra_comandos_sem_texto.png', bar(theme, with_keys=False))
         S('moldura_externa.png', frame(theme))
         S('filete_decorativo.png', filete(theme))
+        S('cursor_menu.png', cursor(theme))
         S('tecla_cima.png', key(theme, arrow='up'))
         S('tecla_baixo.png', key(theme, arrow='down'))
         S('tecla_enter.png', key(theme, 'ENTER'))
