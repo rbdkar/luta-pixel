@@ -18,9 +18,9 @@ modo de mesmo nome. A escolha de lutador e mapa vem depois do modo. Tema da inte
 cenário animado de fundo ficam em **Configurações**.
 
 Os três modos do LUTAR usam a **seleção de personagem** nova (retratos grandes nas laterais, lutadores
-animados, grade no centro, STAGE e dificuldade embaixo, com o mapa escolhido no fundo). Ela vai por
-etapas, um cursor de cada vez: no Versus CPU, P1 → CPU → STAGE → dificuldade; no Versus 2P, P1 → P2 →
-STAGE, cada jogador com as próprias teclas (P1: `W A S D`, `F` confirma, `G` volta; P2: setas, `K`
+animados, grade no centro, CENÁRIO e dificuldade embaixo, com o mapa escolhido no fundo). Ela vai por
+etapas, um cursor de cada vez: no Versus CPU, P1 → CPU → CENÁRIO → dificuldade; no Versus 2P, P1 → P2 →
+CENÁRIO, cada jogador com as próprias teclas (P1: `W A S D`, `F` confirma, `G` volta; P2: setas, `K`
 confirma, `L` volta) ou o próprio controle; no Arcade, só o seu lutador e a dificuldade. `Esc` desfaz
 a última confirmação. Os outros modos ainda usam a tela de seleção anterior.
 

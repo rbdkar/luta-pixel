@@ -233,13 +233,12 @@ Game.CharSelect = class CharSelect {
     this.layoutGrid();
     this.cursor = this.piece('cursor_p1', 'cs-cursor');
     this.marks = { p1: this.makeMark(), p2: this.makeMark() };
-    // STAGE
+    // CENÁRIO (como a referência: painel liso, rótulo escrito direto nele, prévia, setas e o nome embaixo)
+    const P = Game.CharSelect.PANEL;
     this.stagePanel = document.createElement('div');
-    this.stagePanel.className = 'cs-stagepanel';
-    const sx = L.stage_panel[0];
-    const sy = L.stage_panel[1];
-    this.stagePanel.appendChild(this.piece('painel_stage', 'cs-fill'));
-    this.thumbBox = this.at(this.piece('moldura_previa_stage', 'cs-thumb'), L.stage_thumbnail[0] - sx, L.stage_thumbnail[1] - sy);
+    this.stagePanel.className = 'cs-stagepanel cs-panel';
+    this.stagePanel.appendChild(this.panelLabel('CENÁRIO'));
+    this.thumbBox = this.at(this.piece('moldura_previa_stage', 'cs-thumb'), (P.stage.w - 426) / 2, P.stage.thumbY);
     this.thumb = document.createElement('canvas');
     this.thumb.className = 'cs-thumbc';
     this.thumb.width = 408; // dentro da moldura (3 pixels de borda de 3 unidades), sem cobrir a borda
@@ -247,14 +246,16 @@ Game.CharSelect = class CharSelect {
     this.thumbBox.appendChild(this.thumb);
     this.thumbBox.addEventListener('click', () => { if (this.current() === 'stage' && !this.isBusy()) this.confirm(); });
     this.stagePanel.appendChild(this.thumbBox);
-    this.stagePanel.appendChild(this.at(this.piece('placa_stage', 'cs-plaque'), L.stage_title[0] - sx, L.stage_title[1] - sy - 10));
-    this.stageName = this.at(this.piece('placa_nome_stage', 'cs-stagename'), 685 - sx, 626 - sy);
+    this.stageName = document.createElement('div');
+    this.stageName.className = 'cs-stagename';
+    this.stageName.style.top = P.stage.nameY + 'px';
     this.stageName.appendChild(document.createElement('span'));
     this.stagePanel.appendChild(this.stageName);
     this.arrows = [-1, 1].map((d) => {
-      const b = this.at(this.piece(d < 0 ? 'seta_esquerda' : 'seta_direita', 'cs-arrow', 'button'), d < 0 ? 572 - sx : 1060 - sx, 553 - sy);
+      const ay = P.stage.thumbY + (116 - 52) / 2;
+      const b = this.at(this.piece(d < 0 ? 'seta_esquerda' : 'seta_direita', 'cs-arrow', 'button'), d < 0 ? 16 : P.stage.w - 16 - 36, ay);
       b.type = 'button';
-      b.setAttribute('aria-label', d < 0 ? 'Stage anterior' : 'Próximo stage');
+      b.setAttribute('aria-label', d < 0 ? 'Cenário anterior' : 'Próximo cenário');
       b.addEventListener('click', (e) => {
         if (this.current() === 'stage' && !this.isBusy()) this.shiftStage(d);
         if (e.detail > 0) b.blur();
@@ -265,15 +266,12 @@ Game.CharSelect = class CharSelect {
     S.appendChild(this.stagePanel);
     // DIFICULDADE
     this.diffPanel = document.createElement('div');
-    this.diffPanel.className = 'cs-diffpanel';
-    const dx0 = L.difficulty_panel[0];
-    const dy0 = L.difficulty_panel[1];
-    this.diffPanel.appendChild(this.piece('painel_dificuldade', 'cs-fill'));
-    this.diffPanel.appendChild(this.at(this.piece('placa_dificuldade', 'cs-plaque'), L.difficulty_title[0] - dx0, L.difficulty_title[1] - dy0));
-    const db = L.difficulty_buttons;
+    this.diffPanel.className = 'cs-diffpanel cs-panel';
+    this.diffPanel.appendChild(this.panelLabel('DIFICULDADE'));
+    const bx0 = (P.diff.w - (3 * 150 + 2 * 6)) / 2;
     this.levelBtns = ['easy', 'normal', 'hard'].map((lv, i) => {
       const name = { easy: 'facil', normal: 'normal', hard: 'dificil' }[lv];
-      const b = this.at(this.piece('botao_' + name + '_normal', 'cs-level', 'button'), db.x + i * (db.width + db.gap) - dx0, db.y - dy0);
+      const b = this.at(this.piece('botao_' + name + '_normal', 'cs-level', 'button'), bx0 + i * 156, P.diff.btnY);
       b.type = 'button';
       b.dataset.level = lv;
       b.dataset.name = name;
@@ -289,7 +287,7 @@ Game.CharSelect = class CharSelect {
     });
     // setas ◀ ▶ nas pontas, como na referência (as peças de seta do próprio tema)
     this.levelArrows = [-1, 1].map((d) => {
-      const b = this.at(this.piece(d < 0 ? 'seta_esquerda' : 'seta_direita', 'cs-arrow', 'button'), d < 0 ? 16 : 528, 40);
+      const b = this.at(this.piece(d < 0 ? 'seta_esquerda' : 'seta_direita', 'cs-arrow', 'button'), d < 0 ? 12 : P.diff.w - 12 - 36, P.diff.btnY + 2);
       b.type = 'button';
       b.setAttribute('aria-label', d < 0 ? 'Dificuldade menor' : 'Dificuldade maior');
       b.addEventListener('click', (e) => {
@@ -328,13 +326,22 @@ Game.CharSelect = class CharSelect {
     S.appendChild(this.bar);
   }
 
+  /** Rótulo de painel escrito direto nele (letra clara com contorno escuro, sem placa por trás). */
+  panelLabel(text) {
+    const el = document.createElement('div');
+    el.className = 'cs-label';
+    el.dataset.text = text;
+    return el;
+  }
+
   /** Textos fixos da tela em pixel art (js/pixeltext.js); refeitos quando a fonte termina de carregar. */
   pixelTexts() {
     Game.PixelText.set(this.pending.querySelector('span'), 'AGUARDANDO', { scale: 2 });
+    for (const el of this.root.querySelectorAll('.cs-label')) Game.PixelText.set(el, el.dataset.text, { scale: 3, shadow: null, edge: '#08040a', color: '#f6eee6' });
     const [b, s1, s2] = this.arcadeInfo.children;
     Game.PixelText.set(b, 'ARCADE', { scale: 4 });
     Game.PixelText.set(s1, '3 adversários e, no fim, a sua Sombra.', { scale: 2, wrap: 190 });
-    Game.PixelText.set(s2, 'Adversários e stages definidos pelo arcade.', { scale: 2, wrap: 190 });
+    Game.PixelText.set(s2, 'Adversários e cenários definidos pelo arcade.', { scale: 2, wrap: 190 });
     if (this.plates) for (const s of ['p1', 'p2']) Game.PixelText.set(this.plates[s].ok, 'PRONTO', { scale: 2, shadow: null, tight: true });
   }
 
@@ -409,7 +416,7 @@ Game.CharSelect = class CharSelect {
     const n = this.keys.length;
     const maxW = 640;
     const maxH = 372;
-    const pad = { x: 20, y: 20 }; // por dentro da moldura de 15 unidades
+    const pad = { x: 15, y: 15 }; // por dentro da moldura de 9 unidades
     const gap = 4;
     let best = null;
     for (let cols = 3; cols <= Math.max(3, n); cols++) {
@@ -455,8 +462,8 @@ Game.CharSelect = class CharSelect {
     const m = this.mode;
     return {
         W: 1648, H: 928, cx: 824, grid: L.roster_panel[1], title: L.title,
-        stage: [L.stage_panel[0], m === 'versus' ? 566 : L.stage_panel[1]],
-        diff: [L.difficulty_panel[0], m === 'arcade' ? 580 : L.difficulty_panel[1]],
+        stage: [549, m === 'versus' ? 512 : 476],
+        diff: [534, m === 'arcade' ? 476 : 708],
         plates: { p1: L.p1_nameplate, p2: L.p2_nameplate }, bar: L.commands,
         bust: { p1: 270, p2: 1648 - 270, top: 40, h: 600 },
         // retrato gigante (como a referência): rosto virado para o centro, cortado pela borda da tela;
@@ -483,6 +490,12 @@ Game.CharSelect = class CharSelect {
   }
 
   /* ---------------------------------------------------------------- etapas */
+  /** Painéis do meio (palco 1648×928): tamanho e onde fica cada coisa dentro deles. */
+  static PANEL = {
+    stage: { w: 550, h: 222, thumbY: 58, nameY: 170 },
+    diff: { w: 580, h: 128, btnY: 58 },
+  };
+
   static STEPS = { cpu: ['p1', 'p2', 'stage', 'level'], versus: ['p1', 'p2', 'stage'], arcade: ['p1', 'level'] };
 
   current() {
@@ -731,7 +744,8 @@ Game.CharSelect = class CharSelect {
       // nome que cabe na placa (o curto, se o completo for comprido)
       const nm = vis ? (chn.name.length > 10 && chn.short ? chn.short : chn.name).toUpperCase() : '———';
       if (p.name.ptSr && p.name.ptSr.textContent !== nm) Game.CharSelect.replay(p.name, s === 'p1' ? 'is-in-l' : 'is-in-r');
-      Game.PixelText.set(p.name, nm, { scale: 3 });
+      // nome comprido (ENCAPUZADO, AMPULHETA...) não cabe a 3 unidades por pixel: desce para 2
+      Game.PixelText.set(p.name, nm, { scale: Game.PixelText.width(nm) * 3 > 196 ? 2 : 3 });
       p.el.classList.toggle('is-ok', this.lock[s]);
       p.el.classList.toggle('is-turn', st === s);
     }
@@ -792,7 +806,7 @@ Game.CharSelect = class CharSelect {
     const step = {
       p1: 'P1 · ESCOLHA SEU LUTADOR',
       p2: v ? 'P2 · ESCOLHA SEU LUTADOR' : 'CPU · ESCOLHA O ADVERSÁRIO',
-      stage: 'STAGE · ESCOLHA O MAPA',
+      stage: 'CENÁRIO · ESCOLHA O MAPA',
       level: 'DIFICULDADE · ESCOLHA E CONFIRME',
     }[st];
     let keys;
@@ -803,7 +817,7 @@ Game.CharSelect = class CharSelect {
     } else if (v && st === 'p2') {
       keys = [['← ↑ ↓ →', 'navegar'], ['K', 'confirmar'], ['L', 'voltar']];
     } else if (st === 'stage') {
-      keys = [['← →', 'trocar stage'], ['Enter', 'confirmar'], ['Esc', 'voltar']];
+      keys = [['← →', 'trocar cenário'], ['Enter', 'confirmar'], ['Esc', 'voltar']];
     } else if (st === 'level') {
       keys = [['← →', 'dificuldade'], ['Enter', 'lutar!'], ['Esc', 'voltar']];
     } else {

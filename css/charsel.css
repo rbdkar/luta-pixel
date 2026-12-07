@@ -86,21 +86,21 @@
   z-index: 3;
   box-sizing: border-box;
   overflow: hidden;
-  border: 15px solid transparent;
-  border-image: url("../assets/kuroz/selecao/painel_grade_vermelho.png") 15 fill / 15px stretch;
+  border: 9px solid transparent;
+  border-image: url("../assets/kuroz/selecao/painel_central_vermelho.png") 9 fill / 9px stretch;
   image-rendering: pixelated;
 }
 
 .cs-grid {
   position: absolute;
-  inset: -15px;
+  inset: -9px;
 }
 
 /* moldura da grade em pixel art, uma por tema (dev/art/rapaginada/pixelar_selecao.py) */
-[data-theme="verde"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_grade_verde.png"); }
-[data-theme="roxo"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_grade_roxo.png"); }
-[data-theme="marrom"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_grade_marrom.png"); }
-[data-theme="azul"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_grade_azul.png"); }
+[data-theme="verde"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_central_verde.png"); }
+[data-theme="roxo"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_central_roxo.png"); }
+[data-theme="marrom"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_central_marrom.png"); }
+[data-theme="azul"] .cs-gridpanel { border-image-source: url("../assets/kuroz/selecao/painel_central_azul.png"); }
 
 .cs-cell {
   position: absolute;
@@ -178,41 +178,68 @@
 .cs-gridpanel.is-dim .cs-cell { cursor: default; }
 .cs-gridpanel.is-dim .cs-face { opacity: 0.7; }
 
-/* STAGE e DIFICULDADE */
+/* CENÁRIO e DIFICULDADE: painel liso (moldura de 3 pixels em 9 fatias, miolo de uma cor só), rótulo
+   escrito direto nele; os mesmos painéis da grade (dev/art/rapaginada/pixelar_selecao.py) */
 .cs-stagepanel,
 .cs-diffpanel {
   position: absolute;
   z-index: 3;
 }
 
-.cs-stagepanel { width: 550px; height: 178px; }
-.cs-diffpanel { width: 580px; height: 110px; }
+.cs-stagepanel { width: 550px; height: 222px; }
+.cs-diffpanel { width: 580px; height: 128px; }
 
-.cs-plaque { z-index: 2; }
+.cs-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 9px solid transparent;
+  border-image: url("../assets/kuroz/selecao/painel_central_vermelho.png") 9 fill / 9px stretch;
+  image-rendering: pixelated;
+}
+
+[data-theme="verde"] .cs-panel::before { border-image-source: url("../assets/kuroz/selecao/painel_central_verde.png"); }
+[data-theme="roxo"] .cs-panel::before { border-image-source: url("../assets/kuroz/selecao/painel_central_roxo.png"); }
+[data-theme="marrom"] .cs-panel::before { border-image-source: url("../assets/kuroz/selecao/painel_central_marrom.png"); }
+[data-theme="azul"] .cs-panel::before { border-image-source: url("../assets/kuroz/selecao/painel_central_azul.png"); }
+
+.cs-label {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cs-label canvas.pt { margin: 0 auto; }
+
+/* painel que ainda não chegou a vez: tudo junto mais escuro (sem deixar o mapa vazar) */
+.cs-panel.is-dim { filter: brightness(0.45) saturate(0.7); }
+.cs-panel.is-dim .cs-piece::after { display: none; }
 
 .cs-thumb { cursor: pointer; }
 
 .cs-thumbc {
   position: absolute;
-  left: 9px;
-  top: 10px;
-  width: 408px;
-  height: 96px;
+  left: 6px;
+  top: 6px;
+  width: 414px;
+  height: 104px;
   image-rendering: pixelated;
 }
 
 .cs-stagename {
+  position: absolute;
+  left: 0;
+  right: 0;
   z-index: 2;
-  display: grid;
-  place-items: center;
+  color: var(--kz-accent2, #ff9a8a);
+  pointer-events: none;
 }
 
-.cs-stagename span {
-  color: #f3eadf;
-  font: 400 27px/1 "Jersey 10", monospace;
-  letter-spacing: 0.08em;
-  text-shadow: 0 2px 0 #000;
-}
+.cs-stagename canvas.pt { margin: 0 auto; }
 
 .cs-arrow,
 .cs-level {
@@ -227,7 +254,6 @@
 .cs-level:focus { outline: none; }
 
 
-.cs-stagepanel.is-dim .cs-thumbc { opacity: 0.4; } /* o painel atrás é opaco: escurece sem vazar o fundo */
 
 .cs-stagepanel.is-dim .cs-arrow,
 .cs-stagepanel.is-dim .cs-thumb,

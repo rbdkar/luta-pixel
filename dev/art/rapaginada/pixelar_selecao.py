@@ -105,6 +105,21 @@ def frame_rect(theme, W, H, dark_border=False):
     return a
 
 
+def clean_panel(theme, W, H):
+    """Painel liso (como a referência): contorno escuro, borda de 1 pixel na cor do tema com o alto
+    mais claro, miolo de uma cor só. Sem rebites, filetes ou faixas: o conteúdo é que aparece."""
+    R = pixel.ramp(theme)
+    m = octagon(W, H, 1)
+    (r0, r1), inner = rings(m, 2)
+    a = blank(W, H)
+    deep = pixel.hexrgb(pixel.THEMES[theme]['deep'])
+    put(a, inner, pixel.mix([13, 9, 16], deep, 0.3))
+    put(a, r1, R['border'])
+    put(a, r1 & (rows(H) == 1), pixel.mix(R['border'], R['shine'], 0.5))
+    put(a, r0, R['outline'])
+    return a
+
+
 def grid_panel(theme, W, H):
     """Moldura da grade (9 fatias de 5 px): contorno, borda do tema com luz no alto, sulco, filete e o
     miolo nas duas faixas dos outros painéis (esticado sem suavizar, as faixas continuam retas)."""
@@ -128,20 +143,14 @@ def grid_panel(theme, W, H):
 
 
 def preview_frame(theme, W, H):
-    """Moldura da prévia do stage: contorno, borda acesa, sulco escuro; cantos em L claros."""
+    """Moldura da prévia do cenário: contorno escuro e borda de 1 pixel do tema (o mapa aparece inteiro)."""
     R = pixel.ramp(theme)
     m = octagon(W, H, 1)
-    (r0, r1, r2), _ = rings(m, 3)
+    (r0, r1), _ = rings(m, 2)
     a = blank(W, H)
     put(a, r0, R['outline'])
-    put(a, r1, R['border_sel'])
-    put(a, r1 & (rows(H) >= H - 2), pixel.mix(R['border_sel'], R['outline'], 0.4))
-    put(a, r2, R['outline'])
-    L = 5
-    for (x0, y0, sx, sy) in ((1, 1, 1, 1), (W - 2, 1, -1, 1), (1, H - 2, 1, -1), (W - 2, H - 2, -1, -1)):
-        for i in range(L):
-            a[y0, x0 + sx * i, :3] = R['shine']
-            a[y0 + sy * i, x0, :3] = R['shine']
+    put(a, r1, R['border'])
+    put(a, r1 & (rows(H) == 1), pixel.mix(R['border'], R['shine'], 0.5))
     return a
 
 
@@ -314,7 +323,9 @@ def main():
     for theme in data['temas']:
         g = grid_panel(theme, 540 // U, 372 // U)
         pixel.save(up(g, 540, 372), os.path.join(OUT, 'painel_grade_' + theme + '.png'))
-    print('painel_grade ok')
+        # painel liso dos três do meio (grade, cenário, dificuldade): 9 fatias de 3 pixels
+        pixel.save(up(clean_panel(theme, 12, 12), 36, 36), os.path.join(OUT, 'painel_central_' + theme + '.png'))
+    print('painéis ok')
 
 
 if __name__ == '__main__':

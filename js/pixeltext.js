@@ -75,11 +75,11 @@ Game.PixelText = {
    * scale: unidades de CSS por pixel do desenho (o canvas ganha width/height de estilo).
    * outline: só o contorno das letras (letra vazada).
    */
-  draw(canvas, text, color, shadow, scale, outline, align = 'center', tight = false) {
+  draw(canvas, text, color, shadow, scale, outline, align = 'center', tight = false, edge = null) {
     const lines = String(text || '').split('\n');
     const widths = lines.map((l) => this.width(l));
     const w = Math.max(1, Math.max(...widths) + 2);
-    const h = this.H * lines.length + 1;
+    const h = this.H * lines.length + 2;
     canvas.width = w;
     canvas.height = h;
     if (scale) {
@@ -132,9 +132,23 @@ Game.PixelText = {
     const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
     const fg = rgb(color);
     const sh = shadow ? rgb(shadow) : null;
+    const ed = edge ? rgb(edge) : null;
+    const near = (i) => {
+      const x = i % w;
+      const y = (i - x) / w;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if ((dx || dy) && xx >= 0 && yy >= 0 && xx < w && yy < h && on[yy * w + xx]) return true;
+        }
+      }
+      return false;
+    };
     for (let i = 0; i < w * h; i++) {
       let c = null;
       if (on[i]) c = fg;
+      else if (ed && near(i)) c = ed;
       else if (sh && i >= w && on[i - w]) c = sh;
       d[i * 4 + 3] = c ? 255 : 0;
       if (c) {
@@ -194,10 +208,10 @@ Game.PixelText = {
     el.ptSr.textContent = text;
     const color = o.color || this.hex(getComputedStyle(el).color);
     const shadow = o.shadow === undefined ? '#08040a' : o.shadow;
-    const key = [this.gen, text, color, shadow, o.scale, o.outline, o.wrap, o.align, o.tight].join('|');
+    const key = [this.gen, text, color, shadow, o.scale, o.outline, o.wrap, o.align, o.tight, o.edge].join('|');
     if (c.ptKey === key) return;
     c.ptKey = key;
-    this.draw(c, o.wrap ? this.wrap(text, o.wrap) : text, color, shadow, o.scale || 3, o.outline, o.align || 'center', o.tight);
+    this.draw(c, o.wrap ? this.wrap(text, o.wrap) : text, color, shadow, o.scale || 3, o.outline, o.align || 'center', o.tight, o.edge);
   },
 };
 
