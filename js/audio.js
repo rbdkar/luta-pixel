@@ -635,6 +635,21 @@ Object.assign(Game.Sound.RECIPES, {
     s.noise({ filter: 'lowpass', from: 1400, to: 200, dur: 0.22, vol: 0.12 });
     s.tone({ type: 'sawtooth', from: 110, to: 70, dur: 0.16, vol: 0.05 });
   },
+  whipSlurp: (s) => {
+    // Chicote Escaldante: puxa pela bomba (chiado subindo) e a água borbulha
+    s.noise({ filter: 'bandpass', from: 500, to: 1800, q: 4, dur: 0.16, vol: 0.05 });
+    s.tone({ type: 'sine', from: 260, to: 520, dur: 0.12, vol: 0.03, delay: 0.04 });
+  },
+  whipCrack: (s) => {
+    // estalo do chicote de água: seco no alto e o respingo
+    s.noise({ filter: 'highpass', from: 4200, to: 2400, dur: 0.04, vol: 0.12 });
+    s.noise({ filter: 'bandpass', from: 1400, to: 500, q: 1.5, dur: 0.14, vol: 0.06, delay: 0.03 });
+  },
+  guardBreak: (s) => {
+    // a guarda arrebenta
+    s.tone({ type: 'square', from: 520, to: 130, dur: 0.18, vol: 0.06 });
+    s.noise({ from: 2600, to: 400, q: 0.9, dur: 0.22, vol: 0.12 });
+  },
   rootWhip: (s) => {
     // chicotada da madeira: estalo seco e um rangido
     s.noise({ filter: 'bandpass', from: 2600, to: 900, q: 3, dur: 0.08, vol: 0.09 });

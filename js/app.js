@@ -153,7 +153,7 @@ Game.App = class App {
       boltCast: 'boltCast', blizzard: 'blizzard', thunderCall: 'boltCast', domainCast: 'domainCast',
       domainOpen: 'domainOpen', domainBreak: 'domainBreak', sureWarn: 'sureWarn', domainClashStart: 'domainClash',
       domainClash: 'domainBreak', domainThunder: 'thunderFar', torchOn: 'torch', gateSlam: 'gateSlam', weld: 'weld',
-      cageBoom: 'cageBoom', rooted: 'rooted',
+      cageBoom: 'cageBoom', rooted: 'rooted', whipSkill: 'whipSlurp', whipCrack: 'whipCrack', guardBreak: 'guardBreak',
       kunai: 'kunai', kunaiHit: 'kunaiHit', copied: 'copy', counterStance: 'counterStance', counter: 'counter', crow: 'crow',
       revoada: 'revoada', bubbleThrow: 'bubbleThrow', timeBubble: 'timeBubble', rewindCast: 'rewindCast', rewind: 'rewind',
       timeStop: 'timeStop', timeResume: 'timeResume', blackHole: 'blackHole', holeCollapse: 'holeCollapse',
@@ -901,7 +901,8 @@ Game.App = class App {
       if (ch.special2 && !free) {
         const note = ch.special2 === 'tangle' ? ' (de perto, ou pelo fio)' : ch.special2 === 'timebomb' ? ' (acerte o outro para passar)'
           : ch.special2 === 'armor' ? ' (o cajado vira armadura: maior, bate mais e toma menos dano)'
-          : ch.special2 === 'knight' ? ' (pousa atrás do adversário e pisa: defende em pé · com ' + k.bk + ': foge)' : '';
+          : ch.special2 === 'knight' ? ' (pousa atrás do adversário e pisa: defende em pé · com ' + k.bk + ': foge)'
+          : ch.special2 === 'chicote' ? ' (média distância, a ponta bate mais forte, quebra a defesa)' : '';
         moves.push([ch.special2Name + note, '↓ + ' + k.s + '  ou  ↓ ↙ ← + ' + k.p]);
       }
       if (ch.float && !free) moves.push(['Planar (cai devagar no ar)', 'segure ' + (touch ? 'PULO' : k.up || '↑') + ' no ar']);

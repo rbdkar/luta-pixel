@@ -152,6 +152,24 @@ na faixa de anúncio. O golpe é arriscado de propósito:
 
 A CPU toma o gole quando está com distância e perdeu vida. Nos Desafios, a missão do especial
 entra no lugar da de cancelar o combo.
+
+**Chicote Escaldante** (2º especial, `↓` + `K` ou `↓` `↙` `←` + soco): ele põe a boca na bomba, puxa a
+água fervente do chimarrão e bate com ela como um chicote grosso. A água continua presa na bomba: não é
+um tiro. Na animação, o chicote:
+- vem por cima da cabeça;
+- desenrola para a frente em três quadros;
+- estica ao máximo e estala na ponta, com respingos e vapor.
+
+Regras do golpe:
+- acerta a média distância (até ~87 px da frente do corpo); a ponta bate mais forte (13 contra 9);
+- **quebra a defesa** (em pé ou agachada): quem defendia fica aberto 0,8 s e leva metade do dano
+  (`config.fight.guardBreak`), com o aviso "DEFESA QUEBRADA!";
+- sai de dentro do combo (jab → `↓` `K`) e tem recarga de 2,5 s (`config.chicote`).
+
+A água é desenhada quadro a quadro em pixel art pelo `dev/art/chicote/efeito.py` (11 quadros: verde-mate
+no Madara, roxa na Sombra) e fica em `assets/fx/chicote.png` e `chicote_sombra.png`. A posição de cada
+quadro em relação à célula do lutador está em `js/fx-chicote.js` (gerado). A CPU usa o chicote quando o
+adversário está no alcance da ponta, e mais ainda contra quem fica só defendendo.
 As animações têm quadros de transição: a defesa mostra o impacto (em pé e agachado), agachar e
 levantar têm quadros próprios, o pulo tem impulso, topo e pouso, e o agarrão avança antes de segurar.
 A **Sombra** é o Madara sombrio, só para teste: a mesma folha de animações recolorida em roxos
@@ -324,7 +342,7 @@ Armadura de Carvalho (tempo, resistência, defesa e força da forma) e a Fúria 
 - **Garoto**: saiu do jogo; a arte dele está guardada em `dev/arquivo/garoto/`.
 - **Madara** (`madara.png`, `assets/retratos/madara.png`): o primeiro lutador do estilo novo, com a cuia
   de chimarrão na cintura. Na vitória e na entrada ele toma um gole; a entrada usa os quadros novos, com
-  o gole pela bomba, iguais aos do Gole Revigorante. São 112 quadros em 20 animações,
+  o gole pela bomba, iguais aos do Gole Revigorante. São 126 quadros em 23 tiras de animação,
   gerados no ChatGPT (`dev/art/madara/src_v2/`, guardados sem mexer) e montados pelo
   `dev/art/madara/build_v2.py`. O script recorta os quadros por componente, porque as folhas não
   seguem a grade, e iguala a escala (a folha da vitória veio maior). Os retoques são feitos por regra,
@@ -339,7 +357,9 @@ Armadura de Carvalho (tempo, resistência, defesa e força da forma) e a Fúria 
   - uma paleta única de 40 cores.
 
   As tiras corrigidas ficam em `dev/art/madara/corrigidos/` e são a fonte dos quadros aprovados: o build
-  usa essas tiras pixel a pixel e só processa os quadros novos, como o Gole Revigorante (folha 08),
+  usa essas tiras pixel a pixel e só processa os quadros novos, como o Gole Revigorante (folha 08) e as
+  poses do Chicote Escaldante (folha 09; nelas as mechas que voam para trás têm o mesmo marrom do colete,
+  então o cabelo é achado também pela posição, numa caixa atrás da cabeça: `HAIR_EXTRA`),
   encaixados na paleta travada (`paleta_v2.json`). Para refazer uma animação, apague a tira dela. A versão antiga (sem a cuia) continua em
   `dev/art/madara/src` com o `build.py`.
 - **Sombra** (`sombra.png`, `assets/retratos/sombra.png`): a folha do Madara recolorida pelo

@@ -980,15 +980,16 @@ Game.Fighter = class Fighter extends Game.Entity {
   }
 
   /** Pode começar o especial agora? Também cancela um golpe que acabou de acertar. */
-  canSpecial() {
+  canSpecial(kind) {
     if (this.specialCooldown > 0 || this.charging || !this.onGround) return false;
     if (!this.attack) return this.state !== 'dash' || this.stateTime >= 0.05; // o dash também vira especial
-    if (this.char.specialCancel === false) return false;   // especial que não cancela o combo (o gole)
+    // especial que não cancela o combo (o gole do Madara); o segundo especial dele (chicote) cancela
+    if (this.char.specialCancel === false && (kind === undefined || kind === this.char.special)) return false;
     return this.attack.landed && (this.char.combo.includes(this.attack.kind) || this.attack.kind === 'sweep');
   }
 
   trySpecial(scene, instant) {
-    if (!this.char.special || !this.canSpecial()) return false; // lutador sem especial (personagem de teste)
+    if (!this.char.special || !this.canSpecial(this.char.special)) return false; // lutador sem especial (personagem de teste)
     let kind = this.char.special;
     if (kind === 'copy') kind = this.copied || 'kunai'; // Corvo: usa o que o olho copiou
     return this.performSpecial(kind, scene, instant);
@@ -997,7 +998,7 @@ Game.Fighter = class Fighter extends Game.Entity {
   /** Segundo especial (↓ + especial ou ↓ ↙ ← + soco). */
   trySpecial2(scene) {
     const kind = this.char.special2;
-    if (!kind || !this.canSpecial()) return false;
+    if (!kind || !this.canSpecial(kind)) return false;
     return this.performSpecial(kind, scene, false);
   }
 
@@ -1162,6 +1163,13 @@ Game.Fighter = class Fighter extends Game.Entity {
         this.specialCooldown = cfg.chimarrao.cooldown;
         Game.events.emit('healSkill', { fighter: this, name: this.char.specialName });
         return true;
+      case 'chicote':
+        // Chicote Escaldante: puxa a água fervente pela bomba e bate com ela como um chicote (não é projétil:
+        // a água continua presa na bomba). Acerta no estalo, a ponta bate mais forte e quebra a defesa.
+        this.startAttack('chicote');
+        this.specialCooldown = cfg.chicote.cooldown;
+        Game.events.emit('whipSkill', { fighter: this, name: this.char.special2Name });
+        return true;
       case 'armor':
         this.startAttack('armorCast');
         this.specialCooldown = 0.5;
@@ -1283,7 +1291,7 @@ Game.Fighter = class Fighter extends Game.Entity {
       }
     } else if (this.specialBuffered > 0) {
       this.specialBuffered -= dt;
-      if (this.canSpecial()) {
+      if (this.canSpecial(this.specialBufferedKind === 'special2' ? this.char.special2 : this.char.special)) {
         this.specialBuffered = 0;
         if (this.specialBufferedKind === 'special2') this.trySpecial2(scene);
         else this.trySpecial(scene, !inp.isHeld('special'));
@@ -1329,11 +1337,15 @@ Game.Fighter = class Fighter extends Game.Entity {
         // golpe que fica ativo por vários quadros (investida, golpes aéreos, gancho)
         const last = hit.lastFrame !== undefined ? hit.lastFrame : hit.frame;
         const i = this.anim.index;
-        if (i >= hit.frame && i <= last && scene.punch(this.hitRect(hit), hit, this, a.hitSet)) a.landed = true;
+        if (i >= hit.frame && i <= last && this.strike(hit, a, scene)) a.landed = true;
         if (i > last) a.hitDone = true;
       } else if (!a.hitDone && this.anim.index >= hit.frame) {
         a.hitDone = true;
-        if (scene.punch(this.hitRect(hit), hit, this)) a.landed = true;
+        if (this.strike(hit, a, scene)) a.landed = true;
+      }
+      if (a.def.whip && !a.cracked && this.anim.index >= hit.frame) {
+        a.cracked = true;
+        Game.events.emit('whipCrack', { fighter: this });
       }
     }
     if (a.def.release !== undefined && !a.released && this.anim.index >= a.def.release) {
@@ -1351,6 +1363,18 @@ Game.Fighter = class Fighter extends Game.Entity {
       this.comboTimer = this.cfg.comboWindow;
       if (this.mode === 'fight' && this.onGround && this.canAct()) this.state = 'idle';
     }
+  }
+
+  /** Aplica a área do golpe. Com hit.tip, a ponta (o fim da área) acerta primeiro, mais forte; quem já levou a
+   *  ponta não leva o resto (a.hitSet guarda quem foi acertado). */
+  strike(hit, a, scene) {
+    let res = false;
+    if (hit.tip) {
+      const tip = Object.assign({}, hit, hit.tip);
+      delete tip.tip;
+      res = scene.punch(this.hitRect(tip), tip, this, a.hitSet) || res;
+    }
+    return scene.punch(this.hitRect(hit), hit, this, a.hitSet) || res;
   }
 
   hitRect(h) {
@@ -1876,6 +1900,29 @@ Game.Fighter = class Fighter extends Game.Entity {
     return !(overhead && crouched);
   }
 
+  /** Defesa quebrada (Chicote Escaldante): a guarda abre, leva parte do dano e fica aberto por um instante. */
+  guardBroken(hit, from, scene, dir) {
+    const gb = this.fc.guardBreak;
+    this.state = 'hurt';
+    this.stateTime = 0;
+    this.stateTimer = gb.stun;
+    this.attack = null;
+    this.charging = null;
+    this.setHeight(this.standH);
+    this.play('hurtHeavy', true);
+    this.facing = dir;
+    this.flash = 0.08;
+    this.vx = -dir * (hit.knockback || 120) * 0.45;
+    this.hp = Math.max(1, this.hp - Math.max(1, Math.round(hit.damage * gb.chip)));
+    this.stun += this.fc.stun.perHit;
+    this.comboTaken = 1;
+    scene.effects.spark(this.cx - dir * 4, this.feet - 22, 'block');
+    scene.effects.ring(this.cx - dir * 4, this.feet - 22, '#ffffff', 14);
+    this.pushAttacker(from, dir, scene, this.fc.pushback.block);
+    Game.events.emit('guardBreak', { target: this, attacker: from.owner || from });
+    return 'hit';
+  }
+
   onHit(hit, from, scene) {
     if (this.invulnerable(hit) || (from.team && from.team === this.team)) return false;
     const ts = scene.timeStop;
@@ -1895,6 +1942,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     const fromX = from.sourceX !== undefined ? from.sourceX : from.x + from.w / 2;
     const dir = fromX < this.cx ? -1 : 1; // lado de quem bateu (o raio vale pela mão de quem lançou)
     if (!hit.unblockable && this.blocking(dir, from, hit)) {
+      if (hit.guardBreak && this.mode === 'fight') return this.guardBroken(hit, from, scene, dir);
       const crouched = this.lastInput.isHeld('down');
       this.state = 'block';
       this.stateTime = 0;
@@ -2246,6 +2294,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     const moon = this.char.moon && !this.ko ? this.moonPos(p) : null;
     if (moon && moon.back) this.drawMoon(ctx, moon);
     this.drawBody(ctx, x, y);
+    if (this.attack && this.attack.def.whip) this.drawWhip(ctx, x, y);
     if (this.healAura > 0) this.drawHealAura(ctx, x, y, p, true);
     if (moon && !moon.back) this.drawMoon(ctx, moon);
     if (this.eyeFlash > 0 && def.eye && !Game.REACT_STATES.has(this.state)) this.drawEyeFlare(ctx, p, def.eye);
@@ -2439,6 +2488,26 @@ Game.Fighter = class Fighter extends Game.Entity {
       const size = t < 0.55 ? 2 : 1;
       ctx.fillStyle = t < 0.25 ? light : t < 0.7 ? mid : dark;
       ctx.fillRect(px, py, size, size);
+    }
+  }
+
+  /** Chicote Escaldante: o quadro de água fervente desenhado para a pose atual (js/fx-chicote.js). */
+  drawWhip(ctx, x, y) {
+    const f = this.attack.def.whip[this.anim.index];
+    const fx = Game.SKILL_FX && Game.SKILL_FX.chicote;   // (Game.FX é a tabela de faíscas, js/effects.js)
+    if (f === undefined || f < 0 || !fx) return;
+    const img = Game.assets.get(fx.images[this.shadow || this.char.sprite === 'sombra' ? 'sombra' : 'madara']);
+    if (!img) return;
+    const [sx, sy, sw, sh, dx, dy] = fx.frames[f];
+    const d = fx.density;
+    if (this.facing < 0) {
+      ctx.save();
+      ctx.translate(x + this.sheet.def.frameWidth, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, sx, sy, sw, sh, dx / d, dy / d, sw / d, sh / d);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, sx, sy, sw, sh, x + dx / d, y + dy / d, sw / d, sh / d);
     }
   }
 

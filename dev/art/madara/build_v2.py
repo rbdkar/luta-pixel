@@ -37,9 +37,12 @@ LAYOUT = {
     '07_vitoria_entrada': [('win', 6), ('intro', 6)],
     # Gole Revigorante (1º especial): a linha 1 repete a vitória (fica de fora); a 2 é o gole pela bomba
     '08_gole_revigorante': [(None, 6), ('chimarrao', 6)],
+    # Chicote Escaldante (2º especial): poses do chicote (o efeito de água é desenhado à parte)
+    '09_chicote_escaldante': [('chicote', 6), ('chicoteFim', 2)],
 }
 SCALE_REF = ('01_parado_guarda_andar', 'idle')      # altura em pé de referência
-SCALE_FIT = {'07_vitoria_entrada': ('win', 'intro'), '08_gole_revigorante': ('chimarrao',)}  # folhas reescaladas para a altura da referência
+SCALE_FIT = {'07_vitoria_entrada': ('win', 'intro'), '08_gole_revigorante': ('chimarrao',),
+             '09_chicote_escaldante': ('chicote', 'chicoteFim')}  # folhas reescaladas para a altura da referência
 
 
 def key_full(path):
@@ -189,7 +192,7 @@ from skimage.color import rgb2lab, lab2rgb   # noqa: E402
 
 SHEET_OF = {a: name[:2] for name, rows in LAYOUT.items() for a, n in rows if a}
 UPRIGHT = {'idle', 'stance', 'walk', 'walkBack', 'blockAll', 'hurt', 'hurtHeavy', 'jab', 'cross', 'kick', 'win',
-           'intro', 'grab', 'dizzy', 'crouchAll', 'chimarrao'}
+           'intro', 'grab', 'dizzy', 'crouchAll', 'chimarrao', 'chicote', 'chicoteFim'}
 # cabelo preto: preto, cinza-carvão e reflexos acinzentados (degraus pela claridade L* do pixel)
 HAIR_RAMP = [(13, 12, 17), (24, 23, 30), (37, 36, 46), (54, 53, 66), (80, 79, 94)]
 HAIR_CUTS = [13, 21, 29, 39]
@@ -378,6 +381,46 @@ def hair_mask(key, img):
     return base & m
 
 
+# Chicote Escaldante: as mechas que voam para trás têm o mesmo marrom escuro do colete, então a cor sozinha
+# não separa. Nessas poses, dentro de uma caixa atrás/acima da cabeça (coordenadas da célula 209×133), os
+# escuros ligados ao cabelo também viram cabelo. O colete fica fora das caixas.
+HAIR_EXTRA = {
+    ('chicote', 0): (82, 8, 112, 38),
+    ('chicote', 1): (80, 10, 112, 38),
+    ('chicote', 2): (88, 8, 118, 40),
+    ('chicote', 3): [(52, 10, 92, 64), (92, 10, 104, 38)],
+    ('chicote', 4): (68, 10, 116, 40),
+    ('chicote', 5): (86, 12, 134, 46),
+    ('chicoteFim', 0): (72, 12, 110, 42),
+    ('chicoteFim', 1): (70, 10, 120, 42),
+}
+
+
+def hair_extra(cell, hair, box):
+    """Cabelo a mais dentro da caixa: escuros (não pele) ligados ao cabelo e o que estiver cercado por ele."""
+    lab = labof(cell)
+    m = cell[..., 3] > 0
+    L = lab[..., 0]
+    C = np.hypot(lab[..., 1], lab[..., 2])
+    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
+    inside = np.zeros_like(m)
+    for x0, y0, x1, y1 in (box if isinstance(box, list) else [box]):
+        inside[y0:y1, x0:x1] = True
+    skin_light = (L > 62) | ((L > 48) & (hue > 35) & (hue < 80) & (C > 18))
+    cand = m & inside & ~skin_light & (L < 40)
+    lab_r, _ = ndimage.label(cand | (hair & inside), structure=np.ones((3, 3)))
+    touch = np.unique(lab_r[hair & inside])
+    add = np.isin(lab_r, touch[touch > 0]) & cand & ~hair
+    full = hair | add
+    for _ in range(2):
+        nb = ndimage.convolve(full.astype(int), K8, mode='constant')
+        more = m & inside & ~full & (((nb >= 5) & (L <= 70)) | ((nb >= 4) & (L <= 75) & (hue < 70)))
+        if not more.any():
+            break
+        full |= more
+    return full & m
+
+
 def black_hair(img, mask):
     o = img.copy()
     step = np.digitize(labof(img)[..., 0], HAIR_CUTS)
@@ -429,7 +472,7 @@ def retouch(frames):
 
 # ------------------------------------------------------------------ alinhamento e folha final
 FEET = {'idle', 'stance', 'dizzy', 'jab', 'cross', 'hurt', 'hurtHeavy', 'crouchAll', 'blockAll', 'grab', 'win',
-        'intro', 'getup', 'chimarrao'}
+        'intro', 'getup', 'chimarrao', 'chicote', 'chicoteFim'}
 HIPS = {'walk', 'walkBack'}
 BACKFOOT = {'kick', 'sweep'}          # o pé de apoio (o de trás) fica no lugar
 BBOX = {'down'}
@@ -509,6 +552,12 @@ def build(preview=False, redo=False):
             img[hair[(anim, k)], 0] = 255
             pl = B.place(img, anchors[(anim, k)], CW, CH, AX, dy.get((anim, k), 0))
             hair_cells.append((pl[..., 3] > 0) & (pl[..., 0] == 255))
+    for key, box in HAIR_EXTRA.items():
+        k = order[key[0]][key[1]]
+        hm = hair_extra(cells[k], hair_cells[k], box)
+        cells[k] = black_hair(cells[k], hm & ~hair_cells[k]) if (hm & ~hair_cells[k]).any() else cells[k]
+        log.setdefault('cabelo a mais no chicote (px)', {})['%s %d' % key] = int((hm & ~hair_cells[k]).sum())
+        hair_cells[k] = hm
     body = [c.copy() for c in cells]
     for c, hm in zip(body, hair_cells):
         c[hm] = 0
@@ -665,6 +714,25 @@ def portrait_black_hair():
 
 
 # ------------------------------------------------------------------ definição para o jogo
+def chicote_anim(I, AX, d):
+    """Animação do Chicote Escaldante a partir da linha do tempo do efeito. O golpe acerta no estalo (esticado
+    ao máximo) e no repique; a ponta bate mais forte; defendido, quebra a defesa (guardBreak)."""
+    sys.path.insert(0, os.path.join(ROOT, 'dev', 'art', 'chicote'))
+    import efeito as E
+    poses = I['chicote'] + I['chicoteFim']
+    frames = [poses[p] for p, _, _ in E.TIMELINE]
+    whip = [-1 if f is None else f for _, f, _ in E.TIMELINE]
+    crack = whip.index(8)
+    # alcance: da ponta da bomba na pose do estalo até o estouro na ponta (+ respingos)
+    tip_x = E.TIPS[5][0] + E.CRACK_REACH
+    reach = round((tip_x - AX) / d, 1)
+    return {'frames': frames, 'durations': [t for _, _, t in E.TIMELINE], 'loop': False, 'whip': whip,
+            'hit': {'x': 2, 'y': -52, 'w': round(reach - 2, 1), 'h': 38, 'damage': 9, 'knockback': 150, 'stun': 0.7,
+                    'heavy': True, 'special': True, 'guardBreak': True, 'sweep': True,
+                    'frame': crack, 'lastFrame': crack + 1,
+                    'tip': {'x': round(reach - 24, 1), 'w': 24, 'damage': 13, 'knockback': 230}}}
+
+
 def write_def(cells, I, CW, CH, AX, d):
     fw, fh = round(CW / d, 4), round(CH / d, 4)
 
@@ -719,6 +787,9 @@ def write_def(cells, I, CW, CH, AX, d):
         # Gole Revigorante: tira a cuia, toma pela bomba (quadros 3 e 4: a cura e a aura), guarda e volta à guarda
         'chimarrao': {'frames': I['chimarrao'], 'durations': [0.1, 0.12, 0.35, 0.35, 0.14, 0.1], 'loop': False,
                       'heal': {'from': 2, 'to': 3}},
+        # Chicote Escaldante (2º especial, ↓ + K): poses da folha 09 na linha do tempo do efeito
+        # (dev/art/chicote/efeito.py); 'whip' diz qual quadro do efeito vai em cada quadro (-1 = nenhum)
+        'chicote': chicote_anim(I, AX, d),
         'superPose': {'frames': I['win'][3:5], 'fps': 6},
         'domain': {'frames': I['win'][5:6], 'fps': 1},
     }

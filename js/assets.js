@@ -11,6 +11,8 @@ Game.assets = {
     npc: 'assets/sprites/npc.png', npcR: 'assets/sprites/npc_r125.png', // NPC da Fase livre
     madara: 'assets/sprites/madara.png',
     sombra: 'assets/sprites/sombra.png', // Madara sombrio (dev/art/madara/build.py)
+    // Chicote Escaldante: água fervente quadro a quadro (dev/art/chicote/efeito.py), verde e roxa (Sombra)
+    chicoteFx: 'assets/fx/chicote.png', chicoteFxSombra: 'assets/fx/chicote_sombra.png',
     uiIcones: 'assets/ui/icones.png',
     uiPlataforma: 'assets/ui/plataforma.png',
     // Tiles 16×16

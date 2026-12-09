@@ -109,9 +109,9 @@ async def main():
             ('J J J', "T.tap('punch'); T.run(13); T.tap('punch'); T.run(14); T.tap('punch'); T.run(90);"),
             ('rasteira', "T.inp('down', true); T.run(2); T.tap('punch'); T.run(20); T.inp('down', false); T.run(80);"),
             ('especial', "T.tap('special'); T.run(100);"),
-            ('agarrão', "T.inp('right', true); T.run(1); T.tap('punch'); T.inp('right', false); T.run(120);"),
+            ('↓ K', "T.inp('down', true); T.run(2); T.tap('special'); T.inp('down', false); T.run(100);"),
             ('chute aér.', "f.p1.placeAt(190, app.scene.floorY); T.run(1); T.tap('jump'); T.run(14); T.tap('punch'); T.run(90);"),
-        ]  # Sombra: combo, rasteira, Gole Revigorante, agarrão e chute aéreo (sem super nem domínio)
+        ]  # Sombra: combo, rasteira, Gole Revigorante, Chicote Escaldante e chute aéreo (sem super nem domínio)
         await pg.evaluate("""() => { const app = Game.current.app; window.T = {
           run: (n) => { for (let i = 0; i < n; i++) app.frame(1/60); },
           inp: (a, on) => Game.current.input.setVirtual(a, on),

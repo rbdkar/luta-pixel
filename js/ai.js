@@ -496,6 +496,14 @@ Game.CpuController = class CpuController {
       this.plan = { type: 'wait', t: 0.4 };
       return;
     }
+    if (me.char.special2 === 'chicote' && me.specialCooldown <= 0 && this.shotTimer <= 0 && opp.onGround
+        && dist > 52 && dist < 92 && r < p.special * (opp.state === 'block' || this.oppBlocked > 1 ? 2.2 : 1.1)) {
+      // Chicote Escaldante: o adversário está no alcance da ponta (e se estiver defendendo, quebra a guarda)
+      this.restAfterSpecial();
+      this.special2();
+      this.plan = { type: 'wait', t: 0.6 };
+      return;
+    }
     if (me.char.special === 'chimarrao' && me.specialCooldown <= 0 && this.shotTimer <= 0 && me.hp < me.maxHp * 0.85
         && dist > 120 && !opp.attack && r < p.special * 1.2) {
       // Gole Revigorante: com distância e o adversário parado, toma um gole para recuperar vida

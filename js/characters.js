@@ -26,7 +26,7 @@ Game.characters = {
   madara: {
     name: 'Madara',
     short: 'MADARA',
-    tip: 'Combo de socos e chute, chute aéreo, rasteira, agarrão e o Gole Revigorante (super e domínio ainda por vir)',
+    tip: 'Combo de socos e chute, chute aéreo, rasteira, agarrão, o Gole Revigorante e o Chicote Escaldante (super e domínio ainda por vir)',
     blurb: 'Lutador de rua de cicatriz no rosto e cuia de chimarrão na cintura. Calmo até no meio da briga.',
     sprite: 'madara',
     color: '#b0574a',
@@ -35,6 +35,10 @@ Game.characters = {
     special: 'chimarrao',
     specialName: 'Gole Revigorante',
     specialCancel: false,
+    // 2º especial (↓ + K): puxa a água fervente pela bomba e bate com ela como um chicote (fica presa na bomba,
+    // não é tiro). Alcance de média distância, a ponta bate mais forte e defendido quebra a defesa.
+    special2: 'chicote',
+    special2Name: 'Chicote Escaldante',
     healColors: ['#1e7f3c', '#45d35e', '#c2ffb8'],
     anims: {
       idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
@@ -61,13 +65,15 @@ Game.characters = {
     name: 'Sombra',
     short: 'SOMBRA',
     test: true,
-    tip: 'Personagem de teste: o Madara sombrio, com os mesmos golpes e o Gole Revigorante (aura roxa)',
+    tip: 'Personagem de teste: o Madara sombrio, com os mesmos golpes, o Gole Revigorante (aura roxa) e o Chicote Escaldante',
     blurb: 'A sombra que aprendeu cada golpe do Madara. Personagem de teste.',
     sprite: 'sombra',
     color: '#b47cff',
     special: 'chimarrao',
     specialName: 'Gole Revigorante',
     specialCancel: false,
+    special2: 'chicote',
+    special2Name: 'Chicote Escaldante',
     anims: {
       idle: 'idle', walk: 'walk', jump: 'jump', fall: 'fall', guard: 'stance', block: 'block', crouch: 'crouch',
       hurt: 'hurt', hurtHeavy: 'hurtHeavy', knockFly: 'knockFly', lie: 'lie', getup: 'getup', dizzy: 'dizzy', win: 'win',
@@ -96,6 +102,8 @@ Game.shadowQuotes = ['Eu sou o que você esconde.', 'Cada golpe seu, eu já conh
 
 // Uma linha por golpe para o painel "Habilidades" da tela de seleção (js/menu.js).
 Game.SKILLS = {
-  madara: { combo: 'Jab, direto e chute alto', special: 'Toma chimarrão: aura verde e +5% de vida' },
-  sombra: { combo: 'Jab, direto e chute alto', special: 'Toma chimarrão: aura roxa e +5% de vida' },
+  madara: { combo: 'Jab, direto e chute alto', special: 'Toma chimarrão: aura verde e +5% de vida',
+    special2: 'Chicote de água fervente: média distância, quebra a defesa' },
+  sombra: { combo: 'Jab, direto e chute alto', special: 'Toma chimarrão: aura roxa e +5% de vida',
+    special2: 'Chicote de água fervente: média distância, quebra a defesa' },
 };

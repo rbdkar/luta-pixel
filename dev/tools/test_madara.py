@@ -156,6 +156,58 @@ async def main():
         check('Gole Revigorante: recarga impede repetir em seguida', r['spam'] == 0, r['spam'])
         check('Gole Revigorante: um golpe no meio interrompe (cura parcial, sem completar)', r['interrupted'][2] != 'chimarrao' and r['interrupted'][1] < 55, r['interrupted'])
         check('Gole Revigorante: não sai de dentro do combo', 'chimarrao' not in r['cancel'], r['cancel'])
+        r = await pg.evaluate("""() => { const app = Game.current.app;
+          app.begin({ mode: 'cpu', char: 'madara', p2: 'sombra', stage: 'dojo', level: 'normal' }); if (app.screen === 'vs') app.vs.finish();
+          const f = app.fight; for (let i = 0; i < 300 && f.state !== 'fight'; i++) app.frame(1/60);
+          const run = (n) => { for (let i = 0; i < n; i++) app.frame(1/60); };
+          const idle = { axisX(){return 0;}, isHeld(){return false;}, consumePress(){return false;}, update(){} };
+          const whip = () => ({ axisX(){return 0;}, isHeld(a){ return a === 'down'; }, consumePress(a){ return a === 'special' && !this.d && (this.d = 1); }, update(){} });
+          const settle = () => { for (let i = 0; i < 400 && !(f.p1.canAct() && f.p2.canAct()); i++) app.frame(1/60); f.p1.specialCooldown = 0; };
+          const out = { gb: 0, crack: 0 }; Game.events.on('guardBreak', () => out.gb++); Game.events.on('whipCrack', () => out.crack++);
+          // conta só quando a imagem do efeito chega mesmo ao canvas
+          let drawn = new Set(); const orig = f.p1.drawWhip; const fxImg = Game.assets.get('chicoteFx');
+          f.p1.drawWhip = function (c, x, y) { const di = c.drawImage; const fi = this.attack.def.whip[this.anim.index];
+            c.drawImage = function (img, ...rest) { if (img === fxImg) drawn.add(fi); return di.call(this, img, ...rest); };
+            try { return orig.call(this, c, x, y); } finally { c.drawImage = di; } };
+          // a uma distância (centro a centro) d, com o P2 parado ou defendendo: quanto tirou e em que estado ficou
+          const at = (d, ctrl2) => { settle(); f.p2.hp = f.p2.maxHp; f.p1.hp = f.p1.maxHp; f.p1.stun = 0; f.p2.stun = 0;
+            f.p1.placeAt(120, app.scene.floorY); run(1); f.p2.placeAt(f.p1.cx + d - f.p2.w / 2, app.scene.floorY);
+            f.p2.controller = ctrl2 || idle; run(2); const dist = Math.round(f.p2.cx - f.p1.cx); const hp = f.p2.hp;
+            f.p1.controller = whip(); const st = new Set(); let p1free = -1, p2free = -1, broke = -1;
+            for (let i = 0; i < 110; i++) { app.frame(1/60); st.add(f.p2.state);
+              if (broke < 0 && hp !== f.p2.hp) broke = i;
+              if (broke >= 0 && p1free < 0 && !f.p1.attack && f.p1.canAct()) p1free = i; if (broke >= 0 && p2free < 0 && f.p2.canAct()) p2free = i; }
+            f.p1.controller = idle; return { dist, dmg: hp - f.p2.hp, states: [...st], adv: p2free - p1free }; };
+          f.p1.controller = whip(); f.p2.controller = idle; f.p1.placeAt(120, app.scene.floorY); f.p2.placeAt(330, app.scene.floorY); run(2);
+          const anims = new Set(); for (let i = 0; i < 20; i++) { app.frame(1/60); if (f.p1.attack) anims.add(f.p1.attack.kind); }
+          const ann = document.getElementById('announce'); out.ann = ann && !ann.hidden ? ann.textContent : null; out.kind = [...anims];
+          run(80);
+          out.fx = !!(Game.assets.get('chicoteFx') && Game.assets.get('chicoteFx').naturalWidth > 0 && Game.assets.get('chicoteFxSombra').naturalWidth > 0);
+          out.mid = at(55); out.tip = at(88); out.far = at(112);
+          out.drawn = [...drawn].filter((v) => v >= 0).sort((a, b) => a - b);
+          const back = { axisX(){ return 1; }, isHeld(){ return false; }, consumePress(){ return false; }, update(){} };
+          out.guard = at(60, back); out.gbCount = out.gb;
+          const backLow = { axisX(){ return 1; }, isHeld(a){ return a === 'down'; }, consumePress(){ return false; }, update(){} };
+          out.guardLow = at(60, backLow);
+          // sai de dentro do combo: jab que acertou + ↓ K vira o chicote
+          settle(); f.p1.placeAt(200, app.scene.floorY); f.p2.placeAt(222, app.scene.floorY); f.p2.controller = idle; run(2);
+          f.p1.controller = { f: 0, axisX(){return 0;}, isHeld(a){ return a === 'down' && this.f >= 4; }, consumePress(a){ return (a === 'punch' && this.f === 1 && !this.p && (this.p = 1)) || (a === 'special' && this.f === 5 && !this.s && (this.s = 1)); }, update(){ this.f++; } };
+          const kinds = new Set(); for (let i = 0; i < 25; i++) { app.frame(1/60); if (f.p1.attack) kinds.add(f.p1.attack.kind); }
+          out.cancel = [...kinds]; run(90);
+          // espelhado: Madara do lado direito virado para a esquerda
+          settle(); f.p2.hp = f.p2.maxHp; f.p2.placeAt(120, app.scene.floorY); f.p1.placeAt(190, app.scene.floorY); f.p2.controller = idle; run(3);
+          const hpL = f.p2.hp; f.p1.controller = whip(); run(100); out.left = { facing: f.p1.facing, dmg: hpL - f.p2.hp };
+          return out; }""")
+        check('Chicote Escaldante: ↓ + K, anuncia o nome', 'chicote' in r['kind'] and r['ann'] == 'CHICOTE ESCALDANTE!', (r['kind'], r['ann']))
+        check('Chicote Escaldante: efeito carregado (verde e roxo) e desenhado nos 11 quadros', r['fx'] and r['drawn'] == list(range(11)), r['drawn'])
+        check('Chicote Escaldante: acerta a média distância; a ponta bate mais forte; longe não acerta',
+              r['mid']['dmg'] > 0 and r['tip']['dmg'] > r['mid']['dmg'] and r['far']['dmg'] == 0, (r['mid'], r['tip'], r['far']))
+        check('Chicote Escaldante: estalo toca uma vez por golpe', r['crack'] >= 4, r['crack'])
+        check('Chicote Escaldante: quebra a defesa em pé (fica aberto, leva parte do dano, quem bateu age primeiro)',
+              r['guard']['dmg'] > 0 and 'block' not in r['guard']['states'] and r['gbCount'] >= 1 and r['guard']['adv'] > 6 and r['mid']['adv'] > 0, (r['guard'], r['mid']['adv']))
+        check('Chicote Escaldante: quebra a defesa agachada também', r['guardLow']['dmg'] > 0 and 'block' not in r['guardLow']['states'], r['guardLow'])
+        check('Chicote Escaldante: sai de dentro do combo (jab → ↓ K)', 'chicote' in r['cancel'], r['cancel'])
+        check('Chicote Escaldante: espelhado (virado para a esquerda) acerta', r['left']['facing'] == -1 and r['left']['dmg'] > 0, r['left'])
         check('sem erros no console', not errors, errors[:5])
         await b.close()
     print('FALHOU:', fails) if fails else print('OK')
