@@ -11,6 +11,7 @@ Ajustes de pixel (cabelo preto, cuia, efeitos soltos) ficam em retouch_v2.py e s
   python3 dev/art/madara/build_v2.py refazer  refaz também as animações aprovadas (regrava corrigidos/)
 """
 import json
+import pickle
 import os
 import sys
 
@@ -384,15 +385,15 @@ def hair_mask(key, img):
 # Chicote Escaldante: as mechas que voam para trás têm o mesmo marrom escuro do colete, então a cor sozinha
 # não separa. Nessas poses, dentro de uma caixa atrás/acima da cabeça (coordenadas da célula 209×133), os
 # escuros ligados ao cabelo também viram cabelo. O colete fica fora das caixas.
-HAIR_EXTRA = {
-    ('chicote', 0): (82, 8, 112, 38),
-    ('chicote', 1): (80, 10, 112, 38),
-    ('chicote', 2): (88, 8, 118, 40),
-    ('chicote', 3): [(52, 10, 92, 64), (92, 10, 104, 38)],
-    ('chicote', 4): (68, 10, 116, 40),
-    ('chicote', 5): (86, 12, 134, 46),
-    ('chicoteFim', 0): (72, 12, 110, 42),
-    ('chicoteFim', 1): (70, 10, 120, 42),
+HAIR_EXTRA = {   # caixas onde procurar; 'fora' = rosto e pescoço (a sombra da pele tem o mesmo marrom)
+    ('chicote', 0): {'em': [(82, 8, 112, 38)], 'fora': [(100, 16, 116, 40)]},
+    ('chicote', 1): {'em': [(80, 10, 112, 38)], 'fora': [(98, 18, 116, 40)]},
+    ('chicote', 2): {'em': [(88, 8, 118, 40)], 'fora': [(79, 21, 97, 40)]},
+    ('chicote', 3): {'em': [(52, 10, 86, 64), (96, 4, 109, 34)], 'fora': [(85, 14, 97, 41)]},
+    ('chicote', 4): {'em': [(68, 10, 116, 40)], 'fora': [(114, 30, 133, 47)]},
+    ('chicote', 5): {'em': [(86, 12, 134, 46)], 'fora': [(115, 32, 134, 48)]},
+    ('chicoteFim', 0): {'em': [(72, 12, 110, 42)], 'fora': [(96, 22, 112, 44)]},
+    ('chicoteFim', 1): {'em': [(70, 10, 120, 42)], 'fora': [(100, 20, 120, 44)]},
 }
 
 
@@ -404,10 +405,12 @@ def hair_extra(cell, hair, box):
     C = np.hypot(lab[..., 1], lab[..., 2])
     hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
     inside = np.zeros_like(m)
-    for x0, y0, x1, y1 in (box if isinstance(box, list) else [box]):
+    for x0, y0, x1, y1 in box['em']:
         inside[y0:y1, x0:x1] = True
+    for x0, y0, x1, y1 in box.get('fora', []):
+        inside[y0:y1, x0:x1] = False
     skin_light = (L > 62) | ((L > 48) & (hue > 35) & (hue < 80) & (C > 18))
-    cand = m & inside & ~skin_light & (L < 40)
+    cand = m & inside & ~skin_light & (L < 40)     # (o rosto e o pescoço ficam fora das caixas)
     lab_r, _ = ndimage.label(cand | (hair & inside), structure=np.ones((3, 3)))
     touch = np.unique(lab_r[hair & inside])
     add = np.isin(lab_r, touch[touch > 0]) & cand & ~hair
@@ -419,6 +422,60 @@ def hair_extra(cell, hair, box):
             break
         full |= more
     return full & m
+
+
+# Acabamento do cabelo na folha final (vale para todos os quadros, inclusive os aprovados). O cabelo é achado
+# pela cor (a rampa HAIR_RAMP só existe no cabelo) e recebe:
+# 1. contorno: o contorno avermelhado do desenho original em volta do cabelo (e nas pontas finas) vira o tom mais
+#    escuro da rampa — some o halo marrom em volta do cabelo preto;
+# 2. mechas: marrom escuro com 3+ vizinhos de cabelo (franja sobre o rosto, mechas atrás do pescoço) vira cabelo;
+# 3. ilhas: pixel cercado de cabelo (5 de 8 vizinhos, sem ser claro) vira cabelo (pontinhos laranja/marrons);
+# 4. rampa final com um pouco mais de contraste nos dois tons claros, para os fios aparecerem.
+HAIR_FINAL = [(12, 11, 17), (24, 23, 31), (38, 38, 49), (57, 58, 74), (86, 89, 110)]
+
+
+def polish_hair(cell):
+    op = cell[..., 3] > 0
+    ramp = np.array(HAIR_RAMP)
+    H = op & (cell[..., :3][..., None, :] == ramp[None, None]).all(-1).any(-1)
+    if not H.any():
+        return cell, 0
+    lab = labof(cell)
+    L = lab[..., 0]
+    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
+    nb = lambda m: ndimage.convolve(m.astype(int), K8, mode='constant')
+    out = cell.copy()
+    empty = nb(~op)
+    nbH = nb(H)
+    edge = op & ~H & (L < 22) & (nbH >= 2) & ((empty >= 1) | (nbH >= 4))
+    hair = H | edge
+    for _ in range(3):
+        tip = op & ~hair & (L < 22) & (nb(hair) >= 1) & (nb(~op) >= 3)
+        edge |= tip
+        hair |= tip
+    strands = np.zeros_like(H)
+    for _ in range(2):
+        add = op & ~hair & (L >= 8) & (L < 32) & (hue > 10) & (hue < 55) & (nb(hair) >= 3)
+        strands |= add
+        hair |= add
+    isl = op & ~hair & (nb(hair) >= 5) & (L < 70)
+    # brilhos soltos (1–3 px claros/laranja) com cabelo em volta toda
+    comp, n = ndimage.label(op & ~hair & ~isl, structure=np.ones((3, 3)))
+    if n:
+        sizes = ndimage.sum(np.ones_like(comp), comp, range(1, n + 1))
+        ring = ndimage.binary_dilation(comp > 0) & ~(comp > 0)
+        for i in np.nonzero(sizes <= 3)[0] + 1:
+            c = comp == i
+            around = ndimage.binary_dilation(c) & ~c
+            if (hair[around] | ~op[around]).mean() >= 0.85 and hair[around].mean() >= 0.6:
+                isl |= c
+    hair |= isl
+    out[edge, :3] = HAIR_RAMP[0]
+    out[strands, :3] = HAIR_RAMP[1]
+    out[isl, :3] = HAIR_RAMP[2]
+    for o, n in zip(HAIR_RAMP, HAIR_FINAL):
+        out[hair & (out[..., :3] == o).all(-1), :3] = n
+    return out, int((edge | strands | isl).sum())
 
 
 def black_hair(img, mask):
@@ -552,6 +609,9 @@ def build(preview=False, redo=False):
             img[hair[(anim, k)], 0] = 255
             pl = B.place(img, anchors[(anim, k)], CW, CH, AX, dy.get((anim, k), 0))
             hair_cells.append((pl[..., 3] > 0) & (pl[..., 0] == 255))
+    if preview:
+        pickle.dump({key: (cells[order[key[0]][key[1]]].copy(), hair_cells[order[key[0]][key[1]]].copy())
+                     for key in HAIR_EXTRA}, open('/tmp/v2/pre_extra.pkl', 'wb'))
     for key, box in HAIR_EXTRA.items():
         k = order[key[0]][key[1]]
         hm = hair_extra(cells[k], hair_cells[k], box)
@@ -576,6 +636,12 @@ def build(preview=False, redo=False):
                     c[lab == i] = 0
     kept = [] if redo else keep_approved(cells, order, CW, CH)
     log['quadros aprovados mantidos sem mudança'] = kept
+    raw_cells = [c.copy() for c in cells]          # as tiras guardam o cabelo antes do acabamento
+    fixed = 0
+    for k, c in enumerate(cells):
+        cells[k], n = polish_hair(c)
+        fixed += n
+    log['acabamento do cabelo (px de contorno, mechas e ilhas)'] = fixed
     rows = (len(cells) + B.COLS - 1) // B.COLS
     sheet = np.zeros((rows * CH, B.COLS * CW, 4), np.uint8)
     for k, c in enumerate(cells):
@@ -591,10 +657,11 @@ def build(preview=False, redo=False):
         bg.alpha_composite(big)
         bg.save('/tmp/v2/madara_sheet.png')
         pickle_dump((cells, order, info, CW, CH, AX, density))
+        pickle.dump(raw_cells, open('/tmp/v2/raw_cells.pkl', 'wb'))
         print(json.dumps(log, default=str, ensure_ascii=False, indent=1))
         return cells, order, info
     B.save_indexed(sheet, os.path.join(ROOT, 'assets', 'sprites', 'madara.png'))
-    save_strips(cells, order, CW, CH, overwrite=redo)
+    save_strips(raw_cells, order, CW, CH, overwrite=redo)
     write_def(cells, order, CW, CH, AX, density)
     B.portrait()
     portrait_black_hair()
@@ -722,12 +789,12 @@ def chicote_anim(I, AX, d):
     poses = I['chicote'] + I['chicoteFim']
     frames = [poses[p] for p, _, _ in E.TIMELINE]
     whip = [-1 if f is None else f for _, f, _ in E.TIMELINE]
-    crack = whip.index(8)
+    crack = whip.index(E.CRACK_FX)
     # alcance: da ponta da bomba na pose do estalo até o estouro na ponta (+ respingos)
     tip_x = E.TIPS[5][0] + E.CRACK_REACH
     reach = round((tip_x - AX) / d, 1)
     return {'frames': frames, 'durations': [t for _, _, t in E.TIMELINE], 'loop': False, 'whip': whip,
-            'hit': {'x': 2, 'y': -52, 'w': round(reach - 2, 1), 'h': 38, 'damage': 9, 'knockback': 150, 'stun': 0.7,
+            'hit': {'x': 2, 'y': -52, 'w': round(reach - 2, 1), 'h': 38, 'damage': 9, 'knockback': 150, 'stun': 0.6,
                     'heavy': True, 'special': True, 'guardBreak': True, 'sweep': True,
                     'frame': crack, 'lastFrame': crack + 1,
                     'tip': {'x': round(reach - 24, 1), 'w': 24, 'damage': 13, 'knockback': 230}}}

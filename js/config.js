@@ -54,7 +54,7 @@ Game.config = {
     chip: 0.2,              // fração do dano de especiais que passa pela defesa
     hitstun: { light: 0.3, heavy: 0.45 },
     // defesa quebrada (Chicote Escaldante): tempo aberto (s) e fração do dano que passa
-    guardBreak: { stun: 0.8, chip: 0.5 },
+    guardBreak: { stun: 0.7, chip: 0.5 },
     pushback: { hit: 95, block: 120 },
     stun: { max: 100, perHit: 16, decayPerSec: 14, dizzyTime: 2.2 },
     downTime: 0.85,         // tempo caído antes de levantar

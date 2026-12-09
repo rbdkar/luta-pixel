@@ -155,21 +155,28 @@ entra no lugar da de cancelar o combo.
 
 **Chicote Escaldante** (2º especial, `↓` + `K` ou `↓` `↙` `←` + soco): ele põe a boca na bomba, puxa a
 água fervente do chimarrão e bate com ela como um chicote grosso. A água continua presa na bomba: não é
-um tiro. Na animação, o chicote:
-- vem por cima da cabeça;
-- desenrola para a frente em três quadros;
-- estica ao máximo e estala na ponta, com respingos e vapor.
+um tiro. O chicote tem sempre o mesmo comprimento; só cresce nos dois primeiros quadros, enquanto sai da
+bomba. A animação (0,89 s, 0,46 s até o estalo) segue um chicote de verdade:
+- a água sai da bomba e vai para trás com a cabeça, depois sobe por trás dela;
+- a cabeça vem para a frente e forma uma laçada perto da bomba;
+- a laçada rola até a ponta em quatro quadros curtos;
+- quando a laçada chega na ponta, o chicote fica esticado e estala, com leque de respingos, clarão e
+  vapor, e a tela treme se acertar;
+- uma onda volta pelo chicote, e a água se solta em contas que caem enquanto o vapor sobe.
 
 Regras do golpe:
 - acerta a média distância (até ~87 px da frente do corpo); a ponta bate mais forte (13 contra 9);
-- **quebra a defesa** (em pé ou agachada): quem defendia fica aberto 0,8 s e leva metade do dano
+- **quebra a defesa** (em pé ou agachada): quem defendia fica aberto 0,7 s e leva metade do dano
   (`config.fight.guardBreak`), com o aviso "DEFESA QUEBRADA!";
 - sai de dentro do combo (jab → `↓` `K`) e tem recarga de 2,5 s (`config.chicote`).
 
-A água é desenhada quadro a quadro em pixel art pelo `dev/art/chicote/efeito.py` (11 quadros: verde-mate
-no Madara, roxa na Sombra) e fica em `assets/fx/chicote.png` e `chicote_sombra.png`. A posição de cada
-quadro em relação à célula do lutador está em `js/fx-chicote.js` (gerado). A CPU usa o chicote quando o
-adversário está no alcance da ponta, e mais ainda contra quem fica só defendendo.
+A água é desenhada em pixel art pelo `dev/art/chicote/efeito.py` (13 quadros: verde-mate no Madara, roxa
+na Sombra). Cada quadro é descrito pelo ângulo da água ao longo do comprimento, por isso o comprimento não
+muda. O vapor e as gotas continuam de um quadro para o outro. Os quadros ficam em `assets/fx/chicote.png`
+e `chicote_sombra.png`; a posição de cada um em relação à célula do lutador está em `js/fx-chicote.js`
+(gerado). A animação do lutador usa a mesma linha do tempo do efeito, então pose e água andam juntas. A CPU
+usa o chicote quando o adversário está no alcance da ponta, e mais ainda contra quem fica só defendendo.
+
 As animações têm quadros de transição: a defesa mostra o impacto (em pé e agachado), agachar e
 levantar têm quadros próprios, o pulo tem impulso, topo e pouso, e o agarrão avança antes de segurar.
 A **Sombra** é o Madara sombrio, só para teste: a mesma folha de animações recolorida em roxos
@@ -352,6 +359,9 @@ Armadura de Carvalho (tempo, resistência, defesa e força da forma) e a Fúria 
     parte do tom roxo do cabelo original e inclui as mechas marrom-avermelhadas ligadas a ele e os
     reflexos laranja cercados de cabelo. O colete, de tom mais amarelado, fica de fora; na folha 01, em
     que cabelo e colete têm a mesma cor, o cabelo para na linha do ombro;
+  - acabamento do cabelo na folha final (`polish_hair`): o contorno avermelhado em volta do cabelo e das
+    pontas vira o tom mais escuro do cabelo, as mechas marrons que sobravam (franja sobre o rosto, atrás
+    do pescoço) e os pontinhos laranja viram cabelo, e os dois tons claros têm um pouco mais de contraste;
   - bombilha prata e sem sobras do fundo magenta;
   - riscos de efeito removidos;
   - uma paleta única de 40 cores.

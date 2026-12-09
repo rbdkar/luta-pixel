@@ -183,6 +183,7 @@ async def main():
           const ann = document.getElementById('announce'); out.ann = ann && !ann.hidden ? ann.textContent : null; out.kind = [...anims];
           run(80);
           out.fx = !!(Game.assets.get('chicoteFx') && Game.assets.get('chicoteFx').naturalWidth > 0 && Game.assets.get('chicoteFxSombra').naturalWidth > 0);
+          out.nfx = Game.SKILL_FX.chicote.frames.length;
           out.mid = at(55); out.tip = at(88); out.far = at(112);
           out.drawn = [...drawn].filter((v) => v >= 0).sort((a, b) => a - b);
           const back = { axisX(){ return 1; }, isHeld(){ return false; }, consumePress(){ return false; }, update(){} };
@@ -199,7 +200,7 @@ async def main():
           const hpL = f.p2.hp; f.p1.controller = whip(); run(100); out.left = { facing: f.p1.facing, dmg: hpL - f.p2.hp };
           return out; }""")
         check('Chicote Escaldante: ↓ + K, anuncia o nome', 'chicote' in r['kind'] and r['ann'] == 'CHICOTE ESCALDANTE!', (r['kind'], r['ann']))
-        check('Chicote Escaldante: efeito carregado (verde e roxo) e desenhado nos 11 quadros', r['fx'] and r['drawn'] == list(range(11)), r['drawn'])
+        check('Chicote Escaldante: efeito carregado (verde e roxo) e desenhado em todos os quadros', r['fx'] and r['drawn'] == list(range(r['nfx'])), (r['nfx'], r['drawn']))
         check('Chicote Escaldante: acerta a média distância; a ponta bate mais forte; longe não acerta',
               r['mid']['dmg'] > 0 and r['tip']['dmg'] > r['mid']['dmg'] and r['far']['dmg'] == 0, (r['mid'], r['tip'], r['far']))
         check('Chicote Escaldante: estalo toca uma vez por golpe', r['crack'] >= 4, r['crack'])

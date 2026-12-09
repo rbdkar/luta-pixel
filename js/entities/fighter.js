@@ -1337,7 +1337,10 @@ Game.Fighter = class Fighter extends Game.Entity {
         // golpe que fica ativo por vários quadros (investida, golpes aéreos, gancho)
         const last = hit.lastFrame !== undefined ? hit.lastFrame : hit.frame;
         const i = this.anim.index;
-        if (i >= hit.frame && i <= last && this.strike(hit, a, scene)) a.landed = true;
+        if (i >= hit.frame && i <= last && this.strike(hit, a, scene)) {
+          if (a.def.whip && !a.landed) scene.effects.shake(0.12, 2);   // o estalo do chicote treme a tela
+          a.landed = true;
+        }
         if (i > last) a.hitDone = true;
       } else if (!a.hitDone && this.anim.index >= hit.frame) {
         a.hitDone = true;
@@ -1918,6 +1921,7 @@ Game.Fighter = class Fighter extends Game.Entity {
     this.comboTaken = 1;
     scene.effects.spark(this.cx - dir * 4, this.feet - 22, 'block');
     scene.effects.ring(this.cx - dir * 4, this.feet - 22, '#ffffff', 14);
+    scene.effects.shake(0.16, 2);
     this.pushAttacker(from, dir, scene, this.fc.pushback.block);
     Game.events.emit('guardBreak', { target: this, attacker: from.owner || from });
     return 'hit';
